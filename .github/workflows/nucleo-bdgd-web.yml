@@ -6,6 +6,7 @@ on:
       - "feat/dashboard-bdgd-2025"
       - "integracao/produto-final-*"
       - "rc/1.0-*"
+      - "rc/1.1-*"
     paths:
       - "nucleo-dados-bdgd/web/**"
       - "nucleo-dados-bdgd/motor_universal/**"
