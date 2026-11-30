@@ -1,5 +1,12 @@
 name: Patrimônio MCPSE — contratos e enriquecimento documental
 on:
+  push:
+    branches:
+      - "rc/1.1-*"
+    paths:
+      - 'nucleo-dados-bdgd/patrimonio/**'
+      - 'nucleo-dados-bdgd/web/**'
+      - '.github/workflows/patrimonio.yml'
   pull_request:
     paths:
       - 'nucleo-dados-bdgd/patrimonio/**'

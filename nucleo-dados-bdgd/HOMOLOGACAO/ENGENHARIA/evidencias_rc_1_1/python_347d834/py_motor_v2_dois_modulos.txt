@@ -1,0 +1,7 @@
+......C:\Python314\Lib\tempfile.py:961: ResourceWarning: Implicitly cleaning up <TemporaryDirectory 'D:\\NUCLEO_BDGD_2025\\motor_v2\\integration-m7g84816'>
+  _warnings.warn(warn_message, ResourceWarning)
+.................
+----------------------------------------------------------------------
+Ran 23 tests in 54.624s
+
+OK

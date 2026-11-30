@@ -1,0 +1,69 @@
+{
+ "sha": "6e9ed956cf059a849041dd97cc44157213b789c3",
+ "base": "https://nucleo-dados-bdgd.vercel.app",
+ "arquivos": 477,
+ "identicos": 477,
+ "divergentes": [],
+ "rotas": {
+  "/": {
+   "status": 200,
+   "bytes": 23748,
+   "menciona_motor_v2": 0
+  },
+  "/explorar/": {
+   "status": 200,
+   "bytes": 25029,
+   "menciona_motor_v2": 0
+  },
+  "/matriz/": {
+   "status": 200,
+   "bytes": 23699,
+   "menciona_motor_v2": 0
+  },
+  "/comparar/": {
+   "status": 200,
+   "bytes": 24186,
+   "menciona_motor_v2": 0
+  },
+  "/evolucao/": {
+   "status": 200,
+   "bytes": 23492,
+   "menciona_motor_v2": 0
+  },
+  "/previsoes/": {
+   "status": 200,
+   "bytes": 56653,
+   "menciona_motor_v2": 3
+  },
+  "/metodologia/": {
+   "status": 200,
+   "bytes": 24422,
+   "menciona_motor_v2": 0
+  },
+  "/confiabilidade/": {
+   "status": 200,
+   "bytes": 22619,
+   "menciona_motor_v2": 0
+  },
+  "/auditoria-publicacoes/": {
+   "status": 200,
+   "bytes": 22892,
+   "menciona_motor_v2": 0
+  },
+  "/design/": {
+   "status": 200,
+   "bytes": 37296,
+   "menciona_motor_v2": 0
+  },
+  "/laboratorio-motor-v2/": {
+   "status": 404,
+   "bytes": 0,
+   "menciona_motor_v2": 0
+  }
+ },
+ "sondas_motor_v2": {
+  "/data/motor-v2/indice.json": 404,
+  "/data/motor-v2/": 404,
+  "/data-motor-v2/indice.json": 404
+ }
+}

@@ -2,6 +2,14 @@ name: Confiabilidade DEC/FEC — testes Python e auditoria do produto
 # Só arquivos versionados: o produto publicado (web/public/data/confiabilidade) e o pacote do portal 2025-12-31.
 # Os testes que exigem a BDGD local (Parquets em D:\) se declaram pulados; nada aqui reprocessa dados.
 on:
+  push:
+    branches:
+      - "rc/1.1-*"
+    paths:
+      - "nucleo-dados-bdgd/confiabilidade/**"
+      - "nucleo-dados-bdgd/web/public/data/confiabilidade/**"
+      - "nucleo-dados-bdgd/docs/CONFIABILIDADE/auditoria/**"
+      - ".github/workflows/confiabilidade.yml"
   pull_request:
     paths:
       - "nucleo-dados-bdgd/confiabilidade/**"
