@@ -102,8 +102,19 @@ function Explorador({ ix }: { ix: IndiceV2 }) {
         {grupos.length > 0 && <optgroup label="Grupos econômicos">{grupos.map(([g, nome]) => <option key={g} value={`grupo:${g}`}>{nome}</option>)}</optgroup>}
       </select></label>
     </div>
-    <div className={s.cenarios} role="radiogroup" aria-label="Cenário do Motor V2" data-testid="motor-v2-cartoes">
+    <div className={s.cenarios} role="radiogroup" aria-label="Cenário do Motor V2" data-testid="motor-v2-cartoes" onKeyDown={(e) => {
+      const disp = CENARIOS_V2.filter(publicado);
+      if (!disp.length) return;
+      const i = Math.max(0, disp.indexOf(ativo));
+      const j = e.key === "ArrowRight" || e.key === "ArrowDown" ? (i + 1) % disp.length : e.key === "ArrowLeft" || e.key === "ArrowUp" ? (i - 1 + disp.length) % disp.length
+        : e.key === "Home" ? 0 : e.key === "End" ? disp.length - 1 : -1;
+      if (j < 0) return;
+      e.preventDefault();
+      setCenario(disp[j]);
+      e.currentTarget.querySelector<HTMLButtonElement>(`[data-cenario="${disp[j]}"]`)?.focus();
+    }}>
       {CENARIOS_V2.map((c) => { const disp = publicado(c); return <button key={c} type="button" role="radio" aria-checked={disp && ativo === c} disabled={!disp} className={s.cenario} data-ativo={ativo === c}
+        data-cenario={c} tabIndex={disp && ativo === c ? 0 : -1}
         data-publicado={disp} title={comp?.naoPublicados.find(([x]) => x === c)?.[1]} onClick={() => setCenario(c)}>
         <span className={s.cenarioNome}>{c}</span>
         <span className={s.cenarioModelo}>{!disp ? "Não publicado neste recorte" : c === "Moderado" ? "trajetória do modelo" : c === "Conservador" ? "menor crescimento observado" : "maior crescimento observado"}</span>
@@ -201,10 +212,11 @@ function SerieDist({ ix, d, serie, cenario, comparar }: { ix: IndiceV2; d: DistV
     <div className={s.scroll} role="region" tabIndex={0} aria-label="Tabela anual do Motor V2">
       <table data-testid="motor-v2-tabela" data-completude={comp.estado}>
         <caption className={s.caption}>{serie.nome} — {serie.metrica} ({serie.unidade}) · {d.empresa} · DIST {d.dist}{projetada(serie) ? ` · ${resumoCompletude(comp, (x) => x)}` : ""}</caption>
-        <thead><tr><th scope="col">Ano</th><th scope="col">Natureza</th>{pubs.map((c) => <th scope="col" key={c}>{c}</th>)}</tr></thead>
+        <thead><tr><th scope="col">Ano</th><th scope="col">Natureza</th><th scope="col">Observado</th>{pubs.map((c) => <th scope="col" key={c}>{c}</th>)}</tr></thead>
         <tbody>
-          {serie.historico.map(([a, v, e]) => <tr key={a}><th scope="row">{a}</th><td>Observado · {e}</td><td colSpan={Math.max(pubs.length, 1)}>{fmtV2(v, serie)}</td></tr>)}
-          {pubs.length > 0 && ix.anos_projecao.map((a, i) => <tr key={a}><th scope="row">{a}</th><td>Projeção experimental</td>
+          {serie.historico.map(([a, v, e]) => <tr key={a}><th scope="row">{a}</th><td>Observado · {e}</td><td data-coluna="observado">{fmtV2(v, serie)}</td>
+            {pubs.map((c) => <td key={c} aria-label={`${c}: não se aplica a ano observado`}>—</td>)}</tr>)}
+          {pubs.length > 0 && ix.anos_projecao.map((a, i) => <tr key={a}><th scope="row">{a}</th><td>Projeção experimental</td><td aria-label="Observado: não se aplica a ano projetado">—</td>
             {pubs.map((c) => <td key={c} data-ativo={c === cenario} data-estado-cenario={serie.cenarios_status?.[c] ?? ""}>{fmtV2(serie.cenarios![c]![i], serie)}{serie.cenarios_status?.[c] === "CORRIGIDO" ? " *" : ""}</td>)}</tr>)}
         </tbody>
       </table>
@@ -267,10 +279,10 @@ function SerieGrupo({ ix, nome, series, comp }: { ix: IndiceV2; nome: string; se
     {g.total && <EChart build={build} height={300} ariaLabel={`Soma Moderada do Motor V2 — ${ref.nome} — ${nome} — ${g.rotulo}`} testId="motor-v2-grafico-grupo" />}
     <div className={s.scroll} role="region" tabIndex={0} aria-label="Tabela do grupo no Motor V2">
       <table data-testid="motor-v2-tabela-grupo"><caption className={s.caption}>{ref.nome} ({ref.unidade}) · {nome} · {g.rotulo} · soma Moderada</caption>
-        <thead><tr><th scope="col">Ano</th><th scope="col">Natureza</th><th scope="col">Moderado (soma)</th></tr></thead>
+        <thead><tr><th scope="col">Ano</th><th scope="col">Natureza</th><th scope="col">Observado (soma)</th><th scope="col">Moderado (soma)</th></tr></thead>
         <tbody>
-          {[...g.hist.entries()].sort((x, y) => x[0] - y[0]).map(([a, v]) => <tr key={a}><th scope="row">{a}</th><td>Observado · soma das incluídas</td><td>{fmtV2(v, ref)}</td></tr>)}
-          {ix.anos_projecao.map((a, i) => <tr key={a}><th scope="row">{a}</th><td>Projeção experimental</td><td>{g.total ? fmtV2(g.total[i], ref) : "N/D"}</td></tr>)}
+          {[...g.hist.entries()].sort((x, y) => x[0] - y[0]).map(([a, v]) => <tr key={a}><th scope="row">{a}</th><td>Observado · soma das incluídas</td><td data-coluna="observado">{fmtV2(v, ref)}</td><td aria-label="Moderado: não se aplica a ano observado">—</td></tr>)}
+          {ix.anos_projecao.map((a, i) => <tr key={a}><th scope="row">{a}</th><td>Projeção experimental</td><td aria-label="Observado: não se aplica a ano projetado">—</td><td>{g.total ? fmtV2(g.total[i], ref) : "N/D"}</td></tr>)}
         </tbody>
       </table>
     </div>

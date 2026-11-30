@@ -27,12 +27,31 @@ test("motor v2: série de uma distribuidora confere com o produto, cenários, CS
   const tabela = s.getByTestId("motor-v2-tabela");
   for (const [i, ano] of [2026, 2027, 2028, 2029, 2030].entries()) {
     const linha = tabela.locator("tr", { has: page.locator(`th:text-is("${ano}")`) });
-    await expect(linha.locator("td").nth(1)).toHaveText(fmt(serie.cenarios.Conservador[i], false));
-    await expect(linha.locator("td").nth(2)).toHaveText(fmt(serie.cenarios.Moderado[i], false));
-    await expect(linha.locator("td").nth(3)).toHaveText(fmt(serie.cenarios.Agressivo[i], false));
+    await expect(linha.locator("td").nth(1)).toHaveText("—");                     // coluna Observado vazia no ano projetado
+    await expect(linha.locator("td").nth(2)).toHaveText(fmt(serie.cenarios.Conservador[i], false));
+    await expect(linha.locator("td").nth(3)).toHaveText(fmt(serie.cenarios.Moderado[i], false));
+    await expect(linha.locator("td").nth(4)).toHaveText(fmt(serie.cenarios.Agressivo[i], false));
+  }
+  // valor observado só na coluna Observado; nenhum cenário recebe valor em ano observado
+  await expect(tabela.locator("thead th")).toHaveText(["Ano", "Natureza", "Observado", "Conservador", "Moderado", "Agressivo"]);
+  for (const [ano, v] of serie.historico) {
+    const tds = tabela.locator("tr", { has: page.locator(`th:text-is("${ano}")`) }).locator("td");
+    await expect(tds.nth(1)).toHaveText(fmt(v, false));
+    for (const k of [2, 3, 4]) await expect(tds.nth(k)).toHaveText("—");
   }
   await s.getByRole("radio", { name: /Agressivo/ }).click();
   await expect(s.getByRole("radio", { name: /Agressivo/ })).toHaveAttribute("aria-checked", "true");
+  // teclado: tabindex móvel e setas percorrem só os cenários publicados
+  await expect(s.getByRole("radio", { name: /Agressivo/ })).toHaveAttribute("tabindex", "0");
+  await expect(s.getByRole("radio", { name: /Moderado/ })).toHaveAttribute("tabindex", "-1");
+  await s.getByRole("radio", { name: /Agressivo/ }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(s.getByRole("radio", { name: /Conservador/ })).toHaveAttribute("aria-checked", "true");
+  await expect(s.getByRole("radio", { name: /Conservador/ })).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(s.getByRole("radio", { name: /Agressivo/ })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(s.getByRole("radio", { name: /Moderado/ })).toHaveAttribute("aria-checked", "true");
   await expect(s.getByTestId("motor-v2-grafico")).toBeVisible();
   const href = await s.getByTestId("motor-v2-csv").getAttribute("href");
   const csv = decodeURIComponent(href!.split(",").slice(1).join(","));
@@ -54,7 +73,7 @@ test("motor v2: sucessão sem números, grupo PARCIAL e potência de reguladores
   await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("grupo:energisa");
   await expect(s.getByTestId("motor-v2-grupo-rotulo")).toContainText(/Total/);
   // agregado: só a soma Moderada (decisão 5); extremos não são somados num cenário do grupo
-  await expect(s.getByTestId("motor-v2-tabela-grupo").locator("thead th")).toHaveText(["Ano", "Natureza", "Moderado (soma)"]);
+  await expect(s.getByTestId("motor-v2-tabela-grupo").locator("thead th")).toHaveText(["Ano", "Natureza", "Observado (soma)", "Moderado (soma)"]);
   await expect(s.getByRole("radio", { name: /Agressivo/ })).toBeDisabled();
   await expect(s.getByRole("radio", { name: /Conservador/ })).toBeDisabled();
   const csvG = decodeURIComponent((await s.getByTestId("motor-v2-csv-grupo").getAttribute("href"))!.split(",").slice(1).join(","));
@@ -130,7 +149,15 @@ test("motor v2: laboratório separado do motor publicado, com aviso público, no
   await s.getByLabel("Ativo e métrica do Motor V2").selectOption("consumidores|quantidade");
   await expect(s.getByTestId("motor-v2-notas-decisoes")).toContainText("não substituem a série pública de consumidores");
   await expect(s.getByTestId("motor-v2-total-so-moderado")).toBeVisible();
-  await expect(page.locator('aside[aria-label="Navegação principal"]').getByRole("link", { name: "Laboratório Motor V2" })).toBeVisible();
+  const item = page.locator('aside[aria-label="Navegação principal"]').getByRole("link", { name: "Laboratório V2" });
+  await expect(item).toBeVisible();
+  await expect(item).toContainText("Homologação");
+  // nenhum item da navegação com texto ou etiqueta cortados
+  const cortados = await page.locator('aside[aria-label="Navegação principal"] a').evaluateAll((as) => as.filter((a) => {
+    const r = a.getBoundingClientRect();
+    return a.scrollWidth > a.clientWidth + 1 || [...a.querySelectorAll("span")].some((sp) => { const q = sp.getBoundingClientRect(); return q.width > 0 && q.right > r.right + 0.5; });
+  }).map((a) => a.textContent));
+  expect(cortados).toEqual([]);
   await semRolagemHorizontal(page);
 });
 
@@ -150,7 +177,7 @@ test("motor v2: soma Moderada do grupo confere com uma soma independente do prod
   await expect(s.getByTestId("motor-v2-grupo-rotulo")).toContainText(`${incl} de ${membros.length} distribuidoras`);
   const tabela = s.getByTestId("motor-v2-tabela-grupo");
   for (const [i, ano] of [2026, 2027, 2028, 2029, 2030].entries())
-    await expect(tabela.locator("tr", { has: page.locator(`th:text-is("${ano}")`) }).locator("td").nth(1)).toHaveText(fmt(esperado[i], true));
+    await expect(tabela.locator("tr", { has: page.locator(`th:text-is("${ano}")`) }).locator("td").nth(2)).toHaveText(fmt(esperado[i], true));
   const csv = decodeURIComponent((await s.getByTestId("motor-v2-csv-grupo").getAttribute("href"))!.split(",").slice(1).join(","));
   const proj = csv.trim().split("\n").map((l) => l.split(";")).filter((l) => l[5] === "projecao_soma");
   expect(proj.map((l) => Number(l[7]))).toEqual(esperado);

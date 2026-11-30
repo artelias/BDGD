@@ -50,7 +50,7 @@ for (const [nome, vp] of [["desktop", { width: 1440, height: 900 }], ["celular",
     for (const [i, ano] of [2026, 2027, 2028, 2029, 2030].entries()) {
       const tds = await sec.getByTestId("motor-v2-tabela").locator("tr", { has: page.locator(`th:text-is("${ano}")`) }).locator("td").allInnerTexts();
       const esperado = ["Conservador", "Moderado", "Agressivo"].filter((c) => s.cenarios[c]).map((c) => fmt(s.cenarios[c][i]));
-      const tela = tds.slice(1).map((t) => t.replace(" *", ""));
+      const tela = tds.slice(2).map((t) => t.replace(" *", ""));
       if (JSON.stringify(tela) !== JSON.stringify(esperado)) falha(`laboratório 6600 trafo_forca kVA ${ano}: tela ${tela} ≠ produto ${esperado}`); else conferidas += tela.length;
     }
     res.laboratorio.celulas_conferidas_6600_trafo_forca_kva = conferidas;

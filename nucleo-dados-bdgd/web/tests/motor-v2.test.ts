@@ -254,11 +254,17 @@ describe("regras da interface do Motor V2", () => {
         if (q) { if (ch === '"') { if (txt[i + 1] === '"') { campo += '"'; i += 1; } else q = false; } else campo += ch; }
         else if (ch === '"') q = true;
         else if (ch === ";") { linha.push(campo); campo = ""; }
-        else if (ch === "\n") { linha.push(campo); linhas.push(linha); linha = []; campo = ""; }
-        else campo += ch;
+        else if (ch === "\r" || ch === "\n") {                // CR, LF ou CRLF fora de aspas encerram o registro
+          if (ch === "\r" && txt[i + 1] === "\n") i += 1;
+          linha.push(campo); linhas.push(linha); linha = []; campo = "";
+        } else campo += ch;
       }
+      if (campo || linha.length) { linha.push(campo); linhas.push(linha); }
       return linhas;
     };
+    // o parser detecta o defeito antigo: CR sem aspas quebra o registro (2 colunas + resto)
+    expect(lerCsv("a;b\rc;d\n")).toEqual([["a", "b"], ["c", "d"]]);
+    expect(lerCsv('a;"b\rc"\n')).toEqual([["a", "b\rc"]]);
     for (const nome of ["A; B", 'A "B"', "A\rB", "A\nB", "A\r\nB"]) {
       const linhas = lerCsv(csvSerieV2({ dist: 1, empresa: nome }, serie({})));
       expect(linhas.every((l) => l.length === 16)).toBe(true);

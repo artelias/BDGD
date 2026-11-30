@@ -13,8 +13,12 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: { baseURL: external ?? "http://localhost:3211", locale: "pt-BR", trace: "retain-on-failure", screenshot: "only-on-failure" },
-  projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], ...chromeDoRunner, viewport: { width: 1440, height: 900 } }, grepInvert: /@mobile|@iphone/ },
+  // PW_PRODUCAO=1: só o projeto "producao", contra a build de PRODUÇÃO (portão do Motor V2 fechado, hidratado no navegador).
+  // Sem a variável, as baterias normais rodam contra a build de homologação. Nenhum teste é pulado em nenhum dos dois modos.
+  projects: process.env.PW_PRODUCAO ? [
+    { name: "producao", testMatch: /portao-producao\.spec\.ts/, use: { ...devices["Desktop Chrome"], ...chromeDoRunner, viewport: { width: 1440, height: 900 } } },
+  ] : [
+    { name: "desktop", testIgnore: /portao-producao\.spec\.ts/, use: { ...devices["Desktop Chrome"], ...chromeDoRunner, viewport: { width: 1440, height: 900 } }, grepInvert: /@mobile|@iphone/ },
     { name: "mobile", use: { ...devices["Pixel 7"], ...chromeDoRunner }, grep: /@mobile/ },
     // Emulação de viewport/toque/UA iPhone; não equivale a Safari em aparelho físico.
     { name: "iphone-estreito", use: { ...devices["iPhone SE"], defaultBrowserType: "chromium", browserName: "chromium", ...chromeDoRunner, viewport: { width: 320, height: 568 }, screen: { width: 320, height: 568 } }, grep: /@iphone/ },

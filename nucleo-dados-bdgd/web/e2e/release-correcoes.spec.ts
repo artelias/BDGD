@@ -86,10 +86,10 @@ test.describe("Motor V2 (homologação): previsão parcial explícita e contagem
     await expect(sec.getByRole("radio", { name: /Conservador/ })).toHaveAttribute("aria-checked", "true");
     const tabela = sec.getByTestId("motor-v2-tabela");
     await expect(tabela).toHaveAttribute("data-completude", "PARCIAL");
-    await expect(tabela.locator("thead th")).toHaveText(["Ano", "Natureza", "Conservador", "Moderado"]);
+    await expect(tabela.locator("thead th")).toHaveText(["Ano", "Natureza", "Observado", "Conservador", "Moderado"]);
     const linha = tabela.locator("tr", { has: page.locator('th:text-is("2030")') });
-    await expect(linha.locator("td").nth(1)).toHaveText(s.cenarios.Conservador[4].toLocaleString("pt-BR"));
-    await expect(linha.locator("td").nth(2)).toHaveText(s.cenarios.Moderado[4].toLocaleString("pt-BR"));
+    await expect(linha.locator("td").nth(2)).toHaveText(s.cenarios.Conservador[4].toLocaleString("pt-BR"));
+    await expect(linha.locator("td").nth(3)).toHaveText(s.cenarios.Moderado[4].toLocaleString("pt-BR"));
     await expect(sec.getByTestId("motor-v2-grafico")).toHaveAttribute("aria-label", /Previsão parcial/);
     const csv = await csvDe(sec.getByTestId("motor-v2-csv"));
     const linhas = csv.trim().split("\n").slice(1).map((l) => l.split(";"));
