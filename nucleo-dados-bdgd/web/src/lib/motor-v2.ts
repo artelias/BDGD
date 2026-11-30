@@ -147,13 +147,29 @@ export function validarDist(j: unknown): DistV2 {
 export function validarIndice(j: unknown): IndiceV2 {
   const x = j as IndiceV2;
   if (!x || x.schema !== SCHEMA_MOTOR_V2 || !Array.isArray(x.objetivos) || !Array.isArray(x.dists)) throw new Error("Índice do Motor V2 fora do contrato.");
+  // anos só inteiros: entram em rótulos de eixo e tooltip (nunca texto arbitrário do arquivo)
+  for (const a of [...(x.anos_historicos ?? []), ...(x.anos_projecao ?? [])]) if (!Number.isInteger(a) || a < 1900 || a > 2100) throw new Error("Ano fora do contrato no índice do Motor V2.");
+  if (!Array.isArray(x.anos_projecao) || x.anos_projecao.length !== 5) throw new Error("Horizonte de projeção fora do contrato.");
   return x;
 }
 
 /** Soma de um grupo: só completa quando TODAS as DIST do grupo têm a série com âncora 2025 e a métrica é aditiva.
  * Caso contrário devolve os valores parciais e a lista do que falta, rotulada PARCIAL — nunca completa com zero. */
-export function somaGrupo(series: { dist: number; empresa: string; serie: SerieV2 | undefined }[], cenario: CenarioV2) {
+/** Motivo, em linguagem do usuário, de uma DIST ficar fora de uma soma. */
+function motivoFora(serie: SerieV2 | undefined, cenario: CenarioV2, exigeTres: boolean): string {
+  if (!serie) return "sem registro desta combinação";
+  if (!serie.entra_em_totais) return serie.estado === "SEM_ANCORA_2025" ? "âncora anterior a 2025" : `estado ${serie.estado.toLowerCase().replace(/_/g, " ")}`;
+  if (!serie.cenarios?.[cenario]) return `${cenario} não publicado`;
+  if (exigeTres) return "um cenário extremo bloqueado";
+  return "fora da soma";
+}
+
+/** modo "tres": os três totais somam o MESMO conjunto (só DIST com os três cenários publicáveis), preservando
+ *  Conservador ≤ Moderado ≤ Agressivo. modo "moderado" (agregados da interface, diretriz 5): entra toda DIST com o
+ *  Moderado publicado, âncora 2025 e `entra_em_totais` — um extremo bloqueado não tira a DIST da soma Moderada. */
+export function somaGrupo(series: { dist: number; empresa: string; serie: SerieV2 | undefined }[], cenario: CenarioV2, modo: "tres" | "moderado" = "tres") {
   const faltam: string[] = [];
+  const motivos: Record<string, string> = {};
   const naoAditiva = series.some((x) => x.serie && x.serie.objetivo === "reguladores" && x.serie.metrica === "potencia_kva");
   const anos = 5;
   const total: number[] = Array(anos).fill(0);
@@ -161,16 +177,15 @@ export function somaGrupo(series: { dist: number; empresa: string; serie: SerieV
   const histFaltam = new Set<number>();
   let n = 0;
   for (const { empresa, serie } of series) {
-    // os três totais somam o MESMO conjunto: só entra a DIST com os três cenários publicáveis (senão Conservador ≤ Moderado ≤ Agressivo se perderia)
     const vc = serie?.cenarios?.[cenario];
-    const tres = serie?.cenarios_status && CENARIOS_V2.every((c) => serie.cenarios_status![c] !== "BLOQUEADO");
-    if (!serie || !serie.entra_em_totais || !vc || !tres) { faltam.push(empresa); continue; }
+    const tres = modo === "moderado" || (serie?.cenarios_status && CENARIOS_V2.every((c) => serie.cenarios_status![c] !== "BLOQUEADO"));
+    if (!serie || !serie.entra_em_totais || !vc || !tres) { faltam.push(empresa); motivos[empresa] = motivoFora(serie, cenario, modo === "tres"); continue; }
     n += 1;
     vc.forEach((v, i) => { total[i] += v ?? 0; });
     for (const [a, v] of serie.historico) { if (v == null) histFaltam.add(a); else hist.set(a, (hist.get(a) ?? 0) + v); }
   }
   for (const a of histFaltam) hist.delete(a);
-  return { total: n ? total : null, hist, faltam, incluidas: n, rotulo: naoAditiva ? "NAO_SOMAVEL" : faltam.length ? "PARCIAL" : "COMPLETO" } as const;
+  return { total: n ? total : null, hist, faltam, motivos, incluidas: n, rotulo: naoAditiva ? "NAO_SOMAVEL" : faltam.length ? "PARCIAL" : "COMPLETO" } as const;
 }
 
 /** Completude da série para a interface: publicados e motivo de cada cenário ausente (do portão de plausibilidade ou do estado). */
@@ -186,7 +201,10 @@ export function fmtV2(v: number | null | undefined, s: Pick<SerieV2, "natureza" 
 
 export const pctV2 = (v: number | null | undefined, d = 2) => v == null || !Number.isFinite(v) ? "N/D" : `${(100 * v).toLocaleString("pt-BR", { maximumFractionDigits: d, minimumFractionDigits: d })}%`;
 
-const esc = (v: unknown) => { const t = v == null ? "" : String(v); return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+const esc = (v: unknown) => { const t = v == null ? "" : String(v); return /[";\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+
+/** Escapa texto interpolado em HTML (tooltip do ECharts interpreta HTML). */
+export const escHtml = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** CSV coerente com o recorte: uma série de uma DIST, histórico com estado do contrato e os 15 valores; N/D fica vazio. */
 export function csvSerieV2(d: Pick<DistV2, "dist" | "empresa">, s: SerieV2): string {
@@ -202,7 +220,7 @@ export function csvSerieV2(d: Pick<DistV2, "dist" | "empresa">, s: SerieV2): str
  * Extremos não são somados num cenário agregado; ficam por distribuidora. */
 export function csvGrupoV2(nome: string, s: Pick<SerieV2, "objetivo" | "metrica" | "unidade">, g: ReturnType<typeof somaGrupo>, anosProj: number[], totalMembros: number): string {
   const cab = ["recorte", "objetivo", "metrica", "unidade", "ano", "tipo", "cenario", "valor", "rotulo_total", "distribuidoras_incluidas", "distribuidoras_no_recorte", "fora_da_soma", "status_publicacao", "aviso"];
-  const fora = g.faltam.join(" | ");
+  const fora = g.faltam.map((e) => g.motivos?.[e] ? `${e} (${g.motivos[e]})` : e).join(" | ");
   const linha = (a: number, tipo: string, c: string, v: number | null | undefined, aviso: string) =>
     [nome, s.objetivo, s.metrica, s.unidade, a, tipo, c, v ?? null, g.rotulo, g.incluidas, totalMembros, fora, "experimental_nao_homologado", aviso].map(esc).join(";");
   const linhas = [cab.join(";")];

@@ -133,3 +133,27 @@ test("motor v2: laboratório separado do motor publicado, com aviso público, no
   await expect(page.locator('aside[aria-label="Navegação principal"]').getByRole("link", { name: "Laboratório Motor V2" })).toBeVisible();
   await semRolagemHorizontal(page);
 });
+
+test("motor v2: soma Moderada do grupo confere com uma soma independente do produto (tabela e CSV)", async ({ page }) => {
+  await page.goto("/laboratorio-motor-v2/");
+  const s = sec(page);
+  const ix = await (await page.request.get("/data/motor-v2/indice.json")).json();
+  const membros = ix.dists.filter((d: { grupo: string | null }) => d.grupo === "energisa");
+  let esperado = [0, 0, 0, 0, 0]; let incl = 0;
+  for (const m of membros) {
+    const j = await dist(page, m.dist);
+    const x = j.series.find((y: { objetivo: string; metrica: string }) => y.objetivo === "medidores" && y.metrica === "quantidade");
+    if (x && x.entra_em_totais && x.cenarios?.Moderado) { incl += 1; esperado = esperado.map((v, i) => v + x.cenarios.Moderado[i]); }
+  }
+  await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("grupo:energisa");
+  await s.getByLabel("Ativo e métrica do Motor V2").selectOption("medidores|quantidade");
+  await expect(s.getByTestId("motor-v2-grupo-rotulo")).toContainText(`${incl} de ${membros.length} distribuidoras`);
+  const tabela = s.getByTestId("motor-v2-tabela-grupo");
+  for (const [i, ano] of [2026, 2027, 2028, 2029, 2030].entries())
+    await expect(tabela.locator("tr", { has: page.locator(`th:text-is("${ano}")`) }).locator("td").nth(1)).toHaveText(fmt(esperado[i], true));
+  const csv = decodeURIComponent((await s.getByTestId("motor-v2-csv-grupo").getAttribute("href"))!.split(",").slice(1).join(","));
+  const proj = csv.trim().split("\n").map((l) => l.split(";")).filter((l) => l[5] === "projecao_soma");
+  expect(proj.map((l) => Number(l[7]))).toEqual(esperado);
+  const o = ix.objetivos.find((x: { objetivo: string; metrica: string }) => x.objetivo === "medidores" && x.metrica === "quantidade");
+  await expect(s.getByTestId("motor-v2-total-moderado")).toHaveText(fmt(o.total_2030_moderado_todas ?? o.total_2030.Moderado, true));
+});

@@ -36,7 +36,7 @@ A marcação "incluída/fora" aparece no laboratório para a inspeção (`data-t
 
 | Item | Situação |
 |---|---|
-| 2026 (h=1) | erro retrospectivo medido em 2 origens (2023→2024 e 2024→2025): WAPE mediano de 1,3% e p90 de 11,8% nas 2.278 séries projetadas com erro medido. Isso **não** é validação retrospectiva restrita no sentido do parecer `10`, que vale só para 7 métricas do motor publicado |
+| 2026 (h=1) | erro retrospectivo medido nas origens 2023→2024 e 2024→2025: WAPE mediano de 1,3% e p90 de 11,8% nas 2.278 séries projetadas com âncora 2025 e erro medido (2.078 com as duas origens, 200 com uma só). Estatísticas reproduzíveis por `evidencias_rc_1_1/estatisticas_termo_08.py`. Isso **não** é validação retrospectiva restrita no sentido do parecer `10`, que vale só para 7 métricas do motor publicado |
 | 2027–2030 (h=2 a 5) | **não homologável com a evidência atual**: extrapolação com fórmula explícita, sem nenhuma verificação retrospectiva |
 | Modelos da trajetória Moderada | 2.176 séries por baseline de política (persistência, deriva, CAGR), 425 por ML (OLS, Ridge, Elastic Net, Poisson, Random Forest, HGB, em painéis de comparáveis ou do grupo econômico) e 102 por reconciliação hierárquica (consumidores). Um ML só é escolhido se for ≥ 5% melhor que o melhor baseline e não for pior em nenhuma origem |
 | Coeficientes | 214 de 214 modelos lineares com coeficientes recuperados e verificados (reajuste determinístico que reproduz a trajetória armazenada) |
@@ -50,11 +50,11 @@ A marcação "incluída/fora" aparece no laboratório para a inspeção (`data-t
 
 ## 5. Regras de plausibilidade e de apresentação
 
-- Portão de plausibilidade: 255 cenários extremos bloqueados (sem valor publicável), 25 corrigidos (marcados com \*) e 4 séries inteiras bloqueadas. O valor original fica só no artefato de auditoria.
+- Portão de plausibilidade: o índice registra 255 cenários bloqueados (`resumo.cobertura_previsao.cenarios_extremos_bloqueados`) = 243 cenários extremos de séries projetadas com estado `BLOQUEADO` + 12 cenários (3 × 4) das séries bloqueadas inteiras. Há ainda 25 cenários corrigidos (marcados com \*) e 4 séries inteiras bloqueadas (`BLOQUEIO_PLAUSIBILIDADE`). O valor original fica só no artefato de auditoria.
 - Nenhum extremo é publicado sem o Moderado. As séries parciais ficam rotuladas como PARCIAL, com o motivo.
-- **Agregados** (grupo econômico e nacional): só a soma do Moderado, com a cobertura e a lista das distribuidoras fora da soma (diretriz 5). A soma dos extremos individuais não aparece como cenário.
+- **Agregados** (grupo econômico e nacional): só a soma do Moderado de toda distribuidora com o Moderado publicado e âncora 2025 (um extremo bloqueado não tira a distribuidora da soma), com a cobertura e a lista das distribuidoras fora da soma, cada uma com o motivo (diretriz 5). A soma dos extremos individuais não aparece como cenário.
 - Contagens são inteiras e nenhuma ausência é preenchida com zero.
-- Séries com âncora anterior a 2025 (109) ficam fora dos totais. Os 360 códigos de sucessão societária não têm perímetro próprio.
+- Séries com âncora anterior a 2025 (109) ficam fora dos totais. Os 360 registros de sucessão societária (12 códigos de distribuidora × 30 combinações) não têm perímetro próprio.
 
 ## 6. Cobertura
 

@@ -31,12 +31,12 @@ O agente não percebeu, ao publicar, que a RC 1.0 ia junto. Isso foi informado a
 |---|---|---|
 | Deployment no domínio oficial | `dpl_8fLms7Za1Zwten4SSX58FbJxCuhn`, READY, aliases `nucleo-dados-bdgd.vercel.app` e dois aliases técnicos | API da Vercel |
 | Commit e branch | `6e9ed95` / `feat/inteligencia-confiabilidade-dec-fec-20261111` (log da build: "Cloning … Commit: 6e9ed95") | log da build `bld_245osbk0o` |
-| Integridade dos arquivos públicos | **477 de 477** arquivos de `public/` servidos idênticos (SHA-256) ao blob do commit | `verificar_producao.py` → `producao_integridade_6e9ed95.json` |
+| Integridade dos arquivos públicos | **477 de 477** arquivos de `public/` servidos idênticos (SHA-256) ao blob do commit | `evidencias_rc_1_1/verificar_producao.py` → `evidencias_rc_1_1/producao_integridade_6e9ed95.json` (reexecutável por qualquer pessoa: o domínio é público) |
 | Rotas | `/`, `/explorar/`, `/matriz/`, `/comparar/`, `/evolucao/`, `/previsoes/`, `/metodologia/`, `/confiabilidade/`, `/auditoria-publicacoes/` e `/design/` com HTTP 200 | idem |
 | Tela DEC/FEC | `/confiabilidade/` disponível; os 205 arquivos de `data/confiabilidade/` são idênticos ao commit | idem |
 | Portão do Motor V2 | `/data/motor-v2/indice.json` → 404. `/previsoes/` mostra só o aviso "Motor V2 · portão de publicação". Nenhuma série ou cenário do Motor V2 é servido | idem |
 | Erros em execução | nenhum erro nos últimos 7 dias (site estático) | `get_runtime_errors` |
-| CI no commit publicado | 5 de 5 checks com sucesso: E2E web ([run 43360217507](https://github.com/artelias/BDGD/actions/runs/43360217507)), Python e auditoria da confiabilidade ([43360217521](https://github.com/artelias/BDGD/actions/runs/43360217521)), contrato de dados ([43360217442](https://github.com/artelias/BDGD/actions/runs/43360217442)), patrimônio ([43360217498](https://github.com/artelias/BDGD/actions/runs/43360217498)) e Vercel | API do GitHub, `ci_6e9ed95.json` |
+| CI no commit publicado | 5 de 5 checks com sucesso: E2E web ([run 43360217507](https://github.com/artelias/BDGD/actions/runs/43360217507)), Python e auditoria da confiabilidade ([43360217521](https://github.com/artelias/BDGD/actions/runs/43360217521)), contrato de dados ([43360217442](https://github.com/artelias/BDGD/actions/runs/43360217442)), patrimônio ([43360217498](https://github.com/artelias/BDGD/actions/runs/43360217498)) e Vercel | API do GitHub, `evidencias_rc_1_1/ci_6e9ed95.json` |
 | CI da RC 1.0 (`dba5fdf`) | 6 de 6 checks com sucesso, incluindo hierarquia UCBT/consumidores e anti-leakage | API do GitHub |
 
 **Divergências encontradas:**

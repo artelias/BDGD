@@ -116,7 +116,7 @@ test("Motor V2: total nacional mostra só o Moderado; a soma dos extremos indivi
   const sec = vis(page, "motor-v2");
   await sec.getByLabel("Ativo e métrica do Motor V2").selectOption("geradores|quantidade");
   const cob = sec.getByTestId("motor-v2-cobertura");
-  await expect(cob).toContainText(`Moderado ${o.total_2030.Moderado.toLocaleString("pt-BR")}`);
+  await expect(cob.getByTestId("motor-v2-total-moderado")).toHaveText((o.total_2030_moderado_todas ?? o.total_2030.Moderado).toLocaleString("pt-BR"));
   await expect(cob.getByTestId("motor-v2-total-so-moderado")).toContainText("Somas de extremos individuais não formam um cenário nacional");
   await expect(cob).not.toContainText(o.total_2030.Agressivo.toLocaleString("pt-BR"));
   await expect(cob).not.toContainText(o.total_2030.Conservador.toLocaleString("pt-BR"));

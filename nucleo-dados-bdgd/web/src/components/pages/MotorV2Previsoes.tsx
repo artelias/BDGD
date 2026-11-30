@@ -5,7 +5,7 @@ import type { EChartsCoreOption } from "echarts/core";
 import { EChart, type ChartTokens } from "@/components/charts/EChart";
 import {
   AVISO_CURTO, AVISO_PUBLICO_CENARIOS, CENARIOS_V2, ROTA_LABORATORIO, URL_INDICE, completudeV2, csvGrupoV2, csvSerieV2, ehContagemV2, fmtV2, motorV2Habilitado,
-  foraDoEscopoProposto, notasDecisoesV2, pctV2, projetada, somaGrupo, urlDist, validarDist, validarIndice, type CenarioV2, type DistV2, type IndiceV2, type SerieV2,
+  escHtml, foraDoEscopoProposto, notasDecisoesV2, pctV2, projetada, somaGrupo, urlDist, validarDist, validarIndice, type CenarioV2, type DistV2, type IndiceV2, type SerieV2,
 } from "@/lib/motor-v2";
 import { resumoCompletude, type CompletudeSerie } from "@/lib/completude";
 import { CompletudeCenarios } from "./CompletudeCenarios";
@@ -103,7 +103,7 @@ function Explorador({ ix }: { ix: IndiceV2 }) {
       </select></label>
     </div>
     <div className={s.cenarios} role="radiogroup" aria-label="Cenário do Motor V2" data-testid="motor-v2-cartoes">
-      {CENARIOS_V2.map((c) => { const disp = publicado(c); return <button key={c} type="button" role="radio" aria-checked={ativo === c} disabled={!disp} className={s.cenario} data-ativo={ativo === c}
+      {CENARIOS_V2.map((c) => { const disp = publicado(c); return <button key={c} type="button" role="radio" aria-checked={disp && ativo === c} disabled={!disp} className={s.cenario} data-ativo={ativo === c}
         data-publicado={disp} title={comp?.naoPublicados.find(([x]) => x === c)?.[1]} onClick={() => setCenario(c)}>
         <span className={s.cenarioNome}>{c}</span>
         <span className={s.cenarioModelo}>{!disp ? "Não publicado neste recorte" : c === "Moderado" ? "trajetória do modelo" : c === "Conservador" ? "menor crescimento observado" : "maior crescimento observado"}</span>
@@ -130,9 +130,9 @@ const EXTREMO_AGREGADO = "extremos não são somados em agregados (as distribuid
 
 /** Agregado (grupo): só a trajetória Moderada é somada (decisão 5). Conservador e Agressivo ficam por distribuidora. */
 function completudeGrupoV2(series: { dist: number; empresa: string; serie: SerieV2 | undefined }[]): CompletudeSerie<CenarioV2> {
-  const g = somaGrupo(series, "Moderado");
+  const g = somaGrupo(series, "Moderado", "moderado");
   return g.total && g.rotulo !== "NAO_SOMAVEL" ? { estado: "PARCIAL", publicados: ["Moderado"], naoPublicados: [["Conservador", EXTREMO_AGREGADO], ["Agressivo", EXTREMO_AGREGADO]] }
-    : { estado: "SEM_PREVISAO", publicados: [], naoPublicados: CENARIOS_V2.map((c): [CenarioV2, string] => [c, g.rotulo === "NAO_SOMAVEL" ? "métrica não somável entre distribuidoras" : "nenhuma distribuidora do grupo tem os três cenários publicáveis com âncora 2025"]) };
+    : { estado: "SEM_PREVISAO", publicados: [], naoPublicados: CENARIOS_V2.map((c): [CenarioV2, string] => [c, g.rotulo === "NAO_SOMAVEL" ? "métrica não somável entre distribuidoras" : "nenhuma distribuidora do grupo tem o Moderado publicado com âncora 2025"]) };
 }
 
 function useArquivos(ids: number[]) {
@@ -146,7 +146,7 @@ function useArquivos(ids: number[]) {
       if (dados[id]) continue;
       fetch(urlDist(id), { signal: c.signal })
         .then((r) => { if (!r.ok) throw Error(`Série da DIST ${id} indisponível.`); return r.json(); })
-        .then((j) => setDados((x) => ({ ...x, [id]: validarDist(j) })))
+        .then((j) => { const v = validarDist(j); setDados((x) => ({ ...x, [id]: v })); })
         .catch((e) => { if (!(e instanceof DOMException && e.name === "AbortError")) setErros((x) => ({ ...x, [id]: e instanceof Error ? e.message : "Falha ao carregar." })); });
     }
     return () => c.abort();
@@ -168,8 +168,8 @@ function grafico(anosHist: number[], anosProj: number[], hist: Map<number, numbe
       tooltip: { trigger: "axis", formatter: (ps: unknown) => {
         const l = (Array.isArray(ps) ? ps : [ps]) as { axisValue?: string; seriesName?: string; value?: unknown; marker?: string }[];
         const ano = Number(l[0]?.axisValue);
-        const linhas = l.map((p) => `${p.marker ?? ""}${p.seriesName}: ${typeof p.value === "number" ? p.value.toLocaleString("pt-BR", { maximumFractionDigits: conta ? 0 : 1 }) : "N/D"}`);
-        return [`<b>${l[0]?.axisValue ?? ""}</b>`, ...linhas, ...(ano >= anosProj[0] ? [`<span style="font-size:11px;opacity:.8">${AVISO_CURTO}</span>`] : [])].join("<br/>");
+        const linhas = l.map((p) => `${p.marker ?? ""}${escHtml(p.seriesName)}: ${typeof p.value === "number" ? p.value.toLocaleString("pt-BR", { maximumFractionDigits: conta ? 0 : 1 }) : "N/D"}`);
+        return [`<b>${escHtml(l[0]?.axisValue)}</b>`, ...linhas, ...(ano >= anosProj[0] ? [`<span style="font-size:11px;opacity:.8">${AVISO_CURTO}</span>`] : [])].join("<br/>");
       } },
       xAxis: { type: "category", data: anos.map(String), axisLine: { lineStyle: { color: t.hairline } }, axisLabel: { color: t.text2 } },
       yAxis: { type: "value", scale: true, minInterval: conta ? 1 : undefined, axisLabel: { color: t.text2, formatter: (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: conta ? 0 : 1 }) }, splitLine: { lineStyle: { color: t.hairline, opacity: 0.5 } } },
@@ -253,7 +253,7 @@ function Modelo({ serie }: { serie: SerieV2 }) {
 
 function SerieGrupo({ ix, nome, series, comp }: { ix: IndiceV2; nome: string; series: { dist: number; empresa: string; serie: SerieV2 | undefined }[]; comp: CompletudeSerie<CenarioV2> | null }) {
   const ref = series.find((x) => x.serie)?.serie;
-  const g = somaGrupo(series, "Moderado");
+  const g = somaGrupo(series, "Moderado", "moderado");
   const build = useMemo(() => grafico(ix.anos_historicos, ix.anos_projecao, g.hist, 2025, g.hist.get(2025) ?? null, { Moderado: g.total }, "Moderado", false, ref ? ehContagemV2(ref) : true),
   // eslint-disable-next-line react-hooks/exhaustive-deps -- g e ref derivam de series, que já está nas dependências
   [ix, series]);
@@ -263,7 +263,7 @@ function SerieGrupo({ ix, nome, series, comp }: { ix: IndiceV2; nome: string; se
   return <>
     {comp && comp.publicados.length === 0 && <CompletudeCenarios c={comp} rotulo={(x) => x} testId="motor-v2-completude" />}
     <p className={s.limite} data-testid="motor-v2-grupo-extremos">Agregados mostram só a trajetória Moderada somada. Conservador e Agressivo não são somados num cenário do grupo; consulte-os por distribuidora.</p>
-    <p className={s.estado} data-testid="motor-v2-grupo-rotulo"><b>{g.rotulo === "PARCIAL" ? "Total PARCIAL" : "Total do grupo"}</b> · {g.incluidas} de {series.length} distribuidoras com série ancorada em 2025.{g.faltam.length ? ` Fora da soma (sem projeção com âncora 2025): ${g.faltam.join(", ")}. Nada foi preenchido com zero.` : ""}</p>
+    <p className={s.estado} data-testid="motor-v2-grupo-rotulo"><b>{g.rotulo === "PARCIAL" ? "Total PARCIAL" : "Total do grupo"}</b> · {g.incluidas} de {series.length} distribuidoras com o Moderado publicado e âncora 2025.{g.faltam.length ? ` Fora da soma: ${g.faltam.map((e) => `${e} (${g.motivos[e]})`).join("; ")}. Nada foi preenchido com zero.` : ""}</p>
     {g.total && <EChart build={build} height={300} ariaLabel={`Soma Moderada do Motor V2 — ${ref.nome} — ${nome} — ${g.rotulo}`} testId="motor-v2-grafico-grupo" />}
     <div className={s.scroll} role="region" tabIndex={0} aria-label="Tabela do grupo no Motor V2">
       <table data-testid="motor-v2-tabela-grupo"><caption className={s.caption}>{ref.nome} ({ref.unidade}) · {nome} · {g.rotulo} · soma Moderada</caption>
@@ -287,7 +287,7 @@ function Cobertura({ ix, chave }: { ix: IndiceV2; chave: string }) {
     {o.completude_cenarios && <p data-testid="motor-v2-completude-nacional">Séries com previsão: <b>{o.completude_cenarios.COMPLETA}</b> com os três cenários · <b>{o.completude_cenarios.PARCIAL}</b> parciais (Moderado com extremo bloqueado) · <b>{o.completude_cenarios.SEM_PREVISAO}</b> bloqueadas, sem cenário publicável.</p>}
     <p>{o.series_com_15_valores} de {total} distribuidoras com os 15 valores (5 anos × 3 cenários){o.series_com_cenario_bloqueado ? `; ${o.series_com_cenario_bloqueado} com cenário extremo bloqueado pela plausibilidade (sem os 15 valores)` : ""}. Estado das demais: {Object.entries(o.estados).filter(([e]) => !projetada({ estado: e })).map(([e, n]) => `${ix.estados[e]?.rotulo ?? e}: ${n}`).join(" · ") || "nenhuma"}.</p>
     {o.total_2030 ? <>
-      <p>Total 2030 <b data-testid="motor-v2-rotulo-total">{o.rotulo_total}</b>{o.cobertura_estoque_2025 != null ? ` (cobre ${pctV2(o.cobertura_estoque_2025, 2)} do estoque 2025 do contrato)` : ""}: Moderado <b>{fmtV2(o.total_2030.Moderado, o)}</b>, somando {o.n_series_total?.Moderado ?? "N/D"} séries (as que têm os três cenários publicáveis).{o.series_com_cenario_bloqueado ? ` Moderado com todas as ${o.n_series_moderado_todas} séries projetadas: ${fmtV2(o.total_2030_moderado_todas ?? null, o)}.` : ""}</p>
+      <p>Total 2030 <b data-testid="motor-v2-rotulo-total">{o.rotulo_total}</b>{o.cobertura_estoque_2025 != null ? ` (cobre ${pctV2(o.cobertura_estoque_2025, 2)} do estoque 2025 do contrato)` : ""}: Moderado <b data-testid="motor-v2-total-moderado">{fmtV2(o.total_2030_moderado_todas ?? o.total_2030.Moderado, o)}</b>, somando {o.n_series_moderado_todas ?? o.n_series_total?.Moderado ?? "N/D"} séries com o Moderado publicado e âncora 2025.</p>
       <p className={s.limite} data-testid="motor-v2-total-so-moderado">O total nacional mostra apenas a trajetória Moderada. Somas de extremos individuais não formam um cenário nacional e não são apresentadas; os extremos valem por distribuidora.</p>
     </> : <p>{o.observacao ?? "Sem total nacional."}</p>}
   </div>;

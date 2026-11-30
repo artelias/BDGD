@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  AVISO_PUBLICO_CENARIOS, CENARIOS_V2, ESTADOS_PROJETADOS, SCHEMA_MOTOR_V2, csvGrupoV2, csvSerieV2, foraDoEscopoProposto, motorV2Habilitado, notasDecisoesV2, projetada, somaGrupo, validarDist, validarIndice,
+  AVISO_PUBLICO_CENARIOS, CENARIOS_V2, ESTADOS_PROJETADOS, SCHEMA_MOTOR_V2, csvGrupoV2, csvSerieV2, escHtml, foraDoEscopoProposto, motorV2Habilitado, notasDecisoesV2, projetada, somaGrupo, validarDist, validarIndice,
   type DistV2, type SerieV2,
 } from "../src/lib/motor-v2";
 
@@ -203,7 +203,7 @@ describe("regras da interface do Motor V2", () => {
     const proj = linhas.filter((l) => l[5] === "projecao_soma");
     expect(proj.map((l) => l[6])).toEqual(Array(5).fill("Moderado"));
     expect(proj.map((l) => Number(l[7]))).toEqual(g.total);
-    for (const l of linhas.slice(1)) { expect(l[8]).toBe("PARCIAL"); expect(l[9]).toBe("1"); expect(l[10]).toBe("2"); expect(l[11]).toBe("B"); }
+    for (const l of linhas.slice(1)) { expect(l[8]).toBe("PARCIAL"); expect(l[9]).toBe("1"); expect(l[10]).toBe("2"); expect(l[11]).toBe("B (sem registro desta combinação)"); }
     expect(linhas.flat().join(";")).not.toMatch(/Conservador|Agressivo/);
   });
 
@@ -233,6 +233,44 @@ describe("regras da interface do Motor V2", () => {
     // os três totais somam o mesmo conjunto (DIST com os três cenários): a ordem Conservador ≤ Moderado ≤ Agressivo é preservada
     for (const c of CENARIOS_V2) expect(somaGrupo([a, b], c)).toMatchObject({ rotulo: "PARCIAL", incluidas: 1, faltam: ["B"] });
     expect(somaGrupo([a, b], "Agressivo").total).toEqual([13, 15, 17, 19, 21]);
+    expect(somaGrupo([a, b], "Moderado").motivos).toEqual({ B: "um cenário extremo bloqueado" });
+  });
+
+  it("soma Moderada dos agregados: extremo bloqueado NÃO tira a DIST; ausência e âncora anterior saem com o motivo", () => {
+    const a = { dist: 1, empresa: "A", serie: serie({}) };
+    const b = { dist: 2, empresa: "B", serie: serie({ cenarios: { Conservador: [11, 11, 11, 11, 11], Moderado: [12, 13, 14, 15, 16], Agressivo: null }, cenarios_status: { Conservador: "ACEITO", Moderado: "ACEITO", Agressivo: "BLOQUEADO" } }) };
+    const c = { dist: 3, empresa: "C", serie: serie({ estado: "SEM_ANCORA_2025", entra_em_totais: false }) };
+    const g = somaGrupo([a, b, c, { dist: 4, empresa: "D", serie: undefined }], "Moderado", "moderado");
+    expect(g).toMatchObject({ incluidas: 2, rotulo: "PARCIAL", faltam: ["C", "D"] });
+    expect(g.total).toEqual(a.serie.cenarios!.Moderado!.map((v, i) => v! + b.serie.cenarios!.Moderado![i]!));
+    expect(g.motivos).toEqual({ C: "âncora anterior a 2025", D: "sem registro desta combinação" });
+  });
+
+  it("CSV lido com parser: campos com ;, aspas, CR, LF e CRLF voltam íntegros e toda linha tem 16 colunas", () => {
+    const lerCsv = (txt: string) => {           // parser RFC 4180 com separador ;
+      const linhas: string[][] = []; let campo = ""; let linha: string[] = []; let q = false;
+      for (let i = 0; i < txt.length; i += 1) {
+        const ch = txt[i];
+        if (q) { if (ch === '"') { if (txt[i + 1] === '"') { campo += '"'; i += 1; } else q = false; } else campo += ch; }
+        else if (ch === '"') q = true;
+        else if (ch === ";") { linha.push(campo); campo = ""; }
+        else if (ch === "\n") { linha.push(campo); linhas.push(linha); linha = []; campo = ""; }
+        else campo += ch;
+      }
+      return linhas;
+    };
+    for (const nome of ["A; B", 'A "B"', "A\rB", "A\nB", "A\r\nB"]) {
+      const linhas = lerCsv(csvSerieV2({ dist: 1, empresa: nome }, serie({})));
+      expect(linhas.every((l) => l.length === 16)).toBe(true);
+      expect(linhas.slice(1).every((l) => l[1] === nome)).toBe(true);
+    }
+  });
+
+  it("índice: ano fora do contrato (texto, HTML) é recusado antes de chegar a eixo ou tooltip", () => {
+    const base = JSON.parse(readFileSync(join(raiz, "indice.json"), "utf8"));
+    expect(() => validarIndice({ ...base, anos_historicos: ["<img src=x onerror=alert(1)>", 2023, 2024, 2025] })).toThrow(/Ano fora do contrato/);
+    expect(() => validarIndice({ ...base, anos_projecao: [2026, 2027] })).toThrow(/Horizonte/);
+    expect(escHtml('<b a="1">&\'')).toBe("&lt;b a=&quot;1&quot;&gt;&amp;&#39;");
   });
 
   it("CSV: cenário bloqueado sai com valor vazio e estado BLOQUEADO; corrigido sai marcado", () => {

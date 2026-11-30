@@ -52,6 +52,10 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Node 22 (mesma versão declarada em engines e no projeto da Vercel)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22.x"
       - name: Node
         run: node --version && npm --version
       - name: Dependências
@@ -105,6 +109,10 @@ jobs:
           npm run build
           test ! -e out/data/motor-v2 || { echo "::error::build de produção expôs o produto experimental do Motor V2"; exit 1; }
           ! grep -rl "PROJETADA_EXPERIMENTAL" out --include=*.json --include=*.html > /dev/null || { echo "::error::estado do Motor V2 encontrado na build de produção"; exit 1; }
+          # rota do laboratório: em produção só o portão, sem aviso de homologação nem item de navegação
+          grep -q 'data-testid="motor-v2-portao"' out/laboratorio-motor-v2/index.html || { echo "::error::laboratório sem o portão na build de produção"; exit 1; }
+          ! grep -q 'motor-v2-aviso\|motor-v2-chamada' out/laboratorio-motor-v2/index.html out/previsoes/index.html || { echo "::error::conteúdo de homologação do Motor V2 na build de produção"; exit 1; }
+          ! grep -rl 'href="/laboratorio-motor-v2/"' out --include=*.html > /dev/null || { echo "::error::navegação para o laboratório na build de produção"; exit 1; }
       - name: Build de homologação para o E2E (Motor V2 visível, nunca publicada por este workflow)
         env:
           NEXT_PUBLIC_MOTOR_V2: homologacao
