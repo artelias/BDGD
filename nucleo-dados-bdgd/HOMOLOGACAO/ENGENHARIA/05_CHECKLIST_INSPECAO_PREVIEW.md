@@ -93,6 +93,20 @@ Ambiente sugerido: desktop (Chrome, 1440 px) e **iPhone (Safari)**. O item 8 só
 | 10.1 | Em três métricas parciais (transformadores qtd, geradores, reatores), passar o mouse nos cards desativados e ler a faixa | o motivo é específico: regra de seleção ("nenhum modelo plausível, dentro da tolerância de erro, com trajetória abaixo/acima do moderado"), trajetória implausível na distribuidora, histórico insuficiente, ou sem Moderado | Maior |
 | 10.2 | Uma métrica bloqueada (Reguladores, Potência) | motivo do bloqueio, sem números | Crítica |
 
+## 11. Laboratório Motor V2 (candidata RC 1.1; só no preview)
+
+| # | Ação | Esperado | Sev. |
+|---|---|---|---|
+| 11.1 | Abrir `/previsoes/` no preview | os cenários do motor publicado continuam iguais. A seção Motor V2 é só uma chamada com aviso e link "Abrir o Laboratório Motor V2", **sem números do Motor V2** | Maior |
+| 11.2 | Abrir `/laboratorio-motor-v2/` | aviso público no topo; texto dizendo que o laboratório é distinto do motor publicado; item "Laboratório Motor V2 · Homologação" na navegação | Maior |
+| 11.3 | Escolher uma distribuidora (por exemplo DIST 6600) e "Transformadores de força · potencia_kva" | estado, gráfico, tabela 2022–2030 e modelo com erro retrospectivo; nota "código do equipamento (EQ)"; escopo "fora" | Crítica (números) / Maior (notas) |
+| 11.4 | Passar o mouse num ano de 2026 a 2030 do gráfico | tooltip com "Simulação condicional experimental · não é previsão homologada" | Menor |
+| 11.5 | Exportar o CSV da série | linhas iguais à tabela; coluna `aviso` preenchida em toda linha projetada; contagens inteiras | Crítica |
+| 11.6 | Escolher um grupo econômico (por exemplo Energisa) e uma contagem | tabela só com "Moderado (soma)"; Conservador e Agressivo desativados; rótulo PARCIAL com a lista do que ficou fora; CSV do grupo só com o Moderado | Crítica |
+| 11.7 | Na cobertura nacional de Geradores | total 2030 só do Moderado; nenhuma "soma dos extremos" exibida | Crítica |
+| 11.8 | Repetir 11.2 e 11.3 no **iPhone físico (Safari)** | sem rolagem horizontal; seletores utilizáveis; tabela rolável | Maior |
+| 11.9 | Abrir `https://nucleo-dados-bdgd.vercel.app/laboratorio-motor-v2/` em **produção**, depois que a RC 1.1 for publicada | só o aviso "Motor V2 · portão de publicação"; nenhum número | Crítica |
+
 ## Registro da inspeção
 
 | Campo | Valor |

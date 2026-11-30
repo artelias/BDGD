@@ -4,24 +4,36 @@ import { useEffect, useMemo, useState } from "react";
 import type { EChartsCoreOption } from "echarts/core";
 import { EChart, type ChartTokens } from "@/components/charts/EChart";
 import {
-  CENARIOS_V2, URL_INDICE, completudeV2, csvSerieV2, ehContagemV2, fmtV2, motorV2Habilitado, pctV2, projetada, somaGrupo, urlDist, validarDist, validarIndice,
-  type CenarioV2, type DistV2, type IndiceV2, type ObjetivoV2, type SerieV2,
+  AVISO_CURTO, AVISO_PUBLICO_CENARIOS, CENARIOS_V2, ROTA_LABORATORIO, URL_INDICE, completudeV2, csvGrupoV2, csvSerieV2, ehContagemV2, fmtV2, motorV2Habilitado,
+  foraDoEscopoProposto, notasDecisoesV2, pctV2, projetada, somaGrupo, urlDist, validarDist, validarIndice, type CenarioV2, type DistV2, type IndiceV2, type SerieV2,
 } from "@/lib/motor-v2";
 import { resumoCompletude, type CompletudeSerie } from "@/lib/completude";
 import { CompletudeCenarios } from "./CompletudeCenarios";
 import s from "./cenarios-motor.module.css";
 
-/** Resultados experimentais do Motor V2 por distribuidora, ativo e métrica. Produto pré-calculado; nada é treinado aqui.
- * Fora de uma build de homologação a seção só mostra o portão de publicação. */
+function Portao() {
+  return <section className={s.section} aria-labelledby="motor-v2-title" data-testid="motor-v2-portao">
+    <div className="eyebrow">Motor V2 · portão de publicação</div>
+    <h2 id="motor-v2-title">Projeções por distribuidora do Motor V2</h2>
+    <p className={s.lede}>Os resultados do Motor V2 são experimentais, sem homologação científica, e aparecem somente na versão de homologação. A publicação em produção depende da autorização final.</p>
+  </section>;
+}
+
+/** Na página Previsões: em produção, só o portão; na homologação, a chamada para o laboratório (os dois motores não se misturam). */
 export function MotorV2Previsoes() {
-  if (!motorV2Habilitado()) {
-    return <section className={s.section} aria-labelledby="motor-v2-title" data-testid="motor-v2-portao">
-      <div className="eyebrow">Motor V2 · portão de publicação</div>
-      <h2 id="motor-v2-title">Projeções por distribuidora do Motor V2</h2>
-      <p className={s.lede}>Os resultados do Motor V2 são experimentais, sem homologação científica, e aparecem somente na versão de homologação. A publicação em produção depende da autorização final.</p>
-    </section>;
-  }
-  return <MotorV2 />;
+  if (!motorV2Habilitado()) return <Portao />;
+  return <section className={s.section} aria-labelledby="motor-v2-title" data-testid="motor-v2-chamada">
+    <div className="eyebrow">Motor V2 · homologação · experimental, não homologado</div>
+    <h2 id="motor-v2-title">Projeções por distribuidora, ativo e métrica</h2>
+    <p className={s.lede}>Os cenários acima são do motor de cenários publicado. As projeções do Motor V2, por distribuidora e grupo econômico, ficam no laboratório próprio, separadas do produto publicado.</p>
+    <p className={s.limite}>{AVISO_PUBLICO_CENARIOS}</p>
+    <div className={s.acoes}><Link className={s.export} href={ROTA_LABORATORIO} data-testid="motor-v2-link-laboratorio">Abrir o Laboratório Motor V2</Link></div>
+  </section>;
+}
+
+/** Página do Laboratório Motor V2. Produto pré-calculado; nada é treinado aqui. Fora da homologação, só o portão. */
+export function LaboratorioMotorV2() {
+  return motorV2Habilitado() ? <MotorV2 /> : <Portao />;
 }
 
 function useJson<T>(url: string | null, parse: (j: unknown) => T) {
@@ -44,7 +56,9 @@ function MotorV2() {
   return <section className={s.section} aria-labelledby="motor-v2-title" data-testid="motor-v2">
     <div className="eyebrow">Motor V2 · homologação · experimental, não homologado</div>
     <h2 id="motor-v2-title">Projeções por distribuidora, ativo e métrica</h2>
+    <p className={s.alert} role="note" data-testid="motor-v2-aviso"><b>Aviso.</b> {AVISO_PUBLICO_CENARIOS}</p>
     <p className={s.lede}>Para cada distribuidora e métrica física: histórico observado 2022–2025, modelo escolhido pela comparação retrospectiva, erros medidos e três cenários 2026–2030. Comparação retrospectiva não é validação científica: há 2 origens temporais e nenhum horizonte acima de 1 ano verificado. Cenários extremos não são intervalos de confiança.</p>
+    <p className={s.limite} data-testid="motor-v2-distincao">Este laboratório é o Motor V2 (modelos por distribuidora do contrato nacional). Ele é distinto do motor de cenários publicado em <Link href="/previsoes/">Previsões</Link>: os números não são intercambiáveis, e a validação retrospectiva restrita em h=1 de sete métricas daquele motor não se estende a estes modelos.</p>
     {!indice.data ? indice.erro ? <div role="alert" className={s.alert}><p>{indice.erro}</p><button type="button" onClick={indice.repetir}>Tentar novamente</button></div>
       : <p role="status">Carregando o índice do Motor V2…</p> : <Explorador ix={indice.data} />}
   </section>;
@@ -99,7 +113,10 @@ function Explorador({ ix }: { ix: IndiceV2 }) {
     {erro ? <div role="alert" className={s.alert}><p>{erro}</p><button type="button" onClick={arquivos.repetir}>Tentar novamente</button></div>
       : carregando ? <p role="status">Carregando as séries de {nomeEscopo}…</p>
         : distSel ? <SerieDist ix={ix} d={arquivos.dados[distSel.dist]!} serie={series[0]?.serie} cenario={ativo} comparar={comparar} />
-          : <SerieGrupo ix={ix} nome={nomeEscopo} series={series} cenario={ativo} comparar={comparar} comp={comp} />}
+          : <SerieGrupo ix={ix} nome={nomeEscopo} series={series} comp={comp} />}
+    <p className={s.limite} data-testid="motor-v2-escopo" data-fora={!!foraDoEscopoProposto(obj)}>{foraDoEscopoProposto(obj)
+      ? <>Escopo proposto para publicação experimental (termo 08, não autorizado): <b>fora</b> — {foraDoEscopoProposto(obj)}.</>
+      : <>Escopo proposto para publicação experimental (termo 08, não autorizado): <b>incluída</b>, por distribuidora, com agregados só do Moderado.</>}</p>
     <Cobertura ix={ix} chave={k} />
     <details className={s.detalhes}><summary>Limitações e proveniência do Motor V2</summary>
       <ul>{ix.limitacoes.map((l) => <li key={l}>{l}</li>)}</ul>
@@ -109,10 +126,12 @@ function Explorador({ ix }: { ix: IndiceV2 }) {
   </>;
 }
 
-/** Grupo: a soma só inclui DIST com os três cenários publicáveis, então o grupo tem os três ou nenhum. */
+const EXTREMO_AGREGADO = "extremos não são somados em agregados (as distribuidoras não atingem o extremo ao mesmo tempo); consulte cada distribuidora";
+
+/** Agregado (grupo): só a trajetória Moderada é somada (decisão 5). Conservador e Agressivo ficam por distribuidora. */
 function completudeGrupoV2(series: { dist: number; empresa: string; serie: SerieV2 | undefined }[]): CompletudeSerie<CenarioV2> {
   const g = somaGrupo(series, "Moderado");
-  return g.total && g.rotulo !== "NAO_SOMAVEL" ? { estado: "COMPLETA", publicados: [...CENARIOS_V2], naoPublicados: [] }
+  return g.total && g.rotulo !== "NAO_SOMAVEL" ? { estado: "PARCIAL", publicados: ["Moderado"], naoPublicados: [["Conservador", EXTREMO_AGREGADO], ["Agressivo", EXTREMO_AGREGADO]] }
     : { estado: "SEM_PREVISAO", publicados: [], naoPublicados: CENARIOS_V2.map((c): [CenarioV2, string] => [c, g.rotulo === "NAO_SOMAVEL" ? "métrica não somável entre distribuidoras" : "nenhuma distribuidora do grupo tem os três cenários publicáveis com âncora 2025"]) };
 }
 
@@ -146,7 +165,12 @@ function grafico(anosHist: number[], anosProj: number[], hist: Map<number, numbe
       textStyle: { fontFamily: t.font, color: t.text2 },
       grid: { left: 72, right: 18, top: 34, bottom: 34 },
       legend: { top: 0, textStyle: { color: t.text2 } },
-      tooltip: { trigger: "axis", valueFormatter: (v: unknown) => typeof v === "number" ? v.toLocaleString("pt-BR", { maximumFractionDigits: conta ? 0 : 1 }) : "N/D" },
+      tooltip: { trigger: "axis", formatter: (ps: unknown) => {
+        const l = (Array.isArray(ps) ? ps : [ps]) as { axisValue?: string; seriesName?: string; value?: unknown; marker?: string }[];
+        const ano = Number(l[0]?.axisValue);
+        const linhas = l.map((p) => `${p.marker ?? ""}${p.seriesName}: ${typeof p.value === "number" ? p.value.toLocaleString("pt-BR", { maximumFractionDigits: conta ? 0 : 1 }) : "N/D"}`);
+        return [`<b>${l[0]?.axisValue ?? ""}</b>`, ...linhas, ...(ano >= anosProj[0] ? [`<span style="font-size:11px;opacity:.8">${AVISO_CURTO}</span>`] : [])].join("<br/>");
+      } },
       xAxis: { type: "category", data: anos.map(String), axisLine: { lineStyle: { color: t.hairline } }, axisLabel: { color: t.text2 } },
       yAxis: { type: "value", scale: true, minInterval: conta ? 1 : undefined, axisLabel: { color: t.text2, formatter: (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: conta ? 0 : 1 }) }, splitLine: { lineStyle: { color: t.hairline, opacity: 0.5 } } },
       series: [
@@ -171,6 +195,7 @@ function SerieDist({ ix, d, serie, cenario, comparar }: { ix: IndiceV2; d: DistV
     <p className={s.estado} data-testid="motor-v2-estado"><b>{est?.rotulo ?? serie.estado}</b> · experimental, não homologado. {serie.motivo}</p>
     {projetada(serie) || serie.estado === "BLOQUEIO_PLAUSIBILIDADE" ? <CompletudeCenarios c={comp} rotulo={(x) => x} testId="motor-v2-completude" /> : null}
     <AlertasPlausibilidade serie={serie} cenario={cenario} />
+    {notasDecisoesV2(serie, d.dist).length > 0 && <ul className={s.limite} data-testid="motor-v2-notas-decisoes">{notasDecisoesV2(serie, d.dist).map((n) => <li key={n}>{n}</li>)}</ul>}
     {serie.estado === "SEM_ANCORA_2025" && <p className={s.alert} role="note">Âncora {serie.ancora}: horizonte real {serie.horizonte_real}. Esta série não entra em totais que exigem âncora 2025.</p>}
     {pubs.length > 0 && <EChart build={build} height={320} ariaLabel={`Histórico e cenários do Motor V2 — ${serie.nome} (${serie.unidade}) — ${d.empresa} — ${resumoCompletude(comp, (x) => x)}`} testId="motor-v2-grafico" />}
     <div className={s.scroll} role="region" tabIndex={0} aria-label="Tabela anual do Motor V2">
@@ -226,43 +251,31 @@ function Modelo({ serie }: { serie: SerieV2 }) {
   </div>;
 }
 
-function SerieGrupo({ ix, nome, series, cenario, comparar, comp }: { ix: IndiceV2; nome: string; series: { dist: number; empresa: string; serie: SerieV2 | undefined }[]; cenario: CenarioV2; comparar: boolean; comp: CompletudeSerie<CenarioV2> | null }) {
+function SerieGrupo({ ix, nome, series, comp }: { ix: IndiceV2; nome: string; series: { dist: number; empresa: string; serie: SerieV2 | undefined }[]; comp: CompletudeSerie<CenarioV2> | null }) {
   const ref = series.find((x) => x.serie)?.serie;
-  const somas = Object.fromEntries(CENARIOS_V2.map((c) => [c, somaGrupo(series, c)])) as Record<CenarioV2, ReturnType<typeof somaGrupo>>;
-  const g = somas[cenario];
-  const build = useMemo(() => grafico(ix.anos_historicos, ix.anos_projecao, g.hist, 2025, g.hist.get(2025) ?? null,
-    Object.fromEntries(CENARIOS_V2.map((c) => [c, somas[c].total])) as Record<CenarioV2, (number | null)[] | null>, cenario, comparar, ref ? ehContagemV2(ref) : true),
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- somas e g derivam de series, que já está nas dependências
-  [ix, series, cenario, comparar]);
+  const g = somaGrupo(series, "Moderado");
+  const build = useMemo(() => grafico(ix.anos_historicos, ix.anos_projecao, g.hist, 2025, g.hist.get(2025) ?? null, { Moderado: g.total }, "Moderado", false, ref ? ehContagemV2(ref) : true),
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- g e ref derivam de series, que já está nas dependências
+  [ix, series]);
   if (!ref) return <p role="status" className={s.alert}>Nenhuma distribuidora do grupo tem esta combinação.</p>;
   if (g.rotulo === "NAO_SOMAVEL") return <p role="status" className={s.alert} data-testid="motor-v2-nao-somavel">Potência de reguladores não é somável entre distribuidoras (potência própria e passante). Escolha uma distribuidora.</p>;
+  const csv = g.total ? csvGrupoV2(nome, ref, g, ix.anos_projecao, series.length) : null;
   return <>
-    {comp && <CompletudeCenarios c={comp} rotulo={(x) => x} testId="motor-v2-completude" />}
-    <p className={s.limite} data-testid="motor-v2-grupo-extremos">Conservador e Agressivo do grupo são a soma dos extremos de cada distribuidora, não um cenário do grupo.</p>
+    {comp && comp.publicados.length === 0 && <CompletudeCenarios c={comp} rotulo={(x) => x} testId="motor-v2-completude" />}
+    <p className={s.limite} data-testid="motor-v2-grupo-extremos">Agregados mostram só a trajetória Moderada somada. Conservador e Agressivo não são somados num cenário do grupo; consulte-os por distribuidora.</p>
     <p className={s.estado} data-testid="motor-v2-grupo-rotulo"><b>{g.rotulo === "PARCIAL" ? "Total PARCIAL" : "Total do grupo"}</b> · {g.incluidas} de {series.length} distribuidoras com série ancorada em 2025.{g.faltam.length ? ` Fora da soma (sem projeção com âncora 2025): ${g.faltam.join(", ")}. Nada foi preenchido com zero.` : ""}</p>
-    {g.total && <EChart build={build} height={300} ariaLabel={`Soma do Motor V2 — ${ref.nome} — ${nome}`} testId="motor-v2-grafico-grupo" />}
+    {g.total && <EChart build={build} height={300} ariaLabel={`Soma Moderada do Motor V2 — ${ref.nome} — ${nome} — ${g.rotulo}`} testId="motor-v2-grafico-grupo" />}
     <div className={s.scroll} role="region" tabIndex={0} aria-label="Tabela do grupo no Motor V2">
-      <table><caption className={s.caption}>{ref.nome} ({ref.unidade}) · {nome} · {g.rotulo}</caption>
-        <thead><tr><th scope="col">Ano</th>{CENARIOS_V2.map((c) => <th scope="col" key={c}>{c}</th>)}</tr></thead>
-        <tbody>{ix.anos_projecao.map((a, i) => <tr key={a}><th scope="row">{a}</th>{CENARIOS_V2.map((c) => <td key={c}>{somas[c].total ? fmtV2(somas[c].total![i], ref) : "N/D"}</td>)}</tr>)}</tbody>
+      <table data-testid="motor-v2-tabela-grupo"><caption className={s.caption}>{ref.nome} ({ref.unidade}) · {nome} · {g.rotulo} · soma Moderada</caption>
+        <thead><tr><th scope="col">Ano</th><th scope="col">Natureza</th><th scope="col">Moderado (soma)</th></tr></thead>
+        <tbody>
+          {[...g.hist.entries()].sort((x, y) => x[0] - y[0]).map(([a, v]) => <tr key={a}><th scope="row">{a}</th><td>Observado · soma das incluídas</td><td>{fmtV2(v, ref)}</td></tr>)}
+          {ix.anos_projecao.map((a, i) => <tr key={a}><th scope="row">{a}</th><td>Projeção experimental</td><td>{g.total ? fmtV2(g.total[i], ref) : "N/D"}</td></tr>)}
+        </tbody>
       </table>
     </div>
+    {csv && <div className={s.acoes}><a className={s.export} data-testid="motor-v2-csv-grupo" download={`motor_v2_${ref.objetivo}_${ref.metrica}_grupo.csv`} href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`}>Exportar soma Moderada do grupo (CSV)</a></div>}
   </>;
-}
-
-const pctAno = (g: number | null | undefined) => g == null ? "N/D" : `${(100 * (Math.exp(g) - 1)).toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%/ano`;
-
-/** Conservador e Agressivo nacionais são a SOMA dos extremos individuais, não um cenário nacional: as distribuidoras não atingem o
- *  extremo ao mesmo tempo. Quando a soma implica crescimento fora do observado nacionalmente no mesmo conjunto, o alerta é explícito. */
-function AgregadoExtremos({ o }: { o: ObjetivoV2 }) {
-  const a = o.agregado_extremos;
-  const t = o.total_2030!;
-  const fora = (c: CenarioV2) => c === "Agressivo" ? a?.agressivo_acima_do_observado : c === "Conservador" ? a?.conservador_abaixo_do_observado : false;
-  return <div className={a?.alerta ? s.alert : s.estado} role={a?.alerta ? "note" : undefined} data-testid="motor-v2-agregado-extremos" data-alerta={!!a?.alerta}>
-    <p><b>Soma dos extremos individuais (não é cenário nacional):</b> Conservador {fmtV2(t.Conservador, o)} · Agressivo {fmtV2(t.Agressivo, o)}. Cada distribuidora é somada no seu próprio extremo; as distribuidoras não atingem o extremo ao mesmo tempo.</p>
-    {a?.crescimento_implicito && <p>Crescimento anual implícito 2025–2030: {(["Conservador", "Moderado", "Agressivo"] as const).map((c) => `${c} ${pctAno(a.crescimento_implicito![c])}${fora(c) ? " (fora do observado)" : ""}`).join(" · ")}. Crescimento nacional observado no mesmo conjunto de {a.n_series} séries, {a.transicoes_observadas} transições 2022–2025: de {pctAno(a.crescimento_nacional_observado_min)} a {pctAno(a.crescimento_nacional_observado_max)}.</p>}
-    {a?.alerta && <p data-testid="motor-v2-agregado-alerta"><b>Alerta:</b> {[a.agressivo_acima_do_observado && "a soma dos Agressivos supera o maior crescimento nacional observado", a.conservador_abaixo_do_observado && "a soma dos Conservadores fica abaixo do menor crescimento nacional observado"].filter(Boolean).join("; ")}. Use o Moderado como referência nacional; os extremos valem por distribuidora.</p>}
-  </div>;
 }
 
 function Cobertura({ ix, chave }: { ix: IndiceV2; chave: string }) {
@@ -275,7 +288,7 @@ function Cobertura({ ix, chave }: { ix: IndiceV2; chave: string }) {
     <p>{o.series_com_15_valores} de {total} distribuidoras com os 15 valores (5 anos × 3 cenários){o.series_com_cenario_bloqueado ? `; ${o.series_com_cenario_bloqueado} com cenário extremo bloqueado pela plausibilidade (sem os 15 valores)` : ""}. Estado das demais: {Object.entries(o.estados).filter(([e]) => !projetada({ estado: e })).map(([e, n]) => `${ix.estados[e]?.rotulo ?? e}: ${n}`).join(" · ") || "nenhuma"}.</p>
     {o.total_2030 ? <>
       <p>Total 2030 <b data-testid="motor-v2-rotulo-total">{o.rotulo_total}</b>{o.cobertura_estoque_2025 != null ? ` (cobre ${pctV2(o.cobertura_estoque_2025, 2)} do estoque 2025 do contrato)` : ""}: Moderado <b>{fmtV2(o.total_2030.Moderado, o)}</b>, somando {o.n_series_total?.Moderado ?? "N/D"} séries (as que têm os três cenários publicáveis).{o.series_com_cenario_bloqueado ? ` Moderado com todas as ${o.n_series_moderado_todas} séries projetadas: ${fmtV2(o.total_2030_moderado_todas ?? null, o)}.` : ""}</p>
-      <AgregadoExtremos o={o} />
+      <p className={s.limite} data-testid="motor-v2-total-so-moderado">O total nacional mostra apenas a trajetória Moderada. Somas de extremos individuais não formam um cenário nacional e não são apresentadas; os extremos valem por distribuidora.</p>
     </> : <p>{o.observacao ?? "Sem total nacional."}</p>}
   </div>;
 }

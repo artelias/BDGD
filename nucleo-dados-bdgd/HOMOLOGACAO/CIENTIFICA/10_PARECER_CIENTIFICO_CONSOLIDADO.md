@@ -4,6 +4,13 @@
 
 Este parecer consolida a evidência já produzida, sem novo treinamento. **Nenhum critério estatístico foi alterado depois de conhecidos os resultados.** Os critérios são os de `01_PROTOCOLO_VALIDACAO.md` (commit `8dc088e`) e de `PILOTO_GRANULAR/01_PROTOCOLO.md` (commit `d988416`). Só entram competências de 2022 a 2025 (diretriz de 04/11/2026).
 
+## 0. Adendo de 30/11/2026 (não altera as conclusões nem os critérios)
+
+- **Situação de publicação:** os cenários do motor publicado (`motor_cenarios`), que são o objeto deste parecer, estão em produção desde 30/11/2026, como parte da RC 1.0 incluída em `6e9ed95`. Eles aparecem como "simulação condicional, sem validação científica independente", compatível com a seção 1. **Esta publicação não é homologação científica, e as assinaturas da seção 7 continuam em branco.** Registro em `ENGENHARIA/07_REGULARIZACAO_PUBLICACAO_6E9ED95.md`.
+- **Alcance da classificação:** "validado retrospectivamente, com restrições" vale só para os 7 Moderados publicados listados aqui, em h=1. **Não se estende ao Motor V2** (projeções por distribuidora do motor nacional), que é experimental em todas as métricas e horizontes. A decisão sobre o Motor V2 fica no termo `ENGENHARIA/08_TERMO_PUBLICACAO_EXPERIMENTAL_MOTOR_V2.md`.
+- **Sem novos ajustes:** nenhum modelo foi retreinado nem substituído depois deste parecer. Os candidatos da seção 4 continuam congelados até a primeira origem nova.
+- **Texto público proposto** (sujeito a aceite), aplicado na candidata RC 1.1: "Os cenários apresentados são simulações condicionais produzidas a partir do histórico disponível. Não representam previsões cientificamente homologadas nem intervalos probabilísticos de confiança. A cobertura, as restrições e os erros retrospectivos são informados por métrica."
+
 ## 1. Conclusão
 
 | Horizonte | Estado |

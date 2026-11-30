@@ -16,7 +16,7 @@ async function dist(page: Page, d: number) {
 }
 
 test("motor v2: série de uma distribuidora confere com o produto, cenários, CSV e estado", async ({ page }) => {
-  await page.goto("/previsoes/");
+  await page.goto("/laboratorio-motor-v2/");
   await expect(sec(page)).toBeVisible();
   const s = sec(page);
   await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("dist:6600");
@@ -44,7 +44,7 @@ test("motor v2: série de uma distribuidora confere com o produto, cenários, CS
 });
 
 test("motor v2: sucessão sem números, grupo PARCIAL e potência de reguladores não somada", async ({ page }) => {
-  await page.goto("/previsoes/");
+  await page.goto("/laboratorio-motor-v2/");
   const s = sec(page);
   await expect(s).toBeVisible();
   await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("dist:6611");
@@ -53,6 +53,15 @@ test("motor v2: sucessão sem números, grupo PARCIAL e potência de reguladores
   await expect(s.getByTestId("motor-v2-tabela").locator("td", { hasText: /^\d/ })).toHaveCount(1);   // só o histórico 2022 observado
   await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("grupo:energisa");
   await expect(s.getByTestId("motor-v2-grupo-rotulo")).toContainText(/Total/);
+  // agregado: só a soma Moderada (decisão 5); extremos não são somados num cenário do grupo
+  await expect(s.getByTestId("motor-v2-tabela-grupo").locator("thead th")).toHaveText(["Ano", "Natureza", "Moderado (soma)"]);
+  await expect(s.getByRole("radio", { name: /Agressivo/ })).toBeDisabled();
+  await expect(s.getByRole("radio", { name: /Conservador/ })).toBeDisabled();
+  const csvG = decodeURIComponent((await s.getByTestId("motor-v2-csv-grupo").getAttribute("href"))!.split(",").slice(1).join(","));
+  const lg = csvG.trim().split("\n").map((l) => l.split(";"));
+  expect(lg[0]).toContain("aviso");
+  expect(lg.slice(1).filter((l) => l[5] === "projecao_soma").map((l) => l[6])).toEqual(["Moderado", "Moderado", "Moderado", "Moderado", "Moderado"]);
+  expect(csvG).not.toMatch(/Agressivo|Conservador/);
   await s.getByLabel("Ativo e métrica do Motor V2").selectOption("reguladores|potencia_kva");
   await expect(s.getByTestId("motor-v2-nao-somavel")).toBeVisible();
   await semRolagemHorizontal(page);
@@ -72,9 +81,9 @@ test("motor v2: metodologia por empresa mostra modelo, equação e coeficientes 
   await expect(ficha).toContainText(/Não aplicável/);
 });
 
-const PAGINAS = ["/", "/explorar/", "/matriz/", "/comparar/", "/evolucao/", "/previsoes/", "/metodologia/"];
+const PAGINAS = ["/", "/explorar/", "/matriz/", "/comparar/", "/evolucao/", "/previsoes/", "/metodologia/", "/confiabilidade/", "/laboratorio-motor-v2/"];
 for (const w of [1440, 1024, 901, 900, 768, 390, 320]) {
-  test(`layout em ${w}px: sete páginas sem rolagem horizontal; lateral recolhe com largura real ou navegação inferior`, async ({ page }) => {
+  test(`layout em ${w}px: nove páginas sem rolagem horizontal; lateral recolhe com largura real ou navegação inferior`, async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: w, height: 860 });
     for (const p of PAGINAS) {
@@ -100,3 +109,27 @@ for (const w of [1440, 1024, 901, 900, 768, 390, 320]) {
     }
   });
 }
+
+test("motor v2: laboratório separado do motor publicado, com aviso público, notas de proveniência e aviso no CSV", async ({ page }) => {
+  await page.goto("/previsoes/");
+  const chamada = vis(page, "motor-v2-chamada");
+  await expect(chamada).toBeVisible();
+  await expect(vis(page, "motor-v2")).toHaveCount(0);                     // nenhum número do Motor V2 na página do motor publicado
+  await chamada.getByTestId("motor-v2-link-laboratorio").click();
+  await expect(page).toHaveURL(/\/laboratorio-motor-v2\/$/);
+  const s = sec(page);
+  await expect(s.getByTestId("motor-v2-aviso")).toContainText("Não representam previsões cientificamente homologadas nem intervalos probabilísticos de confiança");
+  await expect(s.getByTestId("motor-v2-distincao")).toContainText("não se estende a estes modelos");
+  await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("dist:6600");
+  await s.getByLabel("Ativo e métrica do Motor V2").selectOption("trafo_forca|potencia_kva");
+  await expect(s.getByTestId("motor-v2-notas-decisoes")).toContainText("código do equipamento (EQ)");
+  const csv = decodeURIComponent((await s.getByTestId("motor-v2-csv").getAttribute("href"))!.split(",").slice(1).join(","));
+  const linhas = csv.trim().split("\n").map((l) => l.split(";"));
+  expect(linhas[0].at(-1)).toBe("aviso");
+  for (const l of linhas.slice(1).filter((x) => x[8] === "projecao")) expect(l.at(-1)).toContain("simulações condicionais");
+  await s.getByLabel("Ativo e métrica do Motor V2").selectOption("consumidores|quantidade");
+  await expect(s.getByTestId("motor-v2-notas-decisoes")).toContainText("não substituem a série pública de consumidores");
+  await expect(s.getByTestId("motor-v2-total-so-moderado")).toBeVisible();
+  await expect(page.locator('aside[aria-label="Navegação principal"]').getByRole("link", { name: "Laboratório Motor V2" })).toBeVisible();
+  await semRolagemHorizontal(page);
+});

@@ -68,6 +68,41 @@ export interface IndiceV2 {
   coeficientes: { recuperados: number; tentados: number }; limitacoes: string[];
 }
 
+/** Aviso público único dos cenários (termo 08 de publicação experimental): o mesmo texto no laboratório, nos tooltips, na
+ * Metodologia e em cada linha projetada dos CSVs. Proposta editorial sujeita a aceite; não declara homologação. */
+export const AVISO_PUBLICO_CENARIOS =
+  "Os cenários apresentados são simulações condicionais produzidas a partir do histórico disponível. Não representam previsões cientificamente homologadas nem intervalos probabilísticos de confiança. A cobertura, as restrições e os erros retrospectivos são informados por métrica.";
+export const AVISO_CURTO = "Simulação condicional experimental · não é previsão homologada nem intervalo de confiança";
+export const ROTA_LABORATORIO = "/laboratorio-motor-v2/";
+
+/** Celesc-Dis: o painel derivado do Motor V2 usa a ponte cadastral municipal de 2023, auditada e NÃO homologada (decisão 1a). */
+export const DIST_PONTE_CELESC = new Set([5697]);
+
+/** Notas das diretrizes técnicas (matriz de decisões de engenharia, recomendações 1a, 2, 3 e 4) que se aplicam à série.
+ * São rótulos de proveniência: nenhuma delas é homologação. */
+export function notasDecisoesV2(s: Pick<SerieV2, "objetivo" | "metrica" | "variante" | "fonte">, dist?: number): string[] {
+  const n: string[] = [];
+  if (s.objetivo === "consumidores" && s.fonte === "consumidores_reconciliado")
+    n.push("Consumidores reconciliados (UCBT + complemento) são referência interna do Motor V2 e não substituem a série pública de consumidores do contrato.");
+  if (s.objetivo === "trafo_forca" && s.metrica === "potencia_kva")
+    n.push("Potência de transformadores de força (TUC 570) pelo código do equipamento (EQ). A potência da instalação vinculada (UN) é outro conceito: não é trocada automaticamente nem somada com esta.");
+  if (s.objetivo === "reguladores" && s.metrica === "potencia_kva")
+    n.push(s.variante === "reguladores_kva_passante" ? "Potência passante do regulador (conceito distinto da potência própria); não é somada com a própria nem entre distribuidoras."
+      : "Potência própria (nominal) do regulador; potência passante é outro conceito. Não há total nacional de potência de reguladores.");
+  if (dist != null && DIST_PONTE_CELESC.has(dist))
+    n.push("Painel derivado com a ponte cadastral municipal Celesc 2023, auditada e não homologada; usada só nesta camada experimental, sem alterar os arquivos originais.");
+  return n;
+}
+
+/** Escopo PROPOSTO para uma eventual publicação experimental (termo 08, não autorizado). Fora dele: consumidores reconciliados
+ * (decisão 2: referência interna) e todas as métricas de potência em kVA (decisões 3 e 4 e parecer científico 10: não homologáveis
+ * em h=1, conceitos EQ/UN e própria/passante). O laboratório mostra a marcação para a inspeção; nada é filtrado aqui. */
+export function foraDoEscopoProposto(o: Pick<SerieV2, "objetivo" | "metrica">): string | null {
+  if (o.objetivo === "consumidores") return "consumidores reconciliados são referência interna; a série pública de consumidores do contrato não é substituída";
+  if (o.metrica === "potencia_kva") return "potência em kVA: não homologável em h=1 no parecer científico e com conceitos distintos (equipamento × instalação, própria × passante)";
+  return null;
+}
+
 /** O portão é decidido na build (next.config.mjs inlines NEXT_PUBLIC_MOTOR_V2). */
 export function motorV2Habilitado(env: string | undefined = process.env.NEXT_PUBLIC_MOTOR_V2): boolean {
   return env === "homologacao";
@@ -156,9 +191,22 @@ const esc = (v: unknown) => { const t = v == null ? "" : String(v); return /[";\
 /** CSV coerente com o recorte: uma série de uma DIST, histórico com estado do contrato e os 15 valores; N/D fica vazio. */
 export function csvSerieV2(d: Pick<DistV2, "dist" | "empresa">, s: SerieV2): string {
   const comp = s.completude_cenarios.estado;
-  const linhas = [["DIST", "empresa", "objetivo", "metrica", "unidade", "estado_serie", "completude_cenarios", "ano", "tipo", "cenario", "valor", "estado_celula", "estado_cenario", "modelo", "status_publicacao"].join(";")];
-  for (const [a, v, est] of s.historico) linhas.push([d.dist, d.empresa, s.objetivo, s.metrica, s.unidade, s.estado, comp, a, "observado", "", v, est, "", "", "experimental_nao_homologado"].map(esc).join(";"));
+  const linhas = [["DIST", "empresa", "objetivo", "metrica", "unidade", "estado_serie", "completude_cenarios", "ano", "tipo", "cenario", "valor", "estado_celula", "estado_cenario", "modelo", "status_publicacao", "aviso"].join(";")];
+  for (const [a, v, est] of s.historico) linhas.push([d.dist, d.empresa, s.objetivo, s.metrica, s.unidade, s.estado, comp, a, "observado", "", v, est, "", "", "experimental_nao_homologado", ""].map(esc).join(";"));
   if (s.cenarios) for (const c of CENARIOS_V2) for (let i = 0; i < 5; i += 1) linhas.push(
-    [d.dist, d.empresa, s.objetivo, s.metrica, s.unidade, s.estado, comp, 2026 + i, "projecao", c, s.cenarios[c]?.[i] ?? null, "", s.cenarios_status?.[c] ?? "", s.modelo?.id ?? "", "experimental_nao_homologado"].map(esc).join(";"));
+    [d.dist, d.empresa, s.objetivo, s.metrica, s.unidade, s.estado, comp, 2026 + i, "projecao", c, s.cenarios[c]?.[i] ?? null, "", s.cenarios_status?.[c] ?? "", s.modelo?.id ?? "", "experimental_nao_homologado", AVISO_PUBLICO_CENARIOS].map(esc).join(";"));
+  return linhas.join("\n") + "\n";
+}
+
+/** CSV de um agregado (grupo econômico): só a trajetória Moderada somada, com a cobertura do recorte em cada linha (decisão 5).
+ * Extremos não são somados num cenário agregado; ficam por distribuidora. */
+export function csvGrupoV2(nome: string, s: Pick<SerieV2, "objetivo" | "metrica" | "unidade">, g: ReturnType<typeof somaGrupo>, anosProj: number[], totalMembros: number): string {
+  const cab = ["recorte", "objetivo", "metrica", "unidade", "ano", "tipo", "cenario", "valor", "rotulo_total", "distribuidoras_incluidas", "distribuidoras_no_recorte", "fora_da_soma", "status_publicacao", "aviso"];
+  const fora = g.faltam.join(" | ");
+  const linha = (a: number, tipo: string, c: string, v: number | null | undefined, aviso: string) =>
+    [nome, s.objetivo, s.metrica, s.unidade, a, tipo, c, v ?? null, g.rotulo, g.incluidas, totalMembros, fora, "experimental_nao_homologado", aviso].map(esc).join(";");
+  const linhas = [cab.join(";")];
+  for (const [a, v] of [...g.hist.entries()].sort((x, y) => x[0] - y[0])) linhas.push(linha(a, "observado_soma_incluidas", "", v, ""));
+  if (g.total) anosProj.forEach((a, i) => linhas.push(linha(a, "projecao_soma", "Moderado", g.total![i], AVISO_PUBLICO_CENARIOS)));
   return linhas.join("\n") + "\n";
 }

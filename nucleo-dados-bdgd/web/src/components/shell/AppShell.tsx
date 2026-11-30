@@ -1,5 +1,5 @@
 "use client";
-import { Activity, BookOpen, ChartSpline, Ellipsis, GitCompareArrows, History, Layers3, Mail, Map as MapIcon, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, Table2, X } from "lucide-react";
+import { Activity, BookOpen, ChartSpline, Ellipsis, FlaskConical, GitCompareArrows, History, Layers3, Mail, Map as MapIcon, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, Table2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,6 +11,7 @@ import { useModalFocus } from "@/components/ui/useModalFocus";
 import { useData } from "@/lib/data-context";
 import { fmtDate } from "@/lib/format";
 import { useStoredValue } from "@/lib/hooks";
+import { motorV2Habilitado, ROTA_LABORATORIO } from "@/lib/motor-v2";
 import { useTheme } from "@/lib/theme";
 import { CommandMenu } from "./CommandMenu";
 import s from "./shell.module.css";
@@ -31,8 +32,10 @@ export const CONTATO = "Arthur.henrique.elias@gmail.com";
 const NAV2: NavItem[] = [
   { href: "/metodologia/", label: "Metodologia e qualidade", short: "Metodologia", icon: BookOpen },
   { href: "/previsoes/", label: "Previsões", short: "Previsões", icon: ChartSpline, tag: "Cenários" },
+  // só numa build de homologação: em produção o laboratório não aparece na navegação (a rota mostra apenas o portão)
+  ...(motorV2Habilitado() ? [{ href: ROTA_LABORATORIO, label: "Laboratório Motor V2", short: "Motor V2", icon: FlaskConical, tag: "Homologação" }] : []),
 ];
-const TITLES: Record<string, string> = { "/": "Panorama Brasil", "/matriz/": "Matriz nacional", "/evolucao/": "Evolução histórica", "/comparar/": "Comparador", "/explorar/": "Explorar ativos", "/metodologia/": "Metodologia e qualidade", "/previsoes/": "Previsões", "/design/": "Sistema de componentes" };
+const TITLES: Record<string, string> = { "/": "Panorama Brasil", "/matriz/": "Matriz nacional", "/evolucao/": "Evolução histórica", "/comparar/": "Comparador", "/explorar/": "Explorar ativos", "/metodologia/": "Metodologia e qualidade", "/previsoes/": "Previsões", "/laboratorio-motor-v2/": "Laboratório Motor V2", "/design/": "Sistema de componentes" };
 
 /** O sistema define apenas a aparência inicial. Cada clique alterna o tema VISÍVEL,
  * nunca percorre um terceiro estado "system" que poderia parecer um clique sem efeito. */

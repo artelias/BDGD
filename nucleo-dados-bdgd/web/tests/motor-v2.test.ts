@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  CENARIOS_V2, ESTADOS_PROJETADOS, SCHEMA_MOTOR_V2, csvSerieV2, motorV2Habilitado, projetada, somaGrupo, validarDist, validarIndice,
+  AVISO_PUBLICO_CENARIOS, CENARIOS_V2, ESTADOS_PROJETADOS, SCHEMA_MOTOR_V2, csvGrupoV2, csvSerieV2, foraDoEscopoProposto, motorV2Habilitado, notasDecisoesV2, projetada, somaGrupo, validarDist, validarIndice,
   type DistV2, type SerieV2,
 } from "../src/lib/motor-v2";
 
@@ -187,6 +187,44 @@ describe("regras da interface do Motor V2", () => {
     expect(linhas[1]).toContain(';2024;observado;;;ausente:PUBLICACAO_NAO_LOCALIZADA;');
     expect(linhas[1]).toContain('"A; B"');
     expect(csv).toContain("experimental_nao_homologado");
+  });
+
+  it("CSV: aviso público em toda linha projetada e vazio no histórico; aviso sem separador que quebre o CSV", () => {
+    expect(AVISO_PUBLICO_CENARIOS).not.toMatch(/[;"\n]/);
+    const linhas = csvSerieV2({ dist: 1, empresa: "A" }, serie({})).trim().split("\n").map((l) => l.split(";"));
+    expect(linhas[0].at(-1)).toBe("aviso");
+    for (const l of linhas.slice(1)) expect(l.at(-1)).toBe(l[8] === "projecao" ? AVISO_PUBLICO_CENARIOS : "");
+  });
+
+  it("CSV de grupo: só a soma Moderada, cobertura e lista do que ficou fora; nenhum extremo agregado", () => {
+    const a = { dist: 1, empresa: "A", serie: serie({}) };
+    const g = somaGrupo([a, { dist: 2, empresa: "B", serie: undefined }], "Moderado");
+    const linhas = csvGrupoV2("Grupo X", serie({}), g, [2026, 2027, 2028, 2029, 2030], 2).trim().split("\n").map((l) => l.split(";"));
+    const proj = linhas.filter((l) => l[5] === "projecao_soma");
+    expect(proj.map((l) => l[6])).toEqual(Array(5).fill("Moderado"));
+    expect(proj.map((l) => Number(l[7]))).toEqual(g.total);
+    for (const l of linhas.slice(1)) { expect(l[8]).toBe("PARCIAL"); expect(l[9]).toBe("1"); expect(l[10]).toBe("2"); expect(l[11]).toBe("B"); }
+    expect(linhas.flat().join(";")).not.toMatch(/Conservador|Agressivo/);
+  });
+
+  it("notas das diretrizes técnicas: consumidores reconciliados, TUC 570 por EQ, reguladores e ponte Celesc", () => {
+    expect(notasDecisoesV2({ objetivo: "consumidores", metrica: "quantidade", variante: null, fonte: "consumidores_reconciliado" }).join()).toMatch(/não substituem a série pública/);
+    expect(notasDecisoesV2({ objetivo: "consumidores", metrica: "quantidade", variante: null, fonte: "contrato" })).toEqual([]);
+    expect(notasDecisoesV2({ objetivo: "trafo_forca", metrica: "potencia_kva", variante: "trafo_forca_kva", fonte: "nivel_B_potencia" }).join()).toMatch(/\(EQ\)/);
+    expect(notasDecisoesV2({ objetivo: "reguladores", metrica: "potencia_kva", variante: "reguladores_kva_passante", fonte: "nivel_B_potencia" }).join()).toMatch(/passante/);
+    expect(notasDecisoesV2({ objetivo: "chaves", metrica: "quantidade", variante: null, fonte: "nivel_B" }, 5697).join()).toMatch(/Celesc 2023/);
+    expect(notasDecisoesV2({ objetivo: "chaves", metrica: "quantidade", variante: null, fonte: "nivel_B" }, 6600)).toEqual([]);
+  });
+
+  it("escopo proposto do termo 08: exclui consumidores e potências em kVA; mantém contagens e km", () => {
+    const fora = indice.objetivos.filter((o) => foraDoEscopoProposto(o)).map((o) => `${o.objetivo}|${o.metrica}`).sort();
+    expect(fora).toEqual(["consumidores|quantidade", "reguladores|potencia_kva", "trafo_dist|potencia_kva", "trafo_forca|potencia_kva", "trafo_medida|potencia_kva"]);
+    expect(foraDoEscopoProposto({ objetivo: "rede_mt", metrica: "extensao_km" })).toBeNull();
+    expect(foraDoEscopoProposto({ objetivo: "ucbt", metrica: "quantidade" })).toBeNull();
+  });
+
+  it("a DIST da ponte Celesc existe no produto e é a Celesc", () => {
+    expect(dists.find((d) => d.dist === 5697)?.empresa).toMatch(/Celesc/);
   });
 
   it("soma de grupo: cenário bloqueado deixa a DIST fora daquele cenário e rotula PARCIAL", () => {
