@@ -1,0 +1,8 @@
+  ok 364 [iphone-estreito] › e2e\tema.spec.ts:28:9 › tema claro/escuro — iphone › preferência inicial do sistema escuro vira o estado inicial, não um terceiro estágio @iphone (3.5s)
+  ok 365 [iphone-estreito] › e2e\tema.spec.ts:45:9 › tema claro/escuro — iphone › sistema claro: cada clique muda a aparência e a escolha persiste após recarga e navegação @iphone (4.3s)
+  ok 366 [iphone-estreito] › e2e\tema.spec.ts:65:9 › tema claro/escuro — iphone › armazenamento bloqueado: alterna na sessão, sem persistir, em ambos os sentidos @iphone (3.7s)
+  ok 367 [iphone-estreito] › e2e\tema.spec.ts:87:9 › tema claro/escuro — iphone › sem erros de hidratação ao carregar, alternar e navegar @iphone (11.3s)
+
+  Slow test file: [desktop] › e2e\controles-fontes.spec.ts (11.1m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  367 passed (38.3m)

@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [producao] › e2e\portao-producao.spec.ts:7:5 › produção: laboratório, Previsões e Metodologia só mostram o portão; dados do Motor V2 inexistentes (6.6s)
+
+  1 passed (10.4s)

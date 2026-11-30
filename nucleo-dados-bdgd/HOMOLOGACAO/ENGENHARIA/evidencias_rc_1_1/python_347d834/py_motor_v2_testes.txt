@@ -1,0 +1,46 @@
+suites sem nenhum teste: test_inexistente_xyz
+{
+ "total": 260,
+ "ok": 258,
+ "falhas": 0,
+ "erros": 2,
+ "ignorados": 0,
+ "ambiente": {
+  "python": "3.14.3",
+  "executavel": "D:\\NUCLEO_BDGD_2025\\.venv-motor\\Scripts\\python.exe",
+  "pacotes": {
+   "scikit-learn": "1.8.0",
+   "numpy": "2.5.4",
+   "scipy": "1.18.1",
+   "duckdb": "2.0.0",
+   "pyarrow": "26.0.0"
+  }
+ },
+ "ci_linux": {
+  "workflow": ".github/workflows/motor-v2-sintetico.yml",
+  "suites": [
+   "test_hierarquia",
+   "test_erro_retrospectivo",
+   "test_auditoria_final",
+   "test_nacional",
+   "test_baselines",
+   "test_conj_plan",
+   "test_future",
+   "test_metric_contract",
+   "test_metric_contract_motor_v2",
+   "test_temporal",
+   "test_vintage",
+   "test_suites",
+   "test_cobertura",
+   "test_plausibilidade"
+  ],
+  "testes": 162,
+  "nota": "suites com dados reais rodam so nesta auditoria local"
+ },
+ "por_grupo": {
+  "SEM_CLASSIFICACAO": 2,
+  "local": 87,
+  "publica_pr19": 9,
+  "sintetica": 162
+ }
+}

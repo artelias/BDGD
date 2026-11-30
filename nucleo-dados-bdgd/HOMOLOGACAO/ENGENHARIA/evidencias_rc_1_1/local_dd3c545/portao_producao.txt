@@ -1,0 +1,7 @@
+== verificações da build de produção (mesmas do CI)
+OK sem out/data/motor-v2
+OK sem estados do Motor V2
+OK laboratório só com o portão
+OK sem conteúdo de homologação
+OK sem navegação para o laboratório
+MOTOR V2: build sem homologação; produto experimental fora de public/ (portão de publicação fechado).
