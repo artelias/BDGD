@@ -33,7 +33,7 @@ const NAV2: NavItem[] = [
   { href: "/metodologia/", label: "Metodologia e qualidade", short: "Metodologia", icon: BookOpen },
   { href: "/previsoes/", label: "Previsões", short: "Previsões", icon: ChartSpline, tag: "Cenários" },
   // só numa build de homologação: em produção o laboratório não aparece na navegação (a rota mostra apenas o portão)
-  ...(motorV2Habilitado() ? [{ href: ROTA_LABORATORIO, label: "Laboratório V2", short: "Motor V2", icon: FlaskConical, tag: "Homologação" }] : []),
+  ...(motorV2Habilitado() ? [{ href: ROTA_LABORATORIO, label: "Motor V2", short: "Motor V2", icon: FlaskConical, tag: "Homologação" }] : []),
 ];
 const TITLES: Record<string, string> = { "/": "Panorama Brasil", "/matriz/": "Matriz nacional", "/evolucao/": "Evolução histórica", "/comparar/": "Comparador", "/explorar/": "Explorar ativos", "/metodologia/": "Metodologia e qualidade", "/previsoes/": "Previsões", "/laboratorio-motor-v2/": "Laboratório Motor V2", "/design/": "Sistema de componentes" };
 

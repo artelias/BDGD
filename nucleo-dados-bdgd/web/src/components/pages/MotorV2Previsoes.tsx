@@ -103,6 +103,7 @@ function Explorador({ ix }: { ix: IndiceV2 }) {
       </select></label>
     </div>
     <div className={s.cenarios} role="radiogroup" aria-label="Cenário do Motor V2" data-testid="motor-v2-cartoes" onKeyDown={(e) => {
+      if (!(e.target as HTMLElement).matches('[role="radio"]')) return;       // só os cartões; o checkbox "Comparar" mantém o teclado padrão
       const disp = CENARIOS_V2.filter(publicado);
       if (!disp.length) return;
       const i = Math.max(0, disp.indexOf(ativo));

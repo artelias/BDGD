@@ -14,7 +14,7 @@ test("produção: laboratório, Previsões e Metodologia só mostram o portão; 
   await page.waitForLoadState("networkidle");
   await expect(vis(page, "motor-v2-portao")).toBeVisible();
   for (const id of ["motor-v2", "motor-v2-aviso", "motor-v2-tabela", "motor-v2-cobertura", "motor-v2-chamada"]) await expect(page.getByTestId(id)).toHaveCount(0);
-  await expect(page.locator('aside[aria-label="Navegação principal"]').getByRole("link", { name: /Laboratório/ })).toHaveCount(0);
+  await expect(page.locator('aside[aria-label="Navegação principal"]').getByRole("link", { name: /Laboratório|Motor V2/ })).toHaveCount(0);
 
   await page.goto("/previsoes/");
   await page.waitForLoadState("networkidle");

@@ -52,6 +52,12 @@ test("motor v2: série de uma distribuidora confere com o produto, cenários, CS
   await expect(s.getByRole("radio", { name: /Agressivo/ })).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect(s.getByRole("radio", { name: /Moderado/ })).toHaveAttribute("aria-checked", "true");
+  // setas com foco no checkbox "Comparar" não mudam o cenário nem movem o foco
+  const comparar = s.getByRole("checkbox", { name: /Comparar/ });
+  await comparar.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(s.getByRole("radio", { name: /Moderado/ })).toHaveAttribute("aria-checked", "true");
+  await expect(comparar).toBeFocused();
   await expect(s.getByTestId("motor-v2-grafico")).toBeVisible();
   const href = await s.getByTestId("motor-v2-csv").getAttribute("href");
   const csv = decodeURIComponent(href!.split(",").slice(1).join(","));
@@ -149,7 +155,7 @@ test("motor v2: laboratório separado do motor publicado, com aviso público, no
   await s.getByLabel("Ativo e métrica do Motor V2").selectOption("consumidores|quantidade");
   await expect(s.getByTestId("motor-v2-notas-decisoes")).toContainText("não substituem a série pública de consumidores");
   await expect(s.getByTestId("motor-v2-total-so-moderado")).toBeVisible();
-  const item = page.locator('aside[aria-label="Navegação principal"]').getByRole("link", { name: "Laboratório V2" });
+  const item = page.locator('aside[aria-label="Navegação principal"]').getByRole("link", { name: "Motor V2", exact: true });
   await expect(item).toBeVisible();
   await expect(item).toContainText("Homologação");
   // nenhum item da navegação com texto ou etiqueta cortados
