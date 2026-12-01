@@ -1,9 +1,11 @@
 "use client";
 import { ObservacoesDados } from "@/components/ui/ObservacoesDados";
 import { camposObservacoes, COLUNAS_OBSERVACOES } from "@/lib/observacoes";
-import { ArrowDown, Building2, Download, Layers3, MapPin, Rows3, Search, Star, X } from "lucide-react";
+import { ArrowDown, Building2, Download, Info, Layers3, MapPin, Rows3, Search, Star, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FiltroAtivo } from "@/components/matriz/FiltroAtivo";
+import { FiltrosUniversais } from "@/components/filtros/FiltrosUniversais";
+import fu from "@/components/filtros/filtros.module.css";
 import mx from "@/components/matriz/matriz.module.css";
 import { Button } from "@/components/ui/Button";
 import { Explain } from "@/components/ui/Explain";
@@ -18,6 +20,11 @@ import { useConceitos, useData } from "@/lib/data-context";
 import { fmt, ND, toCSV } from "@/lib/format";
 import { useStoredValue } from "@/lib/hooks";
 import { escreverColunas, filtraDists, lerColunas, type ColunaEstado } from "@/lib/matriz";
+import {
+  codigoUniversal, descreverFonte, distsComMunicipio, distsDaInfra, LIMPAR_UNIVERSAL, MAX_DISTS_INFRA, planoUniversal, podarInfra, resolverPlano,
+  type Plano, type Resolucao,
+} from "@/lib/filtros-universais";
+import { useFiltroUniversal, useInventarios } from "@/lib/filtros-universais-hooks";
 import { useTheme } from "@/lib/theme";
 import type { AtivoCfg, MedidaConceito, Status } from "@/lib/types";
 import { useQueryPatch, useQueryState } from "@/lib/url-state";
@@ -50,6 +57,7 @@ function MatrizReady({ ds }: { ds: Dataset }) {
   const [cmQ] = useQueryState("cm");
   const [distQ] = useQueryState("dist");
   const [fav, setFav] = useStoredValue("bdgd.matriz.ativos.favoritos", "");
+  const { u, set: setU, limpar: limparU, ativo: universal } = useFiltroUniversal();
   const [q, setQ] = useState("");
   const [transposed, setTransposed] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -65,11 +73,30 @@ function MatrizReady({ ds }: { ds: Dataset }) {
   const est = (a: AtivoCfg): Required<ColunaEstado> => ({ filtro: estado[a.id]?.filtro ?? {}, medida: estado[a.id]?.medida ?? a.medida });
   const filtradas = cols.filter((a) => Object.values(est(a).filtro).some((v) => v.length) || est(a).medida !== a.medida && !(a.medidas_extra ?? []).includes(est(a).medida));
   const comFiltro = cols.filter((a) => Object.values(est(a).filtro).some((v) => v.length));
-  const conceitos = useConceitos(comFiltro.map((a) => a.conceito));
-  const recortesProntos = comFiltro.every((a) => Boolean(conceitos.data[a.conceito]));
 
   const distSel = lista(distsQ).map(Number).filter((d) => ds.dist(d));
   const ufSel = lista(ufsQ);
+
+  /* ---- recorte universal (NUC-25): plano por coluna, inventários e conceitos necessários ---- */
+  const infraDists = useMemo(() => distsDaInfra(u), [u]);
+  // os códigos de infraestrutura são próprios de cada DIST: lista os da seleção de distribuidoras (ou, num link compartilhado, os das DISTs já escolhidas)
+  const escopoInfra = distSel.length ? distSel : infraDists ? [...infraDists] : [];
+  const inventarios = useInventarios([...(escopoInfra.length <= MAX_DISTS_INFRA ? escopoInfra : []), ...(infraDists ?? [])]);
+  const planos = useMemo(() => {
+    const m = new Map<string, Plano>();
+    if (!universal) return m;
+    for (const a of cols) { const e = est(a); m.set(a.id, planoUniversal(u, { cat, conceito: a.conceito, base: recorteDe(a), individual: e.filtro, medida: e.medida, nomeAtivo: a.nome })); }
+    return m;
+  }, [universal, u, cols, estado, cat]); // eslint-disable-line react-hooks/exhaustive-deps
+  const precisaCubo = universal ? cols.filter((a) => planos.get(a.id)?.tipo === "cubo") : comFiltro;
+  const conceitos = useConceitos([...precisaCubo.map((a) => a.conceito), ...(u.municipio.length ? ["consumidores"] : [])]);
+  const recortesProntos = precisaCubo.every((a) => Boolean(conceitos.data[a.conceito])) && (!universal || !inventarios.loading);
+  // ao trocar as distribuidoras, remove subestações/alimentadores/conjuntos de DISTs que saíram do escopo
+  useEffect(() => {
+    if (!distSel.length) return;
+    const p = podarInfra(u, new Set(distSel));
+    if (p) setU(p);
+  }, [distsQ]); // eslint-disable-line react-hooks/exhaustive-deps
   const totaisIdx = useMemo(() => {
     const m = new Map<string, Map<number, [number | null, Status, string]>>();
     for (const [id, porMed] of Object.entries(ds.raw.ativosTotais ?? {}))
@@ -78,9 +105,23 @@ function MatrizReady({ ds }: { ds: Dataset }) {
   }, [ds]);
 
   /** valores da coluna por DIST: totais pré-calculados (sem filtro) ou o cubo do conceito (com filtro) — mesmo motor do Explorar */
+  const resolucoes = useMemo(() => {
+    const out = new Map<string, Resolucao>();
+    if (!universal) return out;
+    const todas = ds.dists.map((d) => d.dist);
+    for (const a of cols) {
+      const { medida } = est(a);
+      out.set(a.id, resolverPlano(planos.get(a.id)!, u, { dists: todas, medida, cd: conceitos.data[a.conceito] ?? null, erroCd: conceitos.error ?? null,
+        inventarios: inventarios.data, totais: ds.raw.ativosTotais?.[a.id]?.[medida] ?? [] }));
+    }
+    return out;
+  }, [universal, u, planos, cols, estado, conceitos.data, conceitos.error, inventarios.data, ds]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const valores = useMemo(() => {
     const out = new Map<string, Map<number, CelulaR3>>();
     for (const a of cols) {
+      const res = resolucoes.get(a.id);
+      if (res) { out.set(a.id, res.porDist as Map<number, CelulaR3>); continue; }
       const { filtro, medida } = est(a);
       const temFiltro = Object.values(filtro).some((v) => v.length);
       const m = new Map<number, CelulaR3>();
@@ -100,12 +141,15 @@ function MatrizReady({ ds }: { ds: Dataset }) {
       out.set(a.id, m);
     }
     return out;
-  }, [cols, estado, conceitos.data, conceitos.error, totaisIdx, ds]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cols, estado, conceitos.data, conceitos.error, totaisIdx, ds, resolucoes]); // eslint-disable-line react-hooks/exhaustive-deps
   const cell = (a: AtivoCfg, d: number) => valores.get(a.id)?.get(d) ?? { v: null, st: "x" as const, motivo: "" };
 
   const rows = useMemo(() => {
     const t = q.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
     let r = filtraDists(ds, { grupo, dists: distSel, ufs: ufSel });
+    // recorte universal: só as DISTs donas dos elementos escolhidos / com registros nos municípios escolhidos
+    if (infraDists) r = r.filter((d) => infraDists.has(d.dist));
+    if (u.municipio.length && !conceitos.loading) { const pres = distsComMunicipio(Object.values(conceitos.data), u.municipio); r = r.filter((d) => pres.has(d.dist)); }
     if (t) r = r.filter((d) => `${d.sigla} ${d.nome} ${d.dist} ${d.ufs.join(" ")}`.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().includes(t));
     const [sid, dir] = sortQ.split(":");
     const a = cols.find((x) => x.id === sid);
@@ -115,7 +159,7 @@ function MatrizReady({ ds }: { ds: Dataset }) {
       return dir === "asc" ? vx - vy : vy - vx;
     });
     return r;
-  }, [ds, grupo, distsQ, ufsQ, q, sortQ, valores, cols]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ds, grupo, distsQ, ufsQ, q, sortQ, valores, cols, infraDists, u.municipio, conceitos.loading, conceitos.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const totalCol = (a: AtivoCfg) => {
     let v = 0, n = 0, nd = 0;
@@ -143,12 +187,14 @@ function MatrizReady({ ds }: { ds: Dataset }) {
   };
 
   const exportCSV = () => {
-    const nome = `bdgd_2025-12-31_matriz_ativos${grupo !== "todos" ? `_grupo-${grupo}` : ""}${ufSel.length ? `_uf-${ufSel.join("-")}` : ""}.csv`;
-    const header = ["data_base", "versao", "dist", "sigla", "grupo_economico", "grupo_status", "ativo", "nome_ativo", "medida", "unidade", "recorte", "valor", "status", "motivo", "regra", ...COLUNAS_OBSERVACOES];
+    const nome = `bdgd_2025-12-31_matriz_ativos${grupo !== "todos" ? `_grupo-${grupo}` : ""}${ufSel.length ? `_uf-${ufSel.join("-")}` : ""}${universal ? "_recorte-universal" : ""}.csv`;
+    // colunas do recorte universal só entram quando ele está ativo: o contrato padrão do CSV não muda
+    const header = ["data_base", "versao", "dist", "sigla", "grupo_economico", "grupo_status", "ativo", "nome_ativo", "medida", "unidade", "recorte", "valor", "status", "motivo", "regra", ...COLUNAS_OBSERVACOES, ...(universal ? ["recorte_universal", "fonte_recorte"] : [])];
     const body: Array<Array<string | number | null>> = [];
     for (const a of cols) for (const d of rows) {
       const c = cell(a, d.dist);
-      body.push(["2025-12-31", ds.raw.release.release_id, d.dist, d.sigla, d.grupo, d.grupo_status, a.id, a.nome, est(a).medida, unidadeCol(a), escreverRecorte(est(a).filtro) || "(população do ativo)", c.v, ST_TXT[c.st] ?? c.st, c.motivo, a.tecnico, ...camposObservacoes({ dists: [d.dist], ativos: [a.id], anos: [2025], metricas: [est(a).medida], filtro: est(a).filtro })]);
+      body.push(["2025-12-31", ds.raw.release.release_id, d.dist, d.sigla, d.grupo, d.grupo_status, a.id, a.nome, est(a).medida, unidadeCol(a), escreverRecorte(est(a).filtro) || "(população do ativo)", c.v, ST_TXT[c.st] ?? c.st, c.motivo, a.tecnico, ...camposObservacoes({ dists: [d.dist], ativos: [a.id], anos: [2025], metricas: [est(a).medida], filtro: est(a).filtro }),
+        ...(universal ? [codigoUniversal(u), descreverFonte(planos.get(a.id) ?? null, resolucoes.get(a.id))] : [])]);
     }
     downloadText(nome, toCSV(header, body));
     toast(`${nome} exportado · ${rows.length} distribuidoras × ${cols.length} ativos`);
@@ -174,6 +220,7 @@ function MatrizReady({ ds }: { ds: Dataset }) {
   if (sel.length) chips.push({ k: "e", label: `${cols.length} ativos`, clear: () => setAtivosQ("") });
   for (const a of cols) if (recorteTxt(a) || est(a).medida !== a.medida) chips.push({ k: `f${a.id}`, label: `${a.nome}: ${[recorteTxt(a), est(a).medida !== a.medida ? `medida ${unidadeCol(a)}` : ""].filter(Boolean).join(" · ")}`, clear: () => setColuna(a, {}, a.medida) });
   if (q) chips.push({ k: "q", label: `Busca: ${q}`, clear: () => setQ("") });
+  const indisponiveis = universal ? cols.filter((a) => planos.get(a.id)?.tipo === "indisponivel") : [];
 
   const header = (a: AtivoCfg) => {
     const [sid, dir] = sortQ.split(":"); const on = sid === a.id;
@@ -183,7 +230,7 @@ function MatrizReady({ ds }: { ds: Dataset }) {
         <div className={mx.colTop}>
           <button className={s.colHead} onClick={() => sortBy(a.id)} title={a.explicacao}>
             <span className={s.colName}>{on && <ArrowDown size={11} className={s.sortIcon} style={{ transform: dir === "asc" ? "rotate(180deg)" : undefined }} />}{a.nome}</span>
-            <span className={s.colUnit}>{unidadeCol(a)}{filtrada && <span className={mx.colTag}>filtrado</span>}</span>
+            <span className={s.colUnit}>{unidadeCol(a)}{filtrada && <span className={mx.colTag}>filtrado</span>}{planos.get(a.id)?.tipo === "indisponivel" && <span className={mx.colTag} data-testid={`sem-fonte-${a.id}`}>sem fonte</span>}</span>
           </button>
           <FiltroAtivo ds={ds} ativo={a} filtro={est(a).filtro} medida={est(a).medida} onChange={(f, m) => setColuna(a, f, m)} testId={`filtro-col-${a.id}`} />
         </div>
@@ -209,23 +256,39 @@ function MatrizReady({ ds }: { ds: Dataset }) {
         <label className={s.field}><Search size={14} aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar distribuidora" aria-label="Buscar distribuidoras" data-testid="matriz-busca" />{q && <button onClick={() => setQ("")} aria-label="Limpar" style={{ border: 0, background: "transparent", color: "inherit", display: "flex" }}><X size={14} /></button>}</label>
         <span className={s.spacer} />
         <Explain title="Como a matriz é calculada" align="end" tecnico="Cada coluna é um ativo do catálogo semântico (conceito + recorte patrimonial) com a sua medida física. Com filtro, o valor sai do cubo exato do conceito; sem filtro, do total pré-calculado do mesmo cubo."
-          ressalva="O filtro por UF seleciona distribuidoras cuja área toca a UF; os valores continuam sendo da distribuidora inteira. Para recortes por município, use o filtro de município de cada coluna.">
+          ressalva="O filtro por UF seleciona distribuidoras cuja área toca a UF; os valores continuam sendo da distribuidora inteira. Para recortes por município, localização, subestação, alimentador ou conjunto, use o recorte universal acima da tabela.">
           Cada célula mostra quanto daquele ativo a distribuidora tem, na sua medida própria (quantidade, km ou kVA). Use o ícone de filtro no topo de cada coluna para recortar por características do próprio ativo.
         </Explain>
         <Button variant="ghost" onClick={() => setTransposed((t) => !t)} aria-pressed={transposed} title="Alternar linhas e colunas"><Rows3 size={15} /> {transposed ? "Distribuidoras nas colunas" : "Transpor"}</Button>
         <Button variant="primary" onClick={exportCSV} disabled={rows.length === 0 || cols.length === 0 || !recortesProntos} data-testid="matriz-csv"><Download size={15} /> CSV</Button>
       </div>
 
+      <FiltrosUniversais ds={ds} u={u} onChange={setU} onLimpar={limparU} escopoInfra={escopoInfra} inventarios={inventarios.data} carregandoInv={inventarios.loading} testId="matriz-universal"
+        motivoInfra="Escolha até 12 distribuidoras no filtro Distribuidoras para listar subestações, alimentadores e conjuntos (os códigos são próprios de cada distribuidora)." />
+      {universal && (
+        <div className={fu.aviso} role="status" data-testid="matriz-universal-status">
+          <Info size={14} aria-hidden />
+          <span>Recorte universal aplicado antes do filtro de cada coluna{infraDists ? `; ${rows.length} distribuidora(s) donas dos elementos escolhidos` : u.municipio.length ? "; só distribuidoras com registros no(s) município(s)" : ""}.
+            {indisponiveis.length > 0 && <> {indisponiveis.length} de {cols.length} coluna(s) sem fonte exata para este recorte ficam indisponíveis (passe o cursor na célula para ver o motivo).</>}
+            {(inventarios.loading || (precisaCubo.length > 0 && conceitos.loading)) && <> Carregando as fontes do recorte…</>}</span>
+        </div>
+      )}
+      {indisponiveis.length > 0 && (
+        <details className={fu.cobertura} data-testid="matriz-universal-cobertura">
+          <summary>Colunas sem fonte exata neste recorte ({indisponiveis.length})</summary>
+          <ul>{indisponiveis.map((a) => { const p = planos.get(a.id); return <li key={a.id}><b>{a.nome}</b>: {p?.tipo === "indisponivel" ? p.motivo : ""}</li>; })}</ul>
+        </details>
+      )}
       {chips.length > 0 && (
         <div className={s.chips} aria-label="Filtros ativos" data-testid="matriz-chips">
           {chips.map((c) => <button key={c.k} type="button" className={s.chip} onClick={c.clear} aria-label={`Remover filtro ${c.label}`}>{c.label} <X size={12} aria-hidden /></button>)}
-          <button type="button" className={s.linkBtn} onClick={() => { patch({ grupo: null, dists: null, ufs: null, ativos: null, cf: null, cm: null }); setQ(""); }}>Limpar tudo</button>
+          <button type="button" className={s.linkBtn} onClick={() => { patch({ grupo: null, dists: null, ufs: null, ativos: null, cf: null, cm: null, ...LIMPAR_UNIVERSAL }); setQ(""); }}>Limpar tudo</button>
         </div>
       )}
       {filtradas.length > 0 && conceitos.loading && <p className={s.note} aria-live="polite">Carregando os recortes das colunas filtradas…</p>}
       {conceitos.error && <p role="alert" className={s.note}>Fonte do recorte indisponível. Recarregue a página para tentar novamente ou remova o filtro da coluna.</p>}
 
-      {rows.length === 0 || cols.length === 0 ? <EmptyState title="Nada no recorte">Revise a busca ou ajuste os ativos, o grupo, as distribuidoras ou a UF.</EmptyState> : transposed ? (
+      {rows.length === 0 || cols.length === 0 ? <EmptyState title="Nada no recorte">{universal ? "Nenhuma distribuidora do escopo tem registros no recorte universal escolhido. Revise o recorte universal, as distribuidoras ou a busca." : "Revise a busca ou ajuste os ativos, o grupo, as distribuidoras ou a UF."}</EmptyState> : transposed ? (
         <div className={s.tableWrap} data-testid="matriz-transposta">
           <table className={s.table}>
             <thead>
