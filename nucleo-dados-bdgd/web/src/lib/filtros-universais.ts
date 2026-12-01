@@ -133,7 +133,7 @@ export type StatusCelula = Status | "x";
 export interface Celula { v: number | null; st: StatusCelula; motivo: string }
 
 export type Plano =
-  | { tipo: "cubo"; recorte: Recorte; base: Recorte; dims: string[] }
+  | { tipo: "cubo"; recorte: Recorte; base: Recorte; populacao: Recorte; dims: string[] }
   | { tipo: "inventario"; nivel: NivelInfra; coluna: string; ativo: AtivoCfg }
   | { tipo: "indisponivel"; motivo: string };
 
@@ -187,18 +187,20 @@ export function planoUniversal(u: FiltroUniversal, ctx: { cat: ConceitosCatalogo
       ? `${ctx.nomeAtivo}: nenhum cubo publicado tem ${lst(semDim.map((d) => ROTULO_UNIVERSAL[d as DimUniversal].toLowerCase()))}.`
       : `${ctx.nomeAtivo}: nenhum cubo publicado combina ${lst(dims.map((d) => ctx.cat.dimensoes[d]?.rotulo.toLowerCase() ?? d))}.` };
   }
-  return { tipo: "cubo", recorte, base: ctx.base, dims };
+  return { tipo: "cubo", recorte, base: ctx.base, populacao: juntar(ctx.base, { filtro: individual }), dims };
 }
 
 const iguais = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
 const INEXISTENTE = "tipo de ativo inexistente no GDB desta distribuidora";
 
-/** DISTs em que o cubo `cubo` não reproduz o cubo principal na população `base` (cobertura parcial do campo). */
-export function divergenciasCobertura(cd: ConceitoData, base: Recorte, m: MedidaConceito, cubo: string): Set<number> {
+/** DISTs em que o cubo `cubo` não reproduz o cubo principal na população analisada (cobertura parcial do campo).
+ *  `pop` = base ∩ filtros individuais; se o principal não tiver essas dimensões, compara na população-base do ativo (`fallback`). */
+export function divergenciasCobertura(cd: ConceitoData, pop: Recorte, m: MedidaConceito, cubo: string, fallback?: Recorte): Set<number> {
   const out = new Set<number>();
-  if (cubo === "principal" || !cd.cubos.principal) return out;
-  const dimsBase = dimsDoRecorte(base);
-  if (!dimsBase.every((d) => cd.cubos.principal.dims.includes(d) && cd.cubos[cubo].dims.includes(d))) return out;
+  if (cubo === "principal" || !cd.cubos.principal || !cd.cubos[cubo]) return out;
+  const cabe = (r: Recorte) => dimsDoRecorte(r).every((d) => cd.cubos.principal.dims.includes(d) && cd.cubos[cubo].dims.includes(d));
+  const base = cabe(pop) ? pop : fallback && cabe(fallback) ? fallback : null;
+  if (!base) return out;
   const ref = agregarPorDist(cd, base, m, "principal"), alvo = agregarPorDist(cd, base, m, cubo);
   if (!ref || !alvo) return out;
   for (const [d, v] of ref) {
@@ -264,7 +266,7 @@ export function resolverPlano(plano: Plano, u: FiltroUniversal, dados: {
     return { porDist };
   }
   const fora = foraDoCubo(cd, cid);
-  const div = divergenciasCobertura(cd, plano.base, dados.medida, cid);
+  const div = divergenciasCobertura(cd, plano.populacao, dados.medida, cid, plano.base);
   const nomesDims = plano.dims.filter((d) => d === "area" || d === "municipio").map((d) => ROTULO_UNIVERSAL[d as DimUniversal].toLowerCase());
   const temTotais = dados.totais !== undefined;
   for (const d of dados.dists) {

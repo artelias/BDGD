@@ -133,6 +133,11 @@ describe("resolução por cubo com guarda de cobertura", () => {
   });
   it("o cubo municipal não cobre EQTRM: transformador de medida fica N/D, nunca zero", () => {
     expect([...divergenciasCobertura(cd, { filtro: { tipo: ["575"] } }, "quantidade", "municipio")]).toEqual([1]);
+    // população do item inteiro inclui EQTRM (divergente); escolhido o TUC 565, o cubo municipal cobre tudo
+    expect([...divergenciasCobertura(cd, { filtro: {} }, "quantidade", "municipio")]).toEqual([1]);
+    expect([...divergenciasCobertura(cd, { filtro: { tipo: ["565"] } }, "quantidade", "municipio")]).toEqual([]);
+    // dimensão fora do principal: recua para a população-base informada
+    expect([...divergenciasCobertura(cd, { filtro: { municipio: ["100"] } }, "quantidade", "municipio", { filtro: { tipo: ["575"] } })]).toEqual([1]);
     const u = U({ municipio: ["100", "200"] });
     const r = resolverPlano(plano(u, {}, medida), u, { dists: [1, 2], medida: "quantidade", cd, totais: [[1, 7, "a", ""]] });
     expect(r.porDist.get(1)).toMatchObject({ v: null, st: "b" });
