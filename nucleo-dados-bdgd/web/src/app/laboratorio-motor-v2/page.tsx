@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <div style={{ maxWidth: 1180, margin: "0 auto", paddingBottom: 80 }}>
       <header style={{ maxWidth: 900, marginBottom: 18 }}>
-        <div className="eyebrow">{rotuloModoV2()} · experimental · não homologado</div>
+        <div className="eyebrow">{rotuloModoV2() === "Experimental" ? "Laboratório experimental · não homologado" : "Homologação · experimental · não homologado"}</div>
         <h1 className="display" style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
           <FlaskConical size={34} strokeWidth={1.6} color="var(--accent)" aria-hidden="true" />
           Laboratório Motor V2
