@@ -113,6 +113,9 @@ describe("plano: decisão da fonte sem carregar dados", () => {
     expect(p.tipo).toBe("indisponivel");
     if (p.tipo === "indisponivel") expect(p.motivo).toMatch(/Transformadores de distribuição/);
     expect(ativoEquivalente(cat, "transformadores", { filtro: { tipo: ["565"] } })?.id).toBe("trafo_dist");
+    // Explorar: item de conceito + cartão do tipo = o próprio ativo -> inventário disponível
+    const comCartao = planoUniversal(U({ sub: ["1:A"] }), { cat, conceito: "transformadores", base: { filtro: {} }, individual: { tipo: ["565"] }, medida: "quantidade", nomeAtivo: "Transformadores" });
+    expect(comCartao).toMatchObject({ tipo: "inventario", coluna: "trafo_dist" });
     expect(ativoEquivalente(cat, "transformadores", { filtro: { tipo: ["565"] }, excluir: { fases: ["A"] } })).toBeUndefined();
     expect(ativoEquivalente(cat, "transformadores", { filtro: { tipo: ["565", "575"] } })).toBeUndefined();
   });

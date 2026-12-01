@@ -159,10 +159,11 @@ export function planoUniversal(u: FiltroUniversal, ctx: { cat: ConceitosCatalogo
     const n = niveis[0];
     if (u.area.length || u.municipio.length)
       return { tipo: "indisponivel", motivo: `Combinar ${rotN(n)} com ${lst([...(u.municipio.length ? ["município"] : []), ...(u.area.length ? ["localização"] : [])])} exige o cubo territorial (ativo × ${CAMPO_NIVEL[n]} × MUN × ARE_LOC), ainda não publicado.` };
-    if (Object.keys(individual).length)
-      return { tipo: "indisponivel", motivo: `Por ${rotN(n)}, o pacote publica só o total do ativo; recortar por ${lst(Object.keys(individual).map((d) => ctx.cat.dimensoes[d]?.rotulo.toLowerCase() ?? d))} dentro de ${rotN(n)} exige o cubo territorial.` };
-    const ativo = ativoEquivalente(ctx.cat, ctx.conceito, ctx.base);
+    // a população efetiva (base ∩ filtros individuais) precisa ser EXATAMENTE um ativo do catálogo: ex. Transformadores + tipo 565 = trafo_dist
+    const ativo = ativoEquivalente(ctx.cat, ctx.conceito, juntar(ctx.base, { filtro: individual }));
     const disponiveis = Object.keys(INVENTARIO_POR_NIVEL[n]).filter((id) => ctx.cat.ativos.some((a) => a.id === id && a.conceito === ctx.conceito));
+    if (!ativo && Object.keys(individual).length)
+      return { tipo: "indisponivel", motivo: `Por ${rotN(n)}, o pacote publica só o total do ativo; recortar por ${lst(Object.keys(individual).map((d) => ctx.cat.dimensoes[d]?.rotulo.toLowerCase() ?? d))} dentro de ${rotN(n)} exige o cubo territorial.` };
     if (!ativo)
       return { tipo: "indisponivel", motivo: `Por ${rotN(n)}, o pacote publica totais de ativos específicos${disponiveis.length ? ` (${lst(disponiveis.map((id) => ctx.cat.ativos.find((a) => a.id === id)!.nome))})` : ""}, não de “${ctx.nomeAtivo}” como um todo.` };
     const coluna = INVENTARIO_POR_NIVEL[n][ativo.id]?.[ctx.medida];
