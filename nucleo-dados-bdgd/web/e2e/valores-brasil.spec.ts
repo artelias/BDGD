@@ -26,10 +26,14 @@ test.describe("NUC-27 — valores Brasil", () => {
     expect(partes.every((t) => /%/.test(t))).toBe(true);
     const soma = partes.reduce((x, t) => x + num(t), 0);
     expect(soma).toBeGreaterThan(99.5); expect(soma).toBeLessThan(100.5);
-    await page.goto("/explorar/?ativo=transformadores&c=565");
+    await page.goto("/explorar/?ativo=religadores&f=area:NU");
     await expect(page.getByTestId("part-escopo")).toHaveText("N/D");
     await expect(page.getByTestId("part-subtotal")).toContainText("99 distribuidoras com BDGD 2025");
     await expect(page.getByTestId("part-subtotal")).toContainText("não é a participação no Brasil");
+    // com DIST N/D na medida (lacuna em transformadores), nem o subtotal tem denominador homogêneo: só o motivo
+    await page.goto("/explorar/?ativo=transformadores&c=565");
+    await expect(page.getByTestId("part-escopo")).toHaveText("N/D");
+    await expect(page.getByTestId("part-subtotal")).toHaveCount(0);
   });
 
   test("Explorar grupo: participação no Brasil segue N/D (contrato R3) e o subtotal nacional vem rotulado", async ({ page }) => {
