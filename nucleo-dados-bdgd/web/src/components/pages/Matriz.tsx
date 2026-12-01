@@ -323,7 +323,13 @@ function MatrizReady({ ds }: { ds: Dataset }) {
             <tbody>
               <tr className={s.totalRow}>
                 <td className={s.sticky}><div className={s.distCell}><span><div className={s.distName}>Total do recorte</div><div className={s.distMeta}>{rows.length} distribuidoras</div></span></div></td>
-                {cols.map((a) => { const t = totalCol(a); return <td key={a.id} className={`${s.cell} ${t.v === null ? s.cellNd : ""}`} title={`${t.n} distribuidoras com valor${t.nd ? `; ${t.nd} sem valor homologado` : ""}`} data-testid={`total-${a.id}`}>{fmtCel(a, t.v)}{t.nd > 0 && <span className="faint" style={{ fontSize: 11, marginLeft: 4 }}>parcial*</span>}</td>; })}
+                {cols.map((a) => {
+                  const p = planos.get(a.id);
+                  // coluna sem fonte para o recorte universal: não há soma, nem parcial
+                  if (p?.tipo === "indisponivel") return <td key={a.id} className={`${s.cell} ${s.cellNd}`} title={p.motivo} data-testid={`total-${a.id}`}>{ND}</td>;
+                  const t = totalCol(a);
+                  return <td key={a.id} className={`${s.cell} ${t.v === null ? s.cellNd : ""}`} title={`${t.n} distribuidoras com valor${t.nd ? `; ${t.nd} sem valor homologado` : ""}`} data-testid={`total-${a.id}`}>{fmtCel(a, t.v)}{t.nd > 0 && t.v !== null && <span className="faint" style={{ fontSize: 11, marginLeft: 4 }}>parcial*</span>}</td>;
+                })}
               </tr>
               {rows.map((d) => (
                 <tr key={d.dist} data-dist={d.dist} data-selected={selected === d.dist} onClick={() => patch({ dist: String(d.dist) })}>
@@ -333,7 +339,7 @@ function MatrizReady({ ds }: { ds: Dataset }) {
                       <span style={{ minWidth: 0 }}><div className={s.distName}>{displayName(d)}</div><div className={s.distMeta}>DIST {d.dist}{d.ufs.length ? ` · ${d.ufs.join(", ")}` : ""}</div></span>
                     </div>
                   </td>
-                  {cols.map((a) => { const c = cell(a, d.dist); return <td key={a.id} className={`${s.cell} ${c.v === null ? s.cellNd : ""} ${c.st === "l" ? s.cellAlert : ""}`} title={c.motivo || undefined}>{fmtCel(a, c.v)}</td>; })}
+                  {cols.map((a) => { const c = cell(a, d.dist); return <td key={a.id} data-col={a.id} className={`${s.cell} ${c.v === null ? s.cellNd : ""} ${c.st === "l" ? s.cellAlert : ""}`} title={c.motivo || undefined}>{fmtCel(a, c.v)}</td>; })}
                 </tr>
               ))}
             </tbody>
