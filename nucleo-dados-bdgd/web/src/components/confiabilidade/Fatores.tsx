@@ -6,11 +6,12 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Pill } from "@/components/ui/Value";
 import { NOME_IND, fmtInd } from "@/lib/confiabilidade/calculo";
 import { useFatores } from "@/lib/confiabilidade/dados";
+import { formatarPBruto, interpretarHipotese } from "@/lib/confiabilidade/hipoteses-leitura";
+import type { Fatores as DadosFatores, Hipotese } from "@/lib/confiabilidade/tipos";
 import type { EstadoConf } from "@/lib/confiabilidade/estado";
 import type { Indice } from "@/lib/confiabilidade/tipos";
 import s from "./conf.module.css";
 
-const ROT_VEREDITO = { COMPATIVEL: "compatível com os dados", NAO_SUSTENTADA: "não sustentada", INCONCLUSIVA: "inconclusiva", SEM_DADOS: "sem dados" } as const;
 const f2 = (v: number | null | undefined) => (v === null || v === undefined ? "N/D" : `${v > 0 ? "+" : ""}${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 
 /** Coeficiente com intervalo de 95% num eixo fixo de −1 a +1 (SVG; texto ao lado traz os números). */
@@ -24,6 +25,47 @@ function Intervalo({ v, ic, lim = 1 }: { v: number | null; ic: [number, number] 
       {ic && <line x1={x(ic[0])} x2={x(ic[1])} y1={8} y2={8} stroke={cruza ? "var(--text-3)" : "var(--text)"} strokeWidth={2} strokeLinecap="round" />}
       <circle cx={x(v)} cy={8} r={4} fill={cruza ? "var(--text-3)" : "var(--accent)"} stroke="var(--surface)" strokeWidth={1.5} />
     </svg>
+  );
+}
+
+
+function HipotesePublica({ h, dados }: { h: Hipotese; dados: DadosFatores }) {
+  const leitura = interpretarHipotese(h, dados);
+  const a = leitura.associacao;
+  const ic = (intervalo: [number, number] | null | undefined) =>
+    intervalo ? f2(intervalo[0]) + " a " + f2(intervalo[1]) : "Não disponível";
+  return (
+    <article className={s.hipoteseCard} data-testid="conf-hipotese" data-id={h.id}>
+      <div className={s.hipoteseCabecalho}>
+        <div className={s.hipoteseEnunciado}><strong>{h.id}</strong> · {h.enunciado}</div>
+        <span className={s.veredito + " " + s["v_" + h.veredito]}>{leitura.rotulo}</span>
+      </div>
+      <p className={s.hipoteseConclusao}><strong>Conclusão:</strong> {leitura.conclusao}</p>
+      <details className={s.hipoteseDetalhe} data-testid="conf-hipotese-detalhes">
+        <summary>Como essa hipótese foi testada?</summary>
+        <div className={s.hipoteseConteudo}>
+          <p><strong>Método:</strong> {leitura.metodo}</p>
+          <p><strong>Função estatística:</strong> Spearman (ρs) = correlação entre os postos de X e Y. Isso mede associação monotônica, não efeito causal.</p>
+          {a ? (
+            <dl className={s.hipoteseGrade}>
+              <div><dt>Indicador</dt><dd>{leitura.alvo?.toUpperCase()}</dd></div>
+              <div><dt>Tamanho da amostra</dt><dd>{a.n.toLocaleString("pt-BR")} conjunto-anos</dd></div>
+              <div><dt>Correlação bruta (Spearman)</dt><dd>{f2(a.spearman)} · IC 95%: {ic(a.ic95)}</dd></div>
+              <div><dt>Correlação parcial ajustada</dt><dd>{f2(a.parcial)} · IC 95%: {ic(a.parcial_ic95)}</dd></div>
+              <div><dt>Dentro da distribuidora</dt><dd>{f2(a.dentro_dist)} · IC 95%: {ic(a.dentro_dist_ic95)}</dd></div>
+              <div><dt>Valor-p da correlação bruta (somente)</dt><dd>{formatarPBruto(a.p)}</dd></div>
+              <div><dt>Estabilidade temporal</dt><dd>{a.estavel_por_ano === null ? "Não disponível" : a.estavel_por_ano ? "Mesmo sinal nos quatro anos" : "Sinal ou intensidade variam entre anos"}</dd></div>
+            </dl>
+          ) : (
+            <p><strong>Valor-p da hipótese:</strong> {h.id === "H7" ? "não calculado para H7" : "não disponível na amostra"}; não é válido substituí-lo pelo resultado de outro teste.</p>
+          )}
+          <p><strong>Regra de avaliação:</strong> {leitura.regra}</p>
+          <p><strong>Rejeição de H0:</strong> {leitura.decisaoH0}</p>
+          <p className={s.hipoteseFonte}><strong>Evidência estatística original:</strong> {h.evidencia}</p>
+          <p className={s.hipoteseFonte}>Limitação: estudo observacional; associação não prova causalidade nem valida previsões futuras.</p>
+        </div>
+      </details>
+    </article>
   );
 }
 
@@ -58,14 +100,13 @@ export function Fatores({ indice, e }: { indice: Indice; e: EstadoConf }) {
         </div>
       </div>
 
-      <div className={s.secaoTopo} style={{ marginTop: 22 }}><h3 className="headline">Hipóteses</h3></div>
-      <div className={`${s.bloco} ${s.rolagem}`}>
-        <table className={s.tabela} data-testid="conf-hipoteses">
-          <thead><tr><th scope="col">Hipótese</th><th scope="col" style={{ textAlign: "left" }}>Leitura</th><th scope="col" style={{ textAlign: "left" }}>Evidência</th></tr></thead>
-          <tbody>{d.hipoteses.map((h) => (
-            <tr key={h.id}><td style={{ maxWidth: 330 }}><b>{h.id}</b> · {h.enunciado}</td><td style={{ textAlign: "left" }}><span className={`${s.veredito} ${s[`v_${h.veredito}`]}`}>{ROT_VEREDITO[h.veredito]}</span></td><td style={{ textAlign: "left", maxWidth: 520, whiteSpace: "normal" }}>{h.evidencia}</td></tr>))}</tbody>
-        </table>
-        <p className={s.nota}><Info size={13} aria-hidden />“Compatível com os dados” significa que a associação tem o sinal esperado e intervalo de 95% que não inclui zero, também depois de controlar o contexto e dentro das distribuidoras. Não prova a hipótese nem indica o efeito de uma intervenção.</p>
+      <div className={s.secaoTopo} style={{ marginTop: 22 }}><h3 className="headline">Hipóteses: o que os dados permitem concluir</h3></div>
+      <div className={s.bloco}>
+        <p className={s.blocoSub}>Leia primeiro a conclusão. Para ver método, função estatística, intervalos de confiança e valor-p disponível, abra os detalhes de cada hipótese.</p>
+        <div className={s.hipotesesLista} data-testid="conf-hipoteses">
+          {d.hipoteses.map((h) => <HipotesePublica key={h.id} h={h} dados={d} />)}
+        </div>
+        <p className={s.nota}><Info size={13} aria-hidden />“Compatível” não significa causa comprovada. “Inconclusiva” não significa rejeitada. O valor-p bruto, isoladamente, não decide o veredito ajustado.</p>
       </div>
 
       {!alvo ? <EmptyState title={`Sem resultados para ${I}`}>A amostra não foi suficiente para este indicador.</EmptyState> : <>
