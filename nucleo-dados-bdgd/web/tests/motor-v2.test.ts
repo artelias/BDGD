@@ -379,7 +379,7 @@ describe("portão de publicação (scripts/motor-v2-gate.mjs)", () => {
     expect(rodar({ VERCEL_ENV: "production", MOTOR_V2_PUBLICACAO: "experimental-termo-8" })).toMatchObject({ indice: false });
     expect(rodar({ MOTOR_V2_PUBLICACAO: "experimental-termo-08" })).toMatchObject({ indice: false });
     expect(rodar({ NEXT_PUBLIC_MOTOR_V2: "publicacao" })).toMatchObject({ indice: false });
-  });
+  }, 60_000);   // seis builds do portão em processos separados
   it("homologação, preview e publicação autorizada servem SÓ o perfil público: nada de consumidores nem kVA", () => {
     for (const env of [{ NEXT_PUBLIC_MOTOR_V2: "homologacao" }, { VERCEL_ENV: "preview" }, { VERCEL_ENV: "production", MOTOR_V2_PUBLICACAO: "experimental-termo-08" }]) {
       const r = rodar(env);
@@ -390,5 +390,5 @@ describe("portão de publicação (scripts/motor-v2-gate.mjs)", () => {
       expect(r.dist.series.map((s: { objetivo: string; metrica: string }) => `${s.objetivo}|${s.metrica}`)).toEqual(["postes|quantidade"]);
       expect(r.ix.escopo_publico.excluidas.map((o: { objetivo: string }) => o.objetivo).sort()).toEqual(["consumidores", "trafo_dist"]);
     }
-  });
+   }, 60_000);
 });

@@ -60,6 +60,11 @@ const CAMPOS_OBJETIVO = ["objetivo", "metrica", "nome", "familia", "unidade", "n
   "series_com_cenario_bloqueado", "series_com_cenario_corrigido", "completude_cenarios"];
 
 const CAMPOS_ESTADO = ["rotulo", "descricao", "com_valores"];
+/** Estados do contrato e classes de completude: chaves fechadas dos mapas de contagem do índice. */
+export const ESTADOS_CONTRATO = ["PROJETADA_EXPERIMENTAL", "PROJETADA_BASELINE", "SEM_ANCORA_2025", "HISTORICO_INSUFICIENTE", "DADO_NAO_HOMOLOGADO",
+  "SEM_PUBLICACAO", "SUCESSAO_SOCIETARIA", "NAO_APLICAVEL", "SEM_SEMANTICA_FISICA_HOMOGENEA", "BLOQUEIO_PLAUSIBILIDADE", "BLOQUEIO_TECNICO"];
+const COMPLETUDES = ["COMPLETA", "PARCIAL", "SEM_PREVISAO"];
+const contagens = (o, chaves) => o == null ? undefined : Object.fromEntries(chaves.filter((k) => typeof o[k] === "number").map((k) => [k, o[k]]));
 const pegar = (o, campos) => o == null ? o : Object.fromEntries(campos.filter((k) => k in o).map((k) => [k, o[k]]));
 const CAMPOS_ERROS = ["mae", "rmse", "wape", "vies", "origens", "previsoes", "mae_por_origem"];
 const CAMPOS_MODELO = ["id", "algoritmo", "escopo", "tipo", "base_da_projecao", "mecanismo", "justificativa", "nota", "melhor_baseline", "melhor_ml", "homologado", "motivo_nao_homologado"];
@@ -172,8 +177,9 @@ export function filtrarIndice(ix, distsPublicas, origemSha256 = null) {
     schema: SCHEMA, perfil: PERFIL_PUBLICO, status_publicacao: STATUS_PUBLICO, contrato_sha256: ix.contrato_sha256,
     produto_interno_sha256: origemSha256,
     anos_historicos: ix.anos_historicos.filter(Number.isInteger), anos_projecao: ix.anos_projecao.filter(Number.isInteger), cenarios: CENARIOS.filter((c) => ix.cenarios.includes(c)),
-    estados: Object.fromEntries(Object.entries(ix.estados ?? {}).map(([e, x]) => [e, pegar(x, CAMPOS_ESTADO)])),
-    objetivos: incluidas.map((o) => ({ ...pegar(o, CAMPOS_OBJETIVO), estados: numeros(o.estados), completude_cenarios: numeros(o.completude_cenarios) ?? undefined })),
+    estados: Object.fromEntries(Object.entries(ix.estados ?? {}).filter(([e]) => ESTADOS_CONTRATO.includes(e)).map(([e, x]) => [e, pegar(x, CAMPOS_ESTADO)])),
+    objetivos: incluidas.map((o) => ({ ...pegar(o, CAMPOS_OBJETIVO), estados: contagens(o.estados, Object.keys(o.estados ?? {}).filter((e) => ESTADOS_CONTRATO.includes(e))),
+      completude_cenarios: contagens(o.completude_cenarios, COMPLETUDES) })),
     grupos: Object.fromEntries(Object.entries(ix.grupos ?? {}).map(([g, n]) => [g, String(n)])), dists,
     resumo: {
       universo: { dist: distsPublicas.length, objetivos_metricas_catalogo: incluidas.length, combinacoes, celulas_ano_cenario: combinacoes * 15 },

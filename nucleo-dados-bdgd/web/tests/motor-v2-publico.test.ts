@@ -124,8 +124,13 @@ describe("perfil público do Motor V2: o excluído não é servido", () => {
     expect(JSON.stringify(f)).not.toContain("999");
     // objetos aninhados do índice (estados do contrato, estados e completude de cada objetivo, grupos)
     const ix2 = { ...ixInt, extra: "SENTINELA_INTERNA", estados: { ...ixInt.estados, PROJETADA_BASELINE: { ...ixInt.estados.PROJETADA_BASELINE, auditoria_interna: "SENTINELA_INTERNA" } },
-      objetivos: ixInt.objetivos.map((o: Record<string, unknown>) => ({ ...o, estados: { ...(o.estados as object), extra: { v: "SENTINELA_INTERNA" } }, completude_cenarios: { ...(o.completude_cenarios as object), extra: "SENTINELA_INTERNA" } })) };
-    expect(JSON.stringify(filtrarIndice(ix2, pub))).not.toContain("SENTINELA_INTERNA");
+      objetivos: ixInt.objetivos.map((o: Record<string, unknown>) => ({ ...o, estados: { ...(o.estados as object), extra: { v: "SENTINELA_INTERNA" }, EXTRA_NUMERICO: 987654321 }, completude_cenarios: { ...(o.completude_cenarios as object), extra: "SENTINELA_INTERNA", EXTRA_NUMERICO: 987654321 } })),
+      estados_extra: { NOVO_ESTADO: { rotulo: "SENTINELA_INTERNA" } } };
+    ix2.estados = { ...ix2.estados, NOVO_ESTADO: { rotulo: "SENTINELA_INTERNA", descricao: "", com_valores: true } };
+    const f2 = JSON.stringify(filtrarIndice(ix2, pub));
+    expect(f2).not.toContain("SENTINELA_INTERNA");
+    expect(f2).not.toContain("EXTRA_NUMERICO");
+    expect(f2).not.toContain("NOVO_ESTADO");
     expect(INCLUIDAS.size).toBe(25);
   });
 
