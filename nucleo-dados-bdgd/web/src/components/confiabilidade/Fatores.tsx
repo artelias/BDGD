@@ -92,7 +92,11 @@ export function Fatores({ indice, e }: { indice: Indice; e: EstadoConf }) {
       </div>
       <div className={s.bloco}>
         <p className={s.blocoTitulo}>O que este estudo é</p>
-        <p className={s.blocoSub} style={{ marginBottom: 0 }}>{d.metodo}</p>
+        <p className={s.blocoSub}>Este estudo investiga padrões entre a infraestrutura das redes elétricas e os indicadores DEC e FEC. Ele ajuda a identificar associações nos dados observados, mas não comprova suas causas.</p>
+        <details className={s.hipoteseDetalhe}>
+          <summary>Ver metodologia geral do estudo</summary>
+          <div className={s.hipoteseConteudo}><p>{d.metodo}</p></div>
+        </details>
         <div className={s.kpis}>
           <div className={s.kpi}><div className={s.kpiRotulo}>Conjunto-anos na amostra</div><div className={s.kpiValor} data-testid="conf-fat-n">{d.amostra.conjunto_anos.toLocaleString("pt-BR")}</div></div>
           <div className={s.kpi}><div className={s.kpiRotulo}>Conjuntos</div><div className={s.kpiValor}>{d.amostra.conjuntos.toLocaleString("pt-BR")}</div></div>
