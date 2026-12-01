@@ -45,6 +45,7 @@ test("perfil público: arquivos servidos sem consumidores, sem kVA, sem taxas de
   await page.goto("/laboratorio-motor-v2/");
   const s = page.getByTestId("motor-v2").filter({ visible: true });
   await expect(s).toBeVisible();
+  await expect(s.getByLabel("Ativo e métrica do Motor V2").locator("option")).toHaveCount(25);   // espera o índice carregar
   const opcoes = await s.getByLabel("Ativo e métrica do Motor V2").locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
   expect(opcoes).toHaveLength(25);
   expect(opcoes.filter((v) => EXCLUIDAS.includes(v))).toEqual([]);
