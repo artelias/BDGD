@@ -4,7 +4,7 @@ import { Code2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo } from "react";
 import { FiltrosUniversais } from "@/components/filtros/FiltrosUniversais";
-import { distsDaInfra, MAX_DISTS_INFRA, podarInfra } from "@/lib/filtros-universais";
+import { ativoEquivalente, distsDaInfra, MAX_DISTS_INFRA, podarInfra } from "@/lib/filtros-universais";
 import { useFiltroUniversal, useInventarios } from "@/lib/filtros-universais-hooks";
 import { ConceitoPainel } from "@/components/explorar/ConceitoPainel";
 import { EntidadeTecnica } from "@/components/explorar/EntidadeTecnica";
@@ -12,7 +12,7 @@ import { EscopoSeletor } from "@/components/explorar/EscopoSeletor";
 import { DataError, EmptyState, LoadingBlock } from "@/components/ui/Feedback";
 import { Picker } from "@/components/ui/Picker";
 import { fmtCompact } from "@/lib/format";
-import { ativo, itensMenu, totalAtivo } from "@/lib/ativos";
+import { itensMenu, recorteDe, totalAtivo } from "@/lib/ativos";
 import type { Dataset } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
 import { distsDoEscopo, escreverEscopo, lerEscopo, type Escopo } from "@/lib/escopo";
@@ -67,7 +67,9 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
   const setEscopo = (e: Escopo) => { const w = escreverEscopo(e); patch({ escopo: w.escopo, dists: w.dists, inv: null, inv_dist: null }); };
   // total do ativo principal do item no escopo, para orientar a navegação
   const resumo = (i: MenuItem) => {
-    const a = ativo(ds, i.id);
+    // NUC-27: o número do menu só aparece se o ativo tiver EXATAMENTE a população do item (ex.: o item Consumidores
+    // inclui todas as situações; o ativo "consumidores" só as ativadas — números diferentes na mesma tela)
+    const a = i.conceito ? ativoEquivalente(ds.raw.conceitos!, i.conceito, recorteDe(i)) : undefined;
     // com recorte universal, o total do menu (sem o recorte) não é exibido para não sugerir um número filtrado
     if (!a || universal) return "";
     const t = totalAtivo(ds, a.id, dists);

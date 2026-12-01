@@ -527,7 +527,7 @@ function InvLine({ ds, dists, ent, nome, metric, regra }: { ds: Dataset; dists: 
   const motivo = nacional ? motivoNacional(ds, { nd: a.nd, ausentes: a.ausentes }) : `Total do recorte indisponível: ${[a.nd ? `${a.nd} distribuidora(s) sem valor homologado` : "", a.ausentes ? `${a.ausentes} sem a tabela no GDB` : ""].filter(Boolean).join("; ")}.`;
   const escopo = dists.length < ds.dists.length ? `&escopo=dists&dists=${dists.join(",")}` : "";
   return (
-    <div className={s.entLine} data-testid={`inv-${ent}`}>
+    <div className={s.entLine} data-testid={`panorama-inv-${ent}`}>
       <Link href={`/explorar/?ent=${ent}&tec=${ent}${escopo}`} title={regra}>{nomeNegocio(ent, nome)}<span className="mono faint" style={{ marginLeft: 6, fontSize: "0.6875rem" }}>{ent}</span></Link>
       <span className="num" style={{ textAlign: "right" }} title={incompleto ? motivo : undefined}>{fmtCompact(incompleto ? subtotal : a.v, metric)}{subtotal !== null && <span className="faint" style={{ fontSize: 10, marginLeft: 3 }}>subtotal*</span>}</span>
       {incompleto && <span className={s.entNd}><Link href="/metodologia/#qualidade">{subtotal !== null ? `* ${nacional ? rotuloSubtotalNacional(ds, a.n) : `Subtotal de ${a.n} de ${dists.length} distribuidoras`}; não é total completo · ver cobertura` : "Valor não disponível para todo o recorte · ver cobertura"}</Link></span>}
