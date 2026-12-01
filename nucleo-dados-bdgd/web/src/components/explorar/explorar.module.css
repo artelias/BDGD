@@ -50,6 +50,7 @@
 .sumLabel { font-size: var(--fs-caption); color: var(--text-2); font-weight: 560; display: flex; align-items: center; gap: 4px; }
 .sumValue { font-family: var(--font-display); font-size: 1.6rem; font-weight: 650; letter-spacing: -0.02em; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
 .sumFoot { font-size: var(--fs-caption); color: var(--text-3); line-height: 1.45; }
+.sumSub { display: block; margin-top: 4px; color: var(--text-2); }
 
 /* análise: gráfico + tabela */
 .analysis { margin-top: 16px; padding: 16px 16px 8px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--hairline); }

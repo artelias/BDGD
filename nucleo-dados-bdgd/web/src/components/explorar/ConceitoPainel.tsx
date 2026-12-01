@@ -13,7 +13,8 @@ import { MultiPick, type MultiOption } from "@/components/ui/MultiPick";
 import { Picker } from "@/components/ui/Picker";
 import { Segmented } from "@/components/ui/Segmented";
 import { ativo, ESSENCIAIS, recorteDe, ROTULO_MEDIDA, UNIDADE } from "@/lib/ativos";
-import { agregar, dimsCompativeis, distribuicao, escolherCubo, escreverRecorte, foraDoCubo, juntar, lerRecorte, participacao, rotulo, type Recorte } from "@/lib/cubo";
+import { rotuloSubtotalNacional } from "@/lib/cobertura-nacional";
+import { agregar, agregarPorDist, dimsCompativeis, distribuicao, escolherCubo, escreverRecorte, foraDoCubo, juntar, lerRecorte, participacao, rotulo, type Recorte } from "@/lib/cubo";
 import type { Dataset } from "@/lib/dataset";
 import { useConceito } from "@/lib/data-context";
 import { distsDoEscopo, noEscopo, rotuloEscopo, type Escopo } from "@/lib/escopo";
@@ -95,14 +96,15 @@ function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: D
 
   const total = useMemo(() => agregar(cd, recorte, m, S), [cd, recorte, m, S]);
   const pot = useMemo(() => (m !== "potencia_kva" && cd.medidas.includes("potencia_kva") ? agregar(cd, recorte, "potencia_kva", S) : null), [cd, recorte, m, S]);
+  // NUC-27: sem universo nacional completo, "do Brasil" fica N/D; o mesmo quociente sobre o subtotal disponível vai rotulado à parte
   const part = useMemo(() => {
     const r = participacao(cd, baseU, recorte, m, S, B);
-    return nacionalIncompleto ? { ...r, doBrasil: null, motivo: "Cobertura nacional incompleta: publicações não localizadas fora do pacote." } : r;
+    return nacionalIncompleto ? { ...r, doBrasil: null, doSubtotal: r.doBrasil, motivo: "Cobertura nacional incompleta: publicações não localizadas fora do pacote." } : { ...r, doSubtotal: null };
   }, [cd, baseU, recorte, m, S, B, nacionalIncompleto]);
   const partBr = useMemo(() => {
     if (!brasil || !temSelecao) return null;
     const r = participacao(cd, baseU, recorte, m, B, B);
-    return nacionalIncompleto ? { ...r, noEscopo: null, motivo: "Cobertura nacional incompleta." } : r;
+    return nacionalIncompleto ? { ...r, noEscopo: null, noSubtotal: r.noEscopo, motivo: "Cobertura nacional incompleta." } : { ...r, noSubtotal: null };
   }, [cd, baseU, recorte, m, B, brasil, temSelecao, nacionalIncompleto]);
   const cards = useMemo(() => (cardsDim ? distribuicao(cd, cardsDim, semCard, m, S) : null), [cd, cardsDim, semCard, m, S]);
   const cardsPot = useMemo(() => (cardsDim && m === "quantidade" && cd.medidas.includes("potencia_kva") ? distribuicao(cd, cardsDim, semCard, "potencia_kva", S) : null), [cd, cardsDim, semCard, m, S]);
@@ -115,7 +117,16 @@ function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: D
   const cuboTotal = escolherCubo(cd, Object.keys(recorte.filtro).filter((k) => recorte.filtro[k].length));
   const divergentes = useMemo(() => (plano?.tipo === "cubo" && cuboTotal ? [...divergenciasCobertura(cd, plano.populacao, m, cuboTotal, base)].filter((d) => S.has(d)) : []), [plano, cuboTotal, cd, base, m, S]);
   const fonteTxt = plano ? descreverFonte(plano, plano.tipo === "cubo" ? { porDist: new Map(), cubo: cuboTotal ?? undefined, fora: cuboTotal ? foraDoCubo(cd, cuboTotal) : [] } : undefined) : "";
-  const somaCat = total?.nd ? 0 : dist?.categorias.reduce((x, c) => x + (c.v ?? 0), 0) ?? 0;
+  // "No recorte": com DISTs N/D na medida, a parte usa só as DISTs completas (mesmo conjunto no numerador e no denominador)
+  const completas = useMemo(() => {
+    if (!total?.nd) return null;
+    const pd = agregarPorDist(cd, recorte, m);
+    return new Set([...S].filter((d) => pd?.get(d) !== null && pd?.get(d) !== undefined));
+  }, [total?.nd, cd, recorte, m, S]);
+  const distCompletas = completas && por ? distribuicao(cd, por, recorte, m, completas) : null;
+  const parteBase = new Map((completas ? distCompletas?.categorias : dist?.categorias)?.map((c) => [c.code, c.v]) ?? []);
+  const somaCat = [...parteBase.values()].reduce<number>((x, v) => x + (v ?? 0), 0);
+  const parte = (code: string) => { const v = parteBase.get(code); return v !== null && v !== undefined && somaCat ? v / somaCat : null; };
   const brMap = new Map(nacionalIncompleto ? [] : distBr?.categorias.map((c) => [c.code, c.v]) ?? []);
   const unidade = UNIDADE[m];
   const at = ativo(ds, item.id);
@@ -148,7 +159,7 @@ function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: D
     // o recorte universal territorial já está em `recorte` (coluna "recorte"); a fonte cita o cubo usado
     downloadText(nome, toCSV(["data_base", "versao", "ativo", "escopo", "distribuidoras", "recorte", "dimensao", "codigo", "categoria", "medida", "unidade", "valor", "participacao_no_recorte", "participacao_brasil_mesma_categoria", "distribuidoras_com_valor", "distribuidoras_nd", "fonte", ...COLUNAS_OBSERVACOES],
       dist.categorias.map((c) => ["2025-12-31", ds.raw.release.release_id, item.nome, escopoNome, [...S].join(" "), escreverRecorte(recorte.filtro) || "(sem filtro)", rot(por), c.code, c.label, m, unidade, c.v,
-        c.v !== null && somaCat ? c.v / somaCat : null, !brasil && c.v !== null && brMap.get(c.code) ? c.v / (brMap.get(c.code) as number) : null, c.n, c.nd,
+        parte(c.code), !brasil && c.v !== null && brMap.get(c.code) ? c.v / (brMap.get(c.code) as number) : null, c.n, c.nd,
         `BDGD 2025 (ANEEL); ${cfg.entidades.join(", ")}; DDA M10 / MCPSE${universal ? `; recorte universal ${codigoUniversal(u)} via ${fonteTxt}` : ""}`, ...camposObservacoes({ dists: [...S], ativos: [item.id], anos: [2025], metricas: [m], filtro: recorte.filtro })])));
     toast(`${nome} exportado`);
   };
@@ -246,14 +257,16 @@ function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: D
               </Explain>
             </div>
             <div className={s.sumValue} data-testid="part-brasil">{pct(part.doBrasil)}</div>
-            <div className={s.sumFoot}>{part.doBrasil !== null ? `${escopoNome} ÷ Brasil, mesmo recorte` : part.motivo}</div>
+            <div className={s.sumFoot}>{part.doBrasil !== null ? `${escopoNome} ÷ Brasil, mesmo recorte` : part.motivo}
+              {part.doSubtotal !== null && <span className={s.sumSub} data-testid="part-subtotal">No subtotal nacional disponível ({rotuloSubtotalNacional(ds).replace(/^Subtotal de /, "")}): <b>{pct(part.doSubtotal)}</b>; não é a participação no Brasil.</span>}</div>
           </div>
         )}
         {partBr && (
           <div className={s.sumCell}>
             <div className={s.sumLabel}>Participação no total do Brasil</div>
             <div className={s.sumValue} data-testid="part-escopo">{pct(partBr.noEscopo)}</div>
-            <div className={s.sumFoot}>{partBr.noEscopo !== null ? `recorte ÷ total de ${item.nome.toLowerCase()} no Brasil` : partBr.motivo}</div>
+            <div className={s.sumFoot}>{partBr.noEscopo !== null ? `recorte ÷ total de ${item.nome.toLowerCase()} no Brasil` : partBr.motivo}
+              {partBr.noSubtotal !== null && <span className={s.sumSub} data-testid="part-subtotal">No subtotal das {rotuloSubtotalNacional(ds).replace(/^Subtotal de /, "")}: <b>{pct(partBr.noSubtotal)}</b>; não é a participação no Brasil.</span>}</div>
           </div>
         )}
       </div>
@@ -278,7 +291,7 @@ function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: D
               <div className={s.tableScroll} tabIndex={0} role="region" aria-label="Tabela de categorias">
               <table className={s.table} data-testid="tabela-categorias">
                 <caption className="sr-only">{ROTULO_MEDIDA[m]} por {rot(por)} em {escopoNome}</caption>
-                <thead><tr><th scope="col">{rot(por)}</th><th scope="col">{ROTULO_MEDIDA[m]} ({unidade})</th><th scope="col">No recorte</th>{!brasil && <th scope="col">Do Brasil</th>}<th scope="col">Distribuidoras</th></tr></thead>
+                <thead><tr><th scope="col">{rot(por)}</th><th scope="col">{ROTULO_MEDIDA[m]} ({unidade})</th><th scope="col">No recorte{completas ? "*" : ""}</th>{!brasil && <th scope="col">Do Brasil</th>}<th scope="col">Distribuidoras</th></tr></thead>
                 <tbody>
                   {dist.categorias.map((c) => (
                     <tr key={c.code} className={s.row} tabIndex={0} aria-selected={(user.filtro[por] ?? []).includes(c.code) || (por === cardsDim && cardSel === c.code)}
@@ -286,7 +299,7 @@ function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: D
                       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}>
                       <td>{c.label}{avancado && <span className={s.code}>{c.code}</span>}</td>
                       <td>{comUnidade(c.v, m).replace(` ${unidade}`, "")}</td>
-                      <td>{c.v !== null && somaCat ? <>{pct(c.v / somaCat)}<span className={s.share}><span className={s.shareFill} style={{ transform: `scaleX(${c.v / somaCat})` }} /></span></> : "N/D"}</td>
+                      <td>{parte(c.code) !== null ? <>{pct(parte(c.code))}<span className={s.share}><span className={s.shareFill} style={{ transform: `scaleX(${parte(c.code)})` }} /></span></> : "N/D"}</td>
                       {!brasil && <td>{c.v !== null && brMap.get(c.code) ? pct(c.v / (brMap.get(c.code) as number)) : "N/D"}</td>}
                       <td className="faint">{c.n}{c.nd ? ` · ${c.nd} N/D` : ""}</td>
                     </tr>
@@ -294,6 +307,7 @@ function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: D
                 </tbody>
               </table>
               </div>
+              {completas && <p className={s.note} data-testid="parte-completas"><Info size={13} aria-hidden /><span>* Parte calculada sobre as {completas.size} distribuidoras com valor completo nesta medida; {S.size - completas.size} sem valor homologado ficam fora do numerador e do denominador.</span></p>}
               <p className={s.note}><Info size={13} aria-hidden /><span>“No recorte”: parte de cada categoria no total mostrado. {!brasil && "“Do Brasil”: parte do escopo no total brasileiro da mesma categoria. "}Clique numa linha para filtrar.</span></p>
             </>
           )}

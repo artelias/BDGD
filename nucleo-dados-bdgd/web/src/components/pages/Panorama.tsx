@@ -18,6 +18,7 @@ import { displayName, type Dataset } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
 import { fmt, fmtArea, fmtCompact, METRIC_UNIT } from "@/lib/format";
 import { coberturaTexto } from "@/lib/kpis";
+import { motivoNacional, rotuloSubtotalNacional } from "@/lib/cobertura-nacional";
 import { coberturaNacionalIncompleta, PANORAMA_IDS, PANORAMA_KPIS, PANORAMA_PRESETS, panoramaIndicador, panoramaSubtotal, panoramaValue, type PanoramaKpi as KpiDef } from "@/lib/panorama-r3";
 import { useMediaQuery, useStoredValue } from "@/lib/hooks";
 import { useTheme, useReducedMotion } from "@/lib/theme";
@@ -519,13 +520,17 @@ function Inventory({ ds, dists }: { ds: Dataset; dists: number[] }) {
 
 function InvLine({ ds, dists, ent, nome, metric, regra }: { ds: Dataset; dists: number[]; ent: string; nome: string; metric: Metric; regra: string }) {
   const a = ds.aggregate(dists, ent, metric);
-  const incompleto = a.partial || a.ausentes > 0 || coberturaNacionalIncompleta(ds, dists);
+  const nacional = coberturaNacionalIncompleta(ds, dists);
+  const incompleto = a.partial || a.ausentes > 0 || nacional;
+  // NUC-27: mesma regra dos KPIs desta tela: sem total completo, mostra o SUBTOTAL das DISTs com valor, rotulado, nunca como Brasil
+  const subtotal = incompleto && a.n > 0 ? a.v : null;
+  const motivo = nacional ? motivoNacional(ds, { nd: a.nd, ausentes: a.ausentes }) : `Total do recorte indisponível: ${[a.nd ? `${a.nd} distribuidora(s) sem valor homologado` : "", a.ausentes ? `${a.ausentes} sem a tabela no GDB` : ""].filter(Boolean).join("; ")}.`;
   const escopo = dists.length < ds.dists.length ? `&escopo=dists&dists=${dists.join(",")}` : "";
   return (
-    <div className={s.entLine}>
+    <div className={s.entLine} data-testid={`inv-${ent}`}>
       <Link href={`/explorar/?ent=${ent}&tec=${ent}${escopo}`} title={regra}>{nomeNegocio(ent, nome)}<span className="mono faint" style={{ marginLeft: 6, fontSize: "0.6875rem" }}>{ent}</span></Link>
-      <span className="num" style={{ textAlign: "right" }}>{fmtCompact(incompleto ? null : a.v, metric)}</span>
-      {incompleto && <span className={s.entNd}><Link href="/metodologia/#qualidade">Valor não disponível para todo o recorte · ver cobertura</Link></span>}
+      <span className="num" style={{ textAlign: "right" }} title={incompleto ? motivo : undefined}>{fmtCompact(incompleto ? subtotal : a.v, metric)}{subtotal !== null && <span className="faint" style={{ fontSize: 10, marginLeft: 3 }}>subtotal*</span>}</span>
+      {incompleto && <span className={s.entNd}><Link href="/metodologia/#qualidade">{subtotal !== null ? `* ${nacional ? rotuloSubtotalNacional(ds, a.n) : `Subtotal de ${a.n} de ${dists.length} distribuidoras`}; não é total completo · ver cobertura` : "Valor não disponível para todo o recorte · ver cobertura"}</Link></span>}
       {!incompleto && a.v === 0 && <span className={s.entNd}>Zero no agregado processado; verificação independente pendente.</span>}
     </div>
   );

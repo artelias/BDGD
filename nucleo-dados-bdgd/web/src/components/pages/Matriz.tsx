@@ -25,6 +25,7 @@ import {
   type Plano, type Resolucao,
 } from "@/lib/filtros-universais";
 import { useFiltroUniversal, useInventarios } from "@/lib/filtros-universais-hooks";
+import { coberturaNacional, escopoNacional, motivoNacional } from "@/lib/cobertura-nacional";
 import { useTheme } from "@/lib/theme";
 import type { AtivoCfg, MedidaConceito, Status } from "@/lib/types";
 import { useQueryPatch, useQueryState } from "@/lib/url-state";
@@ -221,6 +222,7 @@ function MatrizReady({ ds }: { ds: Dataset }) {
   for (const a of cols) if (recorteTxt(a) || est(a).medida !== a.medida) chips.push({ k: `f${a.id}`, label: `${a.nome}: ${[recorteTxt(a), est(a).medida !== a.medida ? `medida ${unidadeCol(a)}` : ""].filter(Boolean).join(" · ")}`, clear: () => setColuna(a, {}, a.medida) });
   if (q) chips.push({ k: "q", label: `Busca: ${q}`, clear: () => setQ("") });
   const indisponiveis = universal ? cols.filter((a) => planos.get(a.id)?.tipo === "indisponivel") : [];
+  const nacionalParcial = !universal && !coberturaNacional(ds).completa && escopoNacional(ds, rows.map((d) => d.dist));
 
   const header = (a: AtivoCfg) => {
     const [sid, dir] = sortQ.split(":"); const on = sid === a.id;
@@ -322,7 +324,12 @@ function MatrizReady({ ds }: { ds: Dataset }) {
             </thead>
             <tbody>
               <tr className={s.totalRow}>
-                <td className={s.sticky}><div className={s.distCell}><span><div className={s.distName}>Total do recorte</div><div className={s.distMeta}>{rows.length} distribuidoras</div></span></div></td>
+                <td className={s.sticky}><div className={s.distCell}><span>
+                  {/* NUC-27: todas as DISTs do pacote não são o Brasil enquanto houver distribuidoras históricas sem BDGD 2025 */}
+                  {nacionalParcial
+                    ? <><div className={s.distName} data-testid="matriz-total-rotulo">Subtotal nacional disponível</div><div className={s.distMeta} title={motivoNacional(ds)}>{rows.length} distribuidoras com BDGD 2025 · não é o total Brasil</div></>
+                    : <><div className={s.distName} data-testid="matriz-total-rotulo">Total do recorte</div><div className={s.distMeta}>{rows.length} distribuidoras</div></>}
+                </span></div></td>
                 {cols.map((a) => {
                   const p = planos.get(a.id);
                   // coluna sem fonte para o recorte universal: não há soma, nem parcial

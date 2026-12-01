@@ -114,6 +114,12 @@ function EvolucaoReady({ ds, sd, h, estados }: { ds: Dataset; sd: SerieData; h: 
   const exibidas = escala === "indice" ? series.map(indice100) : series;
   const principal = series[0];
   const varP = principal ? variacao(principal) : null;
+  // NUC-27: Brasil sem cobertura completa continua N/D; os cartões trazem, rotulados, o subtotal observado e o painel balanceado
+  const serieSub = principal?.id === "brasil" ? series.find((x) => x.id === "subtotal") : undefined;
+  const seriePainelB = principal?.id === "brasil" ? series.find((x) => x.id === "painel") : undefined;
+  const sub2025 = serieSub?.pontos[3]?.v ?? null;
+  const nSub2025 = serieSub ? Number(/Subtotal de (\d+)/.exec((serieSub.pontos[3] as PontoHom | undefined)?.motivo ?? "")?.[1] ?? NaN) : NaN;
+  const varPainel = seriePainelB ? variacao(seriePainelB) : null;
   const yoy = principal ? anoAno(principal) : [];
   const unidade = escala === "indice" ? "índice (base 100)" : UNIDADE[a.medida];
   const distsEscopo = escopo.modo === "brasil" ? [...idx.keys()] : distsDoEscopo(ds, escopo);
@@ -203,9 +209,12 @@ function EvolucaoReady({ ds, sd, h, estados }: { ds: Dataset; sd: SerieData; h: 
       {principal && (
         <div className={s.cards} data-testid="evo-cards">
           <div className={s.card}><div className={s.cardL}>{principal.nome}</div><div className={s.cardV}>{principal.pontos[3]?.v === null ? "N/D" : `${fmt(principal.pontos[3]?.v, a.medida)}`}{a.id === "consumidores" && principal.id === "5370" && principal.pontos[3]?.v !== null && <span className={s.mini} title={detalhesCoopera.texto}>* parcial</span>}<span className={s.cardU}> {UNIDADE[a.medida]} em 2025</span></div>
-            {(principal.pontos[3] as PontoHom | undefined)?.pub && <div className={s.cardF}><Selo e={(principal.pontos[3] as PontoHom).pub!} /></div>}</div>
-          <div className={s.card}><div className={s.cardL}>Variação acumulada</div><div className={s.cardV} data-testid="evo-var">{pct(varP?.pct ?? null)}</div><div className={s.cardF}>{varP?.motivo ?? (varP?.abs !== null && varP ? `${varP.abs >= 0 ? "+" : ""}${fmt(varP.abs, a.medida)} ${UNIDADE[a.medida]}` : "")}</div></div>
-          <div className={s.card}><div className={s.cardL}>Crescimento médio anual (CAGR)</div><div className={s.cardV} data-testid="evo-cagr">{pct(varP?.cagr ?? null)}</div><div className={s.cardF}>{varP?.motivo ?? "entre o primeiro e o último ano com valor"}</div></div>
+            {(principal.pontos[3] as PontoHom | undefined)?.pub && <div className={s.cardF}><Selo e={(principal.pontos[3] as PontoHom).pub!} /></div>}
+            {principal.pontos[3]?.v === null && sub2025 !== null && <div className={s.cardF} data-testid="evo-subtotal-2025">Subtotal observado 2025: <b>{fmt(sub2025, a.medida)}</b> {UNIDADE[a.medida]}{Number.isFinite(nSub2025) ? ` (${nSub2025} distribuidoras)` : ""}; não é o total nacional.</div>}</div>
+          <div className={s.card}><div className={s.cardL}>Variação acumulada</div><div className={s.cardV} data-testid="evo-var">{pct(varP?.pct ?? null)}</div><div className={s.cardF}>{varP?.motivo ?? (varP?.abs !== null && varP ? `${varP.abs >= 0 ? "+" : ""}${fmt(varP.abs, a.medida)} ${UNIDADE[a.medida]}` : "")}</div>
+            {varP?.pct === null && varPainel?.pct !== null && varPainel && seriePainelB && <div className={s.cardF} data-testid="evo-var-painel">{seriePainelB.nome}: <b>{pct(varPainel.pct)}</b>; mesmas distribuidoras nos quatro anos, não é o Brasil.</div>}</div>
+          <div className={s.card}><div className={s.cardL}>Crescimento médio anual (CAGR)</div><div className={s.cardV} data-testid="evo-cagr">{pct(varP?.cagr ?? null)}</div><div className={s.cardF}>{varP?.motivo ?? "entre o primeiro e o último ano com valor"}</div>
+            {varP?.cagr === null && varPainel?.cagr !== null && varPainel && seriePainelB && <div className={s.cardF} data-testid="evo-cagr-painel">{seriePainelB.nome}: <b>{pct(varPainel.cagr)}</b> ao ano.</div>}</div>
           <div className={s.card}><div className={s.cardL}>Ano a ano</div><div className={s.yoy}>{yoy.map((y) => <span key={y.ano}><b>{y.ano}</b> {pct(y.pct)}</span>)}</div></div>
         </div>
       )}
