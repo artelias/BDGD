@@ -59,6 +59,7 @@ const CAMPOS_OBJETIVO = ["objetivo", "metrica", "nome", "familia", "unidade", "n
   "cobertura_estoque_2025", "rotulo_total", "observacao", "total_2030_moderado_todas", "n_series_moderado_todas",
   "series_com_cenario_bloqueado", "series_com_cenario_corrigido", "completude_cenarios"];
 
+const CAMPOS_ESTADO = ["rotulo", "descricao", "com_valores"];
 const pegar = (o, campos) => o == null ? o : Object.fromEntries(campos.filter((k) => k in o).map((k) => [k, o[k]]));
 const CAMPOS_ERROS = ["mae", "rmse", "wape", "vies", "origens", "previsoes", "mae_por_origem"];
 const CAMPOS_MODELO = ["id", "algoritmo", "escopo", "tipo", "base_da_projecao", "mecanismo", "justificativa", "nota", "melhor_baseline", "melhor_ml", "homologado", "motivo_nao_homologado"];
@@ -170,8 +171,10 @@ export function filtrarIndice(ix, distsPublicas, origemSha256 = null) {
   return {
     schema: SCHEMA, perfil: PERFIL_PUBLICO, status_publicacao: STATUS_PUBLICO, contrato_sha256: ix.contrato_sha256,
     produto_interno_sha256: origemSha256,
-    anos_historicos: ix.anos_historicos, anos_projecao: ix.anos_projecao, cenarios: ix.cenarios, estados: ix.estados,
-    objetivos: incluidas.map((o) => pegar(o, CAMPOS_OBJETIVO)), grupos: ix.grupos, dists,
+    anos_historicos: ix.anos_historicos.filter(Number.isInteger), anos_projecao: ix.anos_projecao.filter(Number.isInteger), cenarios: CENARIOS.filter((c) => ix.cenarios.includes(c)),
+    estados: Object.fromEntries(Object.entries(ix.estados ?? {}).map(([e, x]) => [e, pegar(x, CAMPOS_ESTADO)])),
+    objetivos: incluidas.map((o) => ({ ...pegar(o, CAMPOS_OBJETIVO), estados: numeros(o.estados), completude_cenarios: numeros(o.completude_cenarios) ?? undefined })),
+    grupos: Object.fromEntries(Object.entries(ix.grupos ?? {}).map(([g, n]) => [g, String(n)])), dists,
     resumo: {
       universo: { dist: distsPublicas.length, objetivos_metricas_catalogo: incluidas.length, combinacoes, celulas_ano_cenario: combinacoes * 15 },
       cobertura_processamento: { combinacoes_com_estado: todas.length, sem_estado: combinacoes - todas.length, fracao: combinacoes ? todas.length / combinacoes : 0 },
@@ -185,7 +188,7 @@ export function filtrarIndice(ix, distsPublicas, origemSha256 = null) {
     limitacoes: [
       ...ix.limitacoes.filter((l) => !/pot[eê]ncia|kVA/i.test(l)),
       "Publicação experimental restrita ao escopo do termo 08: 25 combinações de contagem e extensão. Consumidores reconciliados e todas as métricas de potência (kVA) não são servidos.",
-      "Valores e taxas de cenários bloqueados ou corrigidos não são servidos; o original fica só no artefato de auditoria interno. A regra dos extremos é pública e aplicada ao histórico observado; um cenário bloqueado não é previsão utilizável.",
+      "Valores e taxas de cenários bloqueados, e os valores e taxas originais dos cenários corrigidos, não são servidos; ficam só no artefato de auditoria interno. A regra dos extremos é pública e aplicada ao histórico observado; um cenário bloqueado não é previsão utilizável.",
       "A validação retrospectiva restrita (h=1) de sete métricas do motor de cenários publicado não se estende ao Motor V2.",
     ],
     escopo_publico: {

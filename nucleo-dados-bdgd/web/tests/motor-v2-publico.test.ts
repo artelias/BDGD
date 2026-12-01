@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { CENARIOS_V2, PERFIL_PUBLICO_V2, projetada, validarDist, validarIndice, type DistV2, type SerieV2 } from "../src/lib/motor-v2";
 // @ts-expect-error -- módulo .mjs da build, sem declaração de tipos
-import { INCLUIDAS, RE_TAXA, filtrarDist, gerarProdutoPublico, limparMotivo } from "../scripts/motor-v2-publico.mjs";
+import { INCLUIDAS, RE_TAXA, filtrarDist, filtrarIndice, gerarProdutoPublico, limparMotivo } from "../scripts/motor-v2-publico.mjs";
 // @ts-expect-error -- módulo .mjs da build, sem declaração de tipos
 import { AUTORIZACAO_PUBLICACAO, modoMotorV2 } from "../scripts/motor-v2-modo.mjs";
 
@@ -122,6 +122,10 @@ describe("perfil público do Motor V2: o excluído não é servido", () => {
     const f = filtrarDist({ ...d, extra: 999, series: [novo, desconhecida] });
     expect(f.series).toHaveLength(1);
     expect(JSON.stringify(f)).not.toContain("999");
+    // objetos aninhados do índice (estados do contrato, estados e completude de cada objetivo, grupos)
+    const ix2 = { ...ixInt, extra: "SENTINELA_INTERNA", estados: { ...ixInt.estados, PROJETADA_BASELINE: { ...ixInt.estados.PROJETADA_BASELINE, auditoria_interna: "SENTINELA_INTERNA" } },
+      objetivos: ixInt.objetivos.map((o: Record<string, unknown>) => ({ ...o, estados: { ...(o.estados as object), extra: { v: "SENTINELA_INTERNA" } }, completude_cenarios: { ...(o.completude_cenarios as object), extra: "SENTINELA_INTERNA" } })) };
+    expect(JSON.stringify(filtrarIndice(ix2, pub))).not.toContain("SENTINELA_INTERNA");
     expect(INCLUIDAS.size).toBe(25);
   });
 
