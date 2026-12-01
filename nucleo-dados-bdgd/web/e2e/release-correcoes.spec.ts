@@ -100,7 +100,7 @@ test.describe("Motor V2 (homologação): previsão parcial explícita e contagem
 
   test("cobertura nacional mostra quantas séries têm três cenários, quantas são parciais e quantas bloqueadas", async ({ page, request }) => {
     const ix = await (await request.get("/data/motor-v2/indice.json")).json();
-    const o = ix.objetivos.find((x: { objetivo: string; metrica: string }) => x.objetivo === "consumidores" && x.metrica === "quantidade");
+    const o = ix.objetivos.find((x: { objetivo: string; metrica: string }) => x.objetivo === "postes" && x.metrica === "quantidade");   // métrica inicial
     await page.goto("/laboratorio-motor-v2/");
     const c = vis(page, "motor-v2-completude-nacional");
     await expect(c).toContainText(`${o.completude_cenarios.COMPLETA} com os três cenários`);
@@ -111,15 +111,15 @@ test.describe("Motor V2 (homologação): previsão parcial explícita e contagem
 test("Motor V2: total nacional mostra só o Moderado; a soma dos extremos individuais não é apresentada como cenário nacional", async ({ page, request }) => {
   const ix = await (await request.get("/data/motor-v2/indice.json")).json();
   const o = ix.objetivos.find((x: { objetivo: string; metrica: string }) => x.objetivo === "geradores" && x.metrica === "quantidade");
-  expect(o.agregado_extremos.agressivo_acima_do_observado).toBe(true);     // o diagnóstico continua no produto de auditoria
+  // os totais dos extremos e o diagnóstico ficam só no produto interno de auditoria: não são servidos
+  expect(o.total_2030).toBeUndefined();
+  expect(o.agregado_extremos).toBeUndefined();
   await page.goto("/laboratorio-motor-v2/");
   const sec = vis(page, "motor-v2");
   await sec.getByLabel("Ativo e métrica do Motor V2").selectOption("geradores|quantidade");
   const cob = sec.getByTestId("motor-v2-cobertura");
-  await expect(cob.getByTestId("motor-v2-total-moderado")).toHaveText((o.total_2030_moderado_todas ?? o.total_2030.Moderado).toLocaleString("pt-BR"));
+  await expect(cob.getByTestId("motor-v2-total-moderado")).toHaveText(o.total_2030_moderado_todas.toLocaleString("pt-BR"));
   await expect(cob.getByTestId("motor-v2-total-so-moderado")).toContainText("Somas de extremos individuais não formam um cenário nacional");
-  await expect(cob).not.toContainText(o.total_2030.Agressivo.toLocaleString("pt-BR"));
-  await expect(cob).not.toContainText(o.total_2030.Conservador.toLocaleString("pt-BR"));
   await expect(sec.getByTestId("motor-v2-agregado-extremos")).toHaveCount(0);
 });
 

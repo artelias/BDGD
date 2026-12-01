@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { FlaskConical } from "lucide-react";
 import { LaboratorioMotorV2 } from "@/components/pages/MotorV2Previsoes";
+import { rotuloModoV2 } from "@/lib/motor-v2";
 
-export const metadata: Metadata = { title: "Laboratório Motor V2 | Homologação" };
+export const metadata: Metadata = { title: "Laboratório Motor V2 | Experimental" };
 
-/** Laboratório do Motor V2: projeções experimentais por distribuidora, ativo e métrica. Numa build de produção a página
- * só mostra o portão de publicação (scripts/motor-v2-gate.mjs remove o produto de public/ e o CI recusa a exposição). */
+/** Laboratório do Motor V2: projeções experimentais por distribuidora, ativo e métrica (perfil público do termo 08). Com o
+ * portão fechado a página só mostra o aviso (scripts/motor-v2-gate.mjs remove o produto de public/ e o CI recusa a exposição). */
 export default function Page() {
   return (
     <div style={{ maxWidth: 1180, margin: "0 auto", paddingBottom: 80 }}>
       <header style={{ maxWidth: 900, marginBottom: 18 }}>
-        <div className="eyebrow">Homologação · experimental · não homologado</div>
+        <div className="eyebrow">{rotuloModoV2() === "Experimental" ? "Laboratório experimental · não homologado" : "Homologação · experimental · não homologado"}</div>
         <h1 className="display" style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
           <FlaskConical size={34} strokeWidth={1.6} color="var(--accent)" aria-hidden="true" />
           Laboratório Motor V2
