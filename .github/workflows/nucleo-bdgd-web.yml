@@ -120,7 +120,14 @@ jobs:
       - name: Build de homologação para o E2E (Motor V2 visível, nunca publicada por este workflow)
         env:
           NEXT_PUBLIC_MOTOR_V2: homologacao
-        run: npm run build && test -f out/data/motor-v2/indice.json
+        run: |
+          npm run build && test -f out/data/motor-v2/indice.json
+          # portão aberto serve SÓ o perfil público do termo 08 (scripts/motor-v2-publico.mjs), nunca o produto interno
+          grep -q '"perfil":"publicacao-experimental-termo-08/1"' out/data/motor-v2/indice.json || { echo "::error::índice servido fora do perfil público"; exit 1; }
+          test "$(ls out/data/motor-v2/distribuidoras | wc -l)" -eq 114 || { echo "::error::número de distribuidoras servidas diferente de 114"; exit 1; }
+          ! grep -l 'potencia_kva\|consumidores_reconciliado\|"objetivo":"consumidores"' out/data/motor-v2/distribuidoras/*.json > /dev/null || { echo "::error::combinação fora do escopo público servida"; exit 1; }
+          ! grep -lE -- '-?[0-9]+([.,][0-9]+)? *a\.a\.' out/data/motor-v2/indice.json out/data/motor-v2/distribuidoras/*.json > /dev/null || { echo "::error::taxa de cenário bloqueado ou corrigido servida"; exit 1; }
+          ! grep -qE '"total_2030"|agregado_extremos' out/data/motor-v2/indice.json || { echo "::error::total de cenários extremos servido"; exit 1; }
       - name: Cenários e estados correspondem ao contrato versionado
         run: node ../etl/bdgd2025/88_cenarios_exploratorios.mjs --source-commit e5115f49b67e18d6939f6559990341fefebece9c --check
       - name: Auditoria independente de publicações, estados, OLS e backtests

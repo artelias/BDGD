@@ -5,13 +5,17 @@ vi.setConfig({ testTimeout: 120_000 });   // leem todos os produtos publicados (
 import { CENARIOS, completudeGrupo, completudeSerie, exportarCsv, parseCenarios, type ProdutoCenarios } from "@/lib/cenarios-motor";
 import { estadoCompletude } from "@/lib/completude";
 import { fmt, fmtCompact, fmtEixo, fmtUnitCompact, VALOR_INVALIDO } from "@/lib/format";
-import { CENARIOS_V2, completudeV2, csvSerieV2, validarDist, type DistV2, type IndiceV2 } from "@/lib/motor-v2";
+import { CENARIOS_V2, completudeV2, csvSerieV2, validarDist, type DistV2 } from "@/lib/motor-v2";
+// @ts-expect-error -- módulo .mjs da build, sem declaração de tipos
+import { filtrarDist, filtrarIndice } from "../scripts/motor-v2-publico.mjs";
 
 /** Correções finais da RC 1.0: completude dos cenários (os dois produtos), contagens físicas sempre inteiras e formatação. */
 const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 const produto = (): ProdutoCenarios => parseCenarios(json("public/data/previsoes/cenarios-motor.json"));
 const V2 = "data-motor-v2";
-const distsV2 = (): DistV2[] => readdirSync(`${V2}/distribuidoras`).map((f) => validarDist(json(`${V2}/distribuidoras/${f}`)));
+// a interface só recebe o perfil público (scripts/motor-v2-publico.mjs); as contagens do produto interno são conferidas também
+const distsInternos = () => readdirSync(`${V2}/distribuidoras`).map((f) => json(`${V2}/distribuidoras/${f}`));
+const distsV2 = (): DistV2[] => distsInternos().map((d) => validarDist(filtrarDist(d)));
 
 describe("completude dos cenários — produto público (cenarios-motor.json)", () => {
   it("toda série é COMPLETA, PARCIAL (com Moderado) ou SEM_PREVISAO; nenhum extremo sem Moderado; todo ausente tem motivo", () => {
@@ -81,8 +85,8 @@ describe("completude dos cenários — produto público (cenarios-motor.json)", 
 });
 
 describe("completude dos cenários — Motor V2", () => {
-  it("2.484 séries com os três cenários, 219 parciais e 4 bloqueadas; o índice soma o mesmo que as séries", () => {
-    const ix = json(`${V2}/indice.json`) as IndiceV2;
+  it("perfil público: 2.191 séries com os três cenários, 192 parciais e 4 bloqueadas; o índice soma o mesmo que as séries", () => {
+    const ix = filtrarIndice(json(`${V2}/indice.json`), distsInternos().map((d) => filtrarDist(d))) as { objetivos: { objetivo: string; metrica: string; completude_cenarios: unknown }[] };
     const n = { COMPLETA: 0, PARCIAL: 0, SEM_PREVISAO: 0 };
     const porObj: Record<string, typeof n> = {};
     for (const d of distsV2()) for (const s of d.series) {
@@ -94,12 +98,12 @@ describe("completude dos cenários — Motor V2", () => {
       porObj[k][c.estado] += 1;
       if (c.estado === "PARCIAL") for (const [x, motivo] of c.naoPublicados) { expect(s.cenarios_status![x]).toBe("BLOQUEADO"); expect(motivo).toBeTruthy(); }
     }
-    expect(n).toEqual({ COMPLETA: 2484, PARCIAL: 219, SEM_PREVISAO: 4 });
+    expect(n).toEqual({ COMPLETA: 2191, PARCIAL: 192, SEM_PREVISAO: 4 });      // produto interno (30 combinações): 2.484, 219 e 4
     for (const o of ix.objetivos) expect(o.completude_cenarios, `${o.objetivo}|${o.metrica}`).toEqual(porObj[`${o.objetivo}|${o.metrica}`] ?? { COMPLETA: 0, PARCIAL: 0, SEM_PREVISAO: 0 });
   });
 
   it("validarDist recusa completude declarada que não corresponde aos cenários publicados", () => {
-    const d = json(`${V2}/distribuidoras/6600.json`);
+    const d = filtrarDist(json(`${V2}/distribuidoras/6600.json`));
     const s = d.series.find((x: { completude_cenarios?: { estado: string } }) => x.completude_cenarios?.estado === "COMPLETA");
     s.completude_cenarios = { ...s.completude_cenarios, estado: "PARCIAL" };
     expect(() => validarDist(d)).toThrow(/Completude/);
@@ -146,8 +150,10 @@ describe("contagens físicas publicadas são inteiras em todos os produtos", () 
       for (const c of CENARIOS_V2) for (const v of s.cenarios?.[c] ?? []) { inteiro(v, `V2 ${s.objetivo}/${c}`); n += 1; }
     }
     expect(n).toBeGreaterThan(30000);
-    for (const o of (json(`${V2}/indice.json`) as IndiceV2).objetivos) if (o.natureza === "discrete_count" && o.total_2030)
-      for (const c of CENARIOS_V2) inteiro(o.total_2030[c], `total ${o.objetivo}`);
+    for (const d of distsInternos()) for (const s of d.series as DistV2["series"]) if (s.natureza === "discrete_count")
+      for (const c of CENARIOS_V2) for (const v of s.cenarios?.[c] ?? []) inteiro(v, `V2 interno ${s.objetivo}/${c}`);
+    for (const o of (json(`${V2}/indice.json`) as { objetivos: { natureza: string; objetivo: string; total_2030: Record<string, number | null> | null; total_2030_moderado_todas?: number | null }[] }).objetivos)
+      if (o.natureza === "discrete_count") { if (o.total_2030) for (const c of CENARIOS_V2) inteiro(o.total_2030[c], `total ${o.objetivo}`); inteiro(o.total_2030_moderado_todas ?? null, `total Moderado ${o.objetivo}`); }
   });
 });
 

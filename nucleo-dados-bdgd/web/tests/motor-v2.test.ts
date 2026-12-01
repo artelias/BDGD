@@ -4,23 +4,43 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  AVISO_PUBLICO_CENARIOS, CENARIOS_V2, ESTADOS_PROJETADOS, SCHEMA_MOTOR_V2, csvGrupoV2, csvSerieV2, escHtml, foraDoEscopoProposto, motorV2Habilitado, notasDecisoesV2, projetada, somaGrupo, validarDist, validarIndice,
+  AVISO_PUBLICO_CENARIOS, CENARIOS_V2, ESTADOS_PROJETADOS, PERFIL_PUBLICO_V2, SCHEMA_MOTOR_V2, csvGrupoV2, csvSerieV2, escHtml, foraDoEscopoPublico, modoMotorV2, motorV2Habilitado, notasDecisoesV2, projetada, rotuloModoV2, somaGrupo, validarDist, validarIndice,
   type DistV2, type SerieV2,
 } from "../src/lib/motor-v2";
+// @ts-expect-error -- módulo .mjs da build, sem declaração de tipos
+import { filtrarDist, filtrarIndice } from "../scripts/motor-v2-publico.mjs";
 
+// Produto INTERNO de homologação (data-motor-v2): auditado como tal, com as 30 combinações e os totais de auditoria.
+// A interface nunca o recebe: valida-se aqui o PERFIL PÚBLICO que o portão gera dele (scripts/motor-v2-publico.mjs).
+type Interno = Omit<DistV2, "perfil">;
+type ObjetivoInterno = IndiceInterno["objetivos"][number];
+interface IndiceInterno {
+  schema: string; status_publicacao: string; resumo: { universo: { objetivos_metricas_catalogo: number }; cobertura_processamento: { fracao: number }; bloqueio_tecnico: number;
+    cobertura_previsao: { com_15_valores: number; com_moderado_e_extremo_bloqueado: number; cenarios_extremos_corrigidos: number } };
+  objetivos: { objetivo: string; metrica: string; natureza: string; estados: Record<string, number>; rotulo_total: string | null;
+    total_2030: Record<string, number | null> | null; n_series_total?: Record<string, number | null> | null }[];
+}
 const raiz = resolve(__dirname, "../data-motor-v2");
-const indice = validarIndice(JSON.parse(readFileSync(join(raiz, "indice.json"), "utf8")));
 const arquivos = readdirSync(join(raiz, "distribuidoras")).filter((f) => f.endsWith(".json"));
-const dists: DistV2[] = arquivos.map((f) => validarDist(JSON.parse(readFileSync(join(raiz, "distribuidoras", f), "utf8"))));
+const ixInterno: IndiceInterno = JSON.parse(readFileSync(join(raiz, "indice.json"), "utf8"));
+const internos: Interno[] = arquivos.map((f) => JSON.parse(readFileSync(join(raiz, "distribuidoras", f), "utf8")));
+const publicos = internos.map((d) => filtrarDist(d));
+const indice = validarIndice(filtrarIndice(ixInterno, publicos));
+const dists: DistV2[] = publicos.map((d: unknown) => validarDist(d));
 const ESTADOS = ["PROJETADA_EXPERIMENTAL", "PROJETADA_BASELINE", "SEM_ANCORA_2025", "HISTORICO_INSUFICIENTE", "DADO_NAO_HOMOLOGADO",
   "SEM_PUBLICACAO", "SUCESSAO_SOCIETARIA", "NAO_APLICAVEL", "SEM_SEMANTICA_FISICA_HOMOGENEA", "BLOQUEIO_PLAUSIBILIDADE", "BLOQUEIO_TECNICO"];
 
-describe("produto do Motor V2 (data-motor-v2, homologação)", () => {
+describe("produto do Motor V2 (interno de homologação e perfil público gerado dele)", () => {
   it("cobre o universo do contrato: 114 DIST, catálogo inteiro, todo registro com estado documentado", () => {
-    expect(indice.schema).toBe(SCHEMA_MOTOR_V2);
-    expect(indice.status_publicacao).toMatch(/NAO_PUBLICAVEL_EM_PRODUCAO/);
+    expect(ixInterno.schema).toBe(SCHEMA_MOTOR_V2);
+    expect(ixInterno.status_publicacao).toMatch(/NAO_PUBLICAVEL_EM_PRODUCAO/);
+    expect(ixInterno.resumo.universo.objetivos_metricas_catalogo).toBe(29);
+    expect(ixInterno.resumo.cobertura_processamento.fracao).toBe(1);
+    expect(ixInterno.resumo.bloqueio_tecnico).toBe(0);
+    for (const d of internos) expect(d.series).toHaveLength(30);
+    expect(indice.perfil).toBe(PERFIL_PUBLICO_V2);
     expect(dists).toHaveLength(114);
-    expect(indice.resumo.universo.objetivos_metricas_catalogo).toBe(29);
+    expect(indice.resumo.universo.objetivos_metricas_catalogo).toBe(25);
     expect(indice.resumo.cobertura_processamento.fracao).toBe(1);
     expect(indice.resumo.bloqueio_tecnico).toBe(0);
     const n = indice.objetivos.length;
@@ -59,7 +79,7 @@ describe("produto do Motor V2 (data-motor-v2, homologação)", () => {
 
   it("Consumidores contém UCBT em toda célula com as duas séries ancoradas em 2025", () => {
     let celulas = 0;
-    for (const d of dists) {
+    for (const d of internos) {
       const c = d.series.find((s) => s.objetivo === "consumidores");
       const u = d.series.find((s) => s.objetivo === "ucbt");
       if (!c?.cenarios || !u?.cenarios || c.ancora !== 2025 || u.ancora !== 2025) continue;
@@ -79,10 +99,10 @@ describe("produto do Motor V2 (data-motor-v2, homologação)", () => {
   });
 
   it("totais nacionais: PARCIAL quando falta DIST aplicável; potência de reguladores sem total", () => {
-    const reg = indice.objetivos.find((o) => o.objetivo === "reguladores" && o.metrica === "potencia_kva")!;
+    const reg = ixInterno.objetivos.find((o) => o.objetivo === "reguladores" && o.metrica === "potencia_kva")!;
     expect(reg.total_2030).toBeNull();
-    expect(indice.objetivos.find((o) => o.objetivo === "trafo_medida" && o.metrica === "potencia_kva")!.estados.NAO_APLICAVEL).toBeGreaterThan(0);
-    for (const o of indice.objetivos.filter((x) => x.total_2030)) {
+    expect(ixInterno.objetivos.find((o) => o.objetivo === "trafo_medida" && o.metrica === "potencia_kva")!.estados.NAO_APLICAVEL).toBeGreaterThan(0);
+    for (const o of [...ixInterno.objetivos.filter((x) => x.total_2030), ...indice.objetivos.filter((x) => x.total_2030_moderado_todas != null)]) {
       const faltam = (o.estados.SEM_ANCORA_2025 ?? 0) + (o.estados.DADO_NAO_HOMOLOGADO ?? 0) + (o.estados.HISTORICO_INSUFICIENTE ?? 0) + (o.estados.SEM_PUBLICACAO ?? 0);
       if (faltam) expect(o.rotulo_total).toBe("PARCIAL");
     }
@@ -113,6 +133,9 @@ describe("produto do Motor V2 (data-motor-v2, homologação)", () => {
       if (s.cenarios_status![c] === "BLOQUEADO") { bloq += 1; expect(p?.classe).toBeTruthy(); expect(p?.motivo).toBeTruthy(); }
     }
     expect(corr).toBe(indice.resumo.cobertura_previsao.cenarios_extremos_corrigidos);
+    // no perfil público a taxa servida de um corrigido é a publicada, nunca a original
+    for (const d of dists) for (const s of d.series.filter(projetada)) for (const c of ["Conservador", "Agressivo"] as const)
+      if (s.cenarios_status![c] === "CORRIGIDO") expect(s.plausibilidade!.cenarios[c].g).toBe(s.plausibilidade!.cenarios[c].g_pub);
     expect(bloq).toBeGreaterThan(0);
   });
 
@@ -120,11 +143,12 @@ describe("produto do Motor V2 (data-motor-v2, homologação)", () => {
     for (const d of dists) for (const s of d.series.filter((x) => x.estado === "BLOQUEIO_PLAUSIBILIDADE")) {
       expect(s.cenarios).toBeNull(); expect(s.motivo.length).toBeGreaterThan(10); expect(s.entra_em_totais).toBe(false);
     }
-    for (const o of indice.objetivos.filter((x) => x.total_2030 && x.n_series_total)) {
+    // totais dos três cenários existem só no produto interno (auditoria); o perfil público serve só o Moderado
+    for (const o of ixInterno.objetivos.filter((x) => x.total_2030 && x.n_series_total)) {
       const t = o.total_2030!;
       expect(t.Conservador!, o.objetivo).toBeLessThanOrEqual(t.Moderado! + 1e-6); expect(t.Moderado!, o.objetivo).toBeLessThanOrEqual(t.Agressivo! + 1e-6);
       for (const c of CENARIOS_V2) {
-        const soma = dists.reduce((t, d) => { const x = d.series.find((s) => s.objetivo === o.objetivo && s.metrica === o.metrica); return t + (x?.entra_em_totais && CENARIOS_V2.every((k) => x.cenarios_status![k] !== "BLOQUEADO") ? x.cenarios?.[c]?.[4] ?? 0 : 0); }, 0);
+        const soma = internos.reduce((t, d) => { const x = d.series.find((s) => s.objetivo === o.objetivo && s.metrica === o.metrica); return t + (x?.entra_em_totais && CENARIOS_V2.every((k) => x.cenarios_status![k] !== "BLOQUEADO") ? x.cenarios?.[c]?.[4] ?? 0 : 0); }, 0);
         if (o.objetivo !== "consumidores") expect(Math.abs(soma - (o.total_2030![c] ?? 0)), `${o.objetivo} ${c}`).toBeLessThanOrEqual(Math.max(1, 1e-6 * soma));
       }
     }
@@ -153,11 +177,15 @@ describe("regras da interface do Motor V2", () => {
     plausibilidade: null, cenarios_meta: null, ...over,
   } as SerieV2);
 
-  it("portão fechado por padrão e aberto só com NEXT_PUBLIC_MOTOR_V2=homologacao", () => {
+  it("portão fechado por padrão; aberto só em homologação ou na publicação autorizada; rótulo nunca diz homologado", () => {
     expect(motorV2Habilitado(undefined)).toBe(false);
     expect(motorV2Habilitado("")).toBe(false);
     expect(motorV2Habilitado("producao")).toBe(false);
     expect(motorV2Habilitado("homologacao")).toBe(true);
+    expect(motorV2Habilitado("publicacao")).toBe(true);
+    expect(modoMotorV2("Publicacao")).toBe("");
+    expect(rotuloModoV2("homologacao")).toBe("Homologação");
+    expect(rotuloModoV2("publicacao")).toBe("Experimental");
   });
 
   it("soma de grupo: completa só com todas as DIST; ausente nunca vira zero", () => {
@@ -216,11 +244,13 @@ describe("regras da interface do Motor V2", () => {
     expect(notasDecisoesV2({ objetivo: "chaves", metrica: "quantidade", variante: null, fonte: "nivel_B" }, 6600)).toEqual([]);
   });
 
-  it("escopo proposto do termo 08: exclui consumidores e potências em kVA; mantém contagens e km", () => {
-    const fora = indice.objetivos.filter((o) => foraDoEscopoProposto(o)).map((o) => `${o.objetivo}|${o.metrica}`).sort();
+  it("escopo do termo 08: exclui consumidores e potências em kVA; mantém contagens e km", () => {
+    const fora = ixInterno.objetivos.filter((o) => foraDoEscopoPublico(o)).map((o) => `${o.objetivo}|${o.metrica}`).sort();
     expect(fora).toEqual(["consumidores|quantidade", "reguladores|potencia_kva", "trafo_dist|potencia_kva", "trafo_forca|potencia_kva", "trafo_medida|potencia_kva"]);
-    expect(foraDoEscopoProposto({ objetivo: "rede_mt", metrica: "extensao_km" })).toBeNull();
-    expect(foraDoEscopoProposto({ objetivo: "ucbt", metrica: "quantidade" })).toBeNull();
+    expect(foraDoEscopoPublico({ objetivo: "rede_mt", metrica: "extensao_km" })).toBeNull();
+    expect(foraDoEscopoPublico({ objetivo: "ucbt", metrica: "quantidade" })).toBeNull();
+    expect(indice.objetivos.filter((o) => foraDoEscopoPublico(o))).toEqual([]);
+    expect(indice.escopo_publico.excluidas.map((o) => `${o.objetivo}|${o.metrica}`).sort()).toEqual(fora);
   });
 
   it("a DIST da ponte Celesc existe no produto e é a Celesc", () => {
@@ -273,7 +303,7 @@ describe("regras da interface do Motor V2", () => {
   });
 
   it("índice: ano fora do contrato (texto, HTML) é recusado antes de chegar a eixo ou tooltip", () => {
-    const base = JSON.parse(readFileSync(join(raiz, "indice.json"), "utf8"));
+    const base = filtrarIndice(ixInterno, publicos);
     expect(() => validarIndice({ ...base, anos_historicos: ["<img src=x onerror=alert(1)>", 2023, 2024, 2025] })).toThrow(/Ano fora do contrato/);
     expect(() => validarIndice({ ...base, anos_projecao: [2026, 2027] })).toThrow(/Horizonte/);
     expect(escHtml('<b a="1">&\'')).toBe("&lt;b a=&quot;1&quot;&gt;&amp;&#39;");
@@ -289,35 +319,75 @@ describe("regras da interface do Motor V2", () => {
   });
 
   it("valida contra contrato: cenário bloqueado que publica valores é rejeitado", () => {
-    const d = (x: SerieV2): DistV2 => ({ schema: SCHEMA_MOTOR_V2, dist: 1, empresa: "A", grupo: null, series: [x] });
+    const d = (x: SerieV2): DistV2 => ({ schema: SCHEMA_MOTOR_V2, perfil: PERFIL_PUBLICO_V2, dist: 1, empresa: "A", grupo: null, series: [x] });
     expect(() => validarDist(d(serie({ cenarios_status: { Conservador: "ACEITO", Moderado: "ACEITO", Agressivo: "BLOQUEADO" } })))).toThrow(/bloqueado.*valores/i);
   });
 
   it("valida contra contrato: contagem fracionária ou série sem projeção com valores é rejeitada", () => {
-    const d = (s: SerieV2): DistV2 => ({ schema: SCHEMA_MOTOR_V2, dist: 1, empresa: "A", grupo: null, series: [s] });
+    const d = (s: SerieV2): DistV2 => ({ schema: SCHEMA_MOTOR_V2, perfil: PERFIL_PUBLICO_V2, dist: 1, empresa: "A", grupo: null, series: [s] });
     expect(() => validarDist(d(serie({ cenarios: { Conservador: [1.5, 1, 1, 1, 1], Moderado: [1, 1, 1, 1, 1], Agressivo: [1, 1, 1, 1, 1] } })))).toThrow(/fracionária/);
     expect(() => validarDist(d(serie({ estado: "NAO_APLICAVEL" })))).toThrow(/sem projeção/);
     expect(ESTADOS_PROJETADOS).toHaveLength(3);
   });
+
+  it("valida contra o escopo público: produto interno, combinação excluída ou taxa de cenário bloqueado são recusados", () => {
+    const d = (s: SerieV2, perfil = PERFIL_PUBLICO_V2): DistV2 => ({ schema: SCHEMA_MOTOR_V2, perfil, dist: 1, empresa: "A", grupo: null, series: [s] });
+    expect(() => validarDist(d(serie({}), ""))).toThrow(/fora do contrato/);                                  // produto interno (sem perfil)
+    expect(() => validarDist(d(serie({ objetivo: "consumidores" })))).toThrow(/fora do escopo/);
+    expect(() => validarDist(d(serie({ metrica: "potencia_kva", unidade: "kVA", natureza: "continuous_capacity" })))).toThrow(/fora do escopo/);
+    const pl = (g: number | null) => ({ severidade: "ALTA", classe: "X", motivo: "m", alerta_intensidade: null, cenarios: {
+      Conservador: { estado: "ACEITO", classe: "", severidade: "", motivo: "ok", g: 0.01, g_pub: 0.01, evidencias: {} },
+      Agressivo: { estado: "BLOQUEADO", classe: "X", severidade: "ALTA", motivo: "bloqueado", g, g_pub: null, evidencias: {} } } }) as SerieV2["plausibilidade"];
+    const bloq = { cenarios: { Conservador: [11, 11, 11, 11, 11], Moderado: [12, 13, 14, 15, 16], Agressivo: null }, cenarios_status: { Conservador: "ACEITO", Moderado: "ACEITO", Agressivo: "BLOQUEADO" } } as Partial<SerieV2>;
+    expect(() => validarDist(d(serie({ ...bloq, plausibilidade: pl(0.07) })))).toThrow(/Taxa de cenário bloqueado/);
+    expect(() => validarDist(d(serie({ ...bloq, plausibilidade: pl(null), cenarios_meta: { degenerados: false, piso_zero: false, crescimento_log1p: { conservador: 0, moderado: 0.05, agressivo: 0.07 }, transicoes_historicas: 3, transicoes_atipicas_excluidas: [], regra: "" } })))).toThrow(/Crescimento de cenário bloqueado/);
+    expect(validarDist(d(serie({ ...bloq, plausibilidade: pl(null) }))).series).toHaveLength(1);
+    const base = filtrarIndice(ixInterno, publicos);
+    expect(() => validarIndice({ ...base, perfil: undefined })).toThrow(/fora do contrato/);
+    expect(() => validarIndice(ixInterno)).toThrow(/fora do contrato/);
+    expect(() => validarIndice({ ...base, objetivos: [...base.objetivos, { objetivo: "consumidores", metrica: "quantidade" }] })).toThrow(/fora do escopo/);
+    expect(() => validarIndice({ ...base, objetivos: [{ ...base.objetivos[0], total_2030: { Conservador: 1, Moderado: 2, Agressivo: 3 } }] })).toThrow(/extremos/);
+  });
 });
 
 describe("portão de publicação (scripts/motor-v2-gate.mjs)", () => {
-  const rodar = (env: Record<string, string>) => {
+  // fixture interno mínimo: uma DIST com uma combinação incluída (postes) e duas excluídas (consumidores, kVA)
+  const real = internos.find((d) => d.dist === 6600)!;
+  const fixture = { ...real, series: real.series.filter((s) => ["postes|quantidade", "consumidores|quantidade", "trafo_dist|potencia_kva"].includes(`${s.objetivo}|${s.metrica}`)) };
+  const ixFixture = { ...ixInterno, dists: [{ dist: 6600, empresa: real.empresa, grupo: real.grupo, projetadas: 3, series: 3 }],
+    objetivos: ixInterno.objetivos.filter((o) => ["postes|quantidade", "consumidores|quantidade", "trafo_dist|potencia_kva"].includes(`${o.objetivo}|${o.metrica}`)) };
+  const rodar = (env: Record<string, string | undefined>) => {
     const tmp = mkdtempSync(join(tmpdir(), "gate-"));
-    mkdirSync(join(tmp, "scripts")); mkdirSync(join(tmp, "data-motor-v2")); mkdirSync(join(tmp, "public/data/motor-v2"), { recursive: true });
-    cpSync(resolve(__dirname, "../scripts/motor-v2-gate.mjs"), join(tmp, "scripts/motor-v2-gate.mjs"));
-    writeFileSync(join(tmp, "data-motor-v2/indice.json"), "{}");
+    mkdirSync(join(tmp, "scripts")); mkdirSync(join(tmp, "data-motor-v2/distribuidoras"), { recursive: true }); mkdirSync(join(tmp, "public/data/motor-v2"), { recursive: true });
+    for (const f of ["motor-v2-gate.mjs", "motor-v2-modo.mjs", "motor-v2-publico.mjs"]) cpSync(resolve(__dirname, "../scripts", f), join(tmp, "scripts", f));
+    writeFileSync(join(tmp, "data-motor-v2/indice.json"), JSON.stringify(ixFixture));
+    writeFileSync(join(tmp, "data-motor-v2/distribuidoras/6600.json"), JSON.stringify(fixture));
     writeFileSync(join(tmp, "public/data/motor-v2/resto.json"), "{}");
     const base = { NODE_ENV: "test", PATH: process.env.PATH ?? "", SystemRoot: process.env.SystemRoot ?? "" };
     execFileSync(process.execPath, [join(tmp, "scripts/motor-v2-gate.mjs")], { env: { ...base, ...env } as NodeJS.ProcessEnv });
-    const out = { indice: existsSync(join(tmp, "public/data/motor-v2/indice.json")), resto: existsSync(join(tmp, "public/data/motor-v2/resto.json")) };
+    const pi = join(tmp, "public/data/motor-v2/indice.json"), pd = join(tmp, "public/data/motor-v2/distribuidoras/6600.json");
+    const out = { indice: existsSync(pi), resto: existsSync(join(tmp, "public/data/motor-v2/resto.json")),
+      ix: existsSync(pi) ? JSON.parse(readFileSync(pi, "utf8")) : null, dist: existsSync(pd) ? JSON.parse(readFileSync(pd, "utf8")) : null };
     rmSync(tmp, { recursive: true, force: true });
     return out;
   };
-  it("produção: remove o produto experimental de public/", () => { expect(rodar({})).toEqual({ indice: false, resto: false }); });
-  it("produção na Vercel continua fechada", () => { expect(rodar({ VERCEL_ENV: "production" })).toEqual({ indice: false, resto: false }); });
-  it("homologação e preview da Vercel copiam o produto", () => {
-    expect(rodar({ NEXT_PUBLIC_MOTOR_V2: "homologacao" }).indice).toBe(true);
-    expect(rodar({ VERCEL_ENV: "preview" }).indice).toBe(true);
+  it("produção: remove o produto experimental de public/", () => { expect(rodar({})).toMatchObject({ indice: false, resto: false }); });
+  it("produção na Vercel continua fechada; autorização errada ou fora da produção não abre", () => {
+    expect(rodar({ VERCEL_ENV: "production" })).toMatchObject({ indice: false, resto: false });
+    expect(rodar({ VERCEL_ENV: "production", MOTOR_V2_PUBLICACAO: "sim" })).toMatchObject({ indice: false });
+    expect(rodar({ VERCEL_ENV: "production", MOTOR_V2_PUBLICACAO: "experimental-termo-8" })).toMatchObject({ indice: false });
+    expect(rodar({ MOTOR_V2_PUBLICACAO: "experimental-termo-08" })).toMatchObject({ indice: false });
+    expect(rodar({ NEXT_PUBLIC_MOTOR_V2: "publicacao" })).toMatchObject({ indice: false });
+  });
+  it("homologação, preview e publicação autorizada servem SÓ o perfil público: nada de consumidores nem kVA", () => {
+    for (const env of [{ NEXT_PUBLIC_MOTOR_V2: "homologacao" }, { VERCEL_ENV: "preview" }, { VERCEL_ENV: "production", MOTOR_V2_PUBLICACAO: "experimental-termo-08" }]) {
+      const r = rodar(env);
+      expect(r.indice, JSON.stringify(env)).toBe(true);
+      expect(r.resto).toBe(false);
+      expect(r.ix.perfil).toBe(PERFIL_PUBLICO_V2);
+      expect(r.ix.objetivos.map((o: { objetivo: string }) => o.objetivo)).toEqual(["postes"]);
+      expect(r.dist.series.map((s: { objetivo: string; metrica: string }) => `${s.objetivo}|${s.metrica}`)).toEqual(["postes|quantidade"]);
+      expect(r.ix.escopo_publico.excluidas.map((o: { objetivo: string }) => o.objetivo).sort()).toEqual(["consumidores", "trafo_dist"]);
+    }
   });
 });

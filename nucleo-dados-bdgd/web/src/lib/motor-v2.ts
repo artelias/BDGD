@@ -1,11 +1,14 @@
 /** Contrato do produto pré-calculado do Motor V2 (motor_v2/nacional/exportar_web.py, esquema motor-v2-homologacao/1).
  *
- * Só existe numa build de homologação (scripts/motor-v2-gate.mjs). Nada é treinado no navegador: o índice e um arquivo por
- * distribuidora são carregados sob demanda. Ausência é null e aparece como N/D, nunca como zero. */
+ * O navegador só recebe o PERFIL PÚBLICO (scripts/motor-v2-publico.mjs, termo 08), gerado pelo portão (scripts/motor-v2-gate.mjs)
+ * quando ele está aberto. Nada é treinado no navegador: o índice e um arquivo por distribuidora são carregados sob demanda.
+ * Ausência é null e aparece como N/D, nunca como zero. A validação recusa qualquer arquivo fora do escopo público. */
 
 import { estadoCompletude, type Completude, type CompletudeSerie } from "./completude";
 
 export const SCHEMA_MOTOR_V2 = "motor-v2-homologacao/1";
+/** Perfil servido: escopo do termo 08 (25 combinações; sem consumidores reconciliados, sem kVA, sem taxas de cenários bloqueados). */
+export const PERFIL_PUBLICO_V2 = "publicacao-experimental-termo-08/1";
 export const CENARIOS_V2 = ["Conservador", "Moderado", "Agressivo"] as const;
 export type CenarioV2 = (typeof CENARIOS_V2)[number];
 export const ESTADOS_PROJETADOS = ["PROJETADA_EXPERIMENTAL", "PROJETADA_BASELINE", "SEM_ANCORA_2025"] as const;
@@ -41,22 +44,24 @@ export interface SerieV2 {
   completude_cenarios: { estado: Completude; publicados: CenarioV2[]; nao_publicados: Partial<Record<CenarioV2, string>> };
   cenarios_meta: { degenerados: boolean; piso_zero: boolean; crescimento_log1p: Record<string, number | null>; transicoes_historicas: number | null; transicoes_atipicas_excluidas: unknown[]; regra: string } | null;
 }
-export interface DistV2 { schema: string; dist: number; empresa: string; grupo: string | null; series: SerieV2[] }
+export interface DistV2 { schema: string; perfil: string; dist: number; empresa: string; grupo: string | null; series: SerieV2[] }
 export interface ObjetivoV2 {
   objetivo: string; metrica: string; nome: string; familia: string; unidade: string; natureza: string; no_catalogo: boolean;
   estados: Record<string, number>; series_com_15_valores: number; cobertura_estoque_2025: number | null; rotulo_total: "PARCIAL" | "COMPLETO" | null;
-  observacao: string | null; total_2030: Record<CenarioV2, number | null> | null;
-  n_series_total?: Record<CenarioV2, number | null> | null; total_2030_moderado_todas?: number | null; n_series_moderado_todas?: number | null; series_com_cenario_bloqueado?: number; series_com_cenario_corrigido?: number;
+  observacao: string | null;
+  /** Total nacional 2030 só do Moderado (diretriz 5); os totais dos extremos não são servidos. */
+  total_2030_moderado_todas?: number | null; n_series_moderado_todas?: number | null; series_com_cenario_bloqueado?: number; series_com_cenario_corrigido?: number;
   completude_cenarios?: Record<Completude, number>;
-  /** Totais dos extremos = soma dos extremos individuais; comparados ao crescimento nacional observado no mesmo conjunto de séries. */
-  agregado_extremos?: AgregadoExtremosV2 | null;
 }
-export interface AgregadoExtremosV2 {
-  n_series: number; motivo?: string; estoque_2025?: number; crescimento_nacional_observado_min?: number; crescimento_nacional_observado_max?: number;
-  transicoes_observadas?: number; crescimento_implicito?: Record<CenarioV2, number | null>; agressivo_acima_do_observado?: boolean; conservador_abaixo_do_observado?: boolean; alerta?: boolean;
+export interface EscopoPublicoV2 {
+  perfil: string; termo: string;
+  incluidas: { objetivo: string; metrica: string; nome: string; unidade: string }[];
+  excluidas: { objetivo: string; metrica: string; nome: string; unidade: string; motivo: string }[];
+  distribuidoras_sem_projecao: { dist: number; empresa: string; motivo: string; estado: string }[];
+  cenarios: string; agregados: string; horizontes: string; motor_publicado: string;
 }
 export interface IndiceV2 {
-  schema: string; status_publicacao: string; contrato_sha256: string; anos_historicos: number[]; anos_projecao: number[]; cenarios: CenarioV2[];
+  schema: string; perfil: string; status_publicacao: string; escopo_publico: EscopoPublicoV2; contrato_sha256: string; anos_historicos: number[]; anos_projecao: number[]; cenarios: CenarioV2[];
   estados: Record<string, { rotulo: string; descricao: string; com_valores: boolean }>; objetivos: ObjetivoV2[]; grupos: Record<string, string>;
   dists: { dist: number; empresa: string; grupo: string | null; projetadas: number; series: number }[];
   resumo: {
@@ -94,19 +99,26 @@ export function notasDecisoesV2(s: Pick<SerieV2, "objetivo" | "metrica" | "varia
   return n;
 }
 
-/** Escopo PROPOSTO para uma eventual publicação experimental (termo 08, não autorizado). Fora dele: consumidores reconciliados
- * (decisão 2: referência interna) e todas as métricas de potência em kVA (decisões 3 e 4 e parecer científico 10: não homologáveis
- * em h=1, conceitos EQ/UN e própria/passante). O laboratório mostra a marcação para a inspeção; nada é filtrado aqui. */
-export function foraDoEscopoProposto(o: Pick<SerieV2, "objetivo" | "metrica">): string | null {
+/** Escopo público (termo 08). Fora dele: consumidores reconciliados (decisão 2: referência interna) e todas as métricas de
+ * potência em kVA (decisões 3 e 4 e parecer científico 10). A filtragem é feita nos artefatos servidos (scripts/motor-v2-publico.mjs,
+ * mesma regra); aqui ela é conferida: um arquivo com combinação fora do escopo é recusado. */
+export function foraDoEscopoPublico(o: Pick<SerieV2, "objetivo" | "metrica">): string | null {
   if (o.objetivo === "consumidores") return "consumidores reconciliados são referência interna; a série pública de consumidores do contrato não é substituída";
   if (o.metrica === "potencia_kva") return "potência em kVA: não homologável em h=1 no parecer científico e com conceitos distintos (equipamento × instalação, própria × passante)";
   return null;
 }
 
-/** O portão é decidido na build (next.config.mjs inlines NEXT_PUBLIC_MOTOR_V2). */
-export function motorV2Habilitado(env: string | undefined = process.env.NEXT_PUBLIC_MOTOR_V2): boolean {
-  return env === "homologacao";
+/** O portão é decidido na build (next.config.mjs embute NEXT_PUBLIC_MOTOR_V2 a partir de scripts/motor-v2-modo.mjs):
+ * "homologacao" (preview), "publicacao" (produção, só com a autorização do termo 08) ou vazio (fechado). */
+export type ModoMotorV2 = "" | "homologacao" | "publicacao";
+export function modoMotorV2(env: string | undefined = process.env.NEXT_PUBLIC_MOTOR_V2): ModoMotorV2 {
+  return env === "homologacao" || env === "publicacao" ? env : "";
 }
+export function motorV2Habilitado(env: string | undefined = process.env.NEXT_PUBLIC_MOTOR_V2): boolean {
+  return modoMotorV2(env) !== "";
+}
+/** Rótulo do ambiente: em homologação, a inspeção; publicado, só "experimental". */
+export const rotuloModoV2 = (env: string | undefined = process.env.NEXT_PUBLIC_MOTOR_V2) => modoMotorV2(env) === "publicacao" ? "Experimental" : "Homologação";
 
 export const URL_INDICE = "/data/motor-v2/indice.json";
 export const urlDist = (d: number | string) => `/data/motor-v2/distribuidoras/${d}.json`;
@@ -118,8 +130,15 @@ export function ehContagemV2(s: Pick<SerieV2, "natureza" | "unidade">) { return 
 /** Valida o que a interface usa; um arquivo fora do contrato é rejeitado em vez de exibido. */
 export function validarDist(j: unknown): DistV2 {
   const d = j as DistV2;
-  if (!d || d.schema !== SCHEMA_MOTOR_V2 || !Array.isArray(d.series)) throw new Error("Arquivo do Motor V2 fora do contrato.");
+  if (!d || d.schema !== SCHEMA_MOTOR_V2 || d.perfil !== PERFIL_PUBLICO_V2 || !Array.isArray(d.series)) throw new Error("Arquivo do Motor V2 fora do contrato.");
   for (const s of d.series) {
+    if (foraDoEscopoPublico(s)) throw new Error(`Combinação fora do escopo público servida: ${chaveSerie(s)}`);
+    // taxa de cenário não publicado reconstruiria o valor bloqueado: o perfil público não pode trazê-la
+    for (const c of ["Conservador", "Agressivo"] as const) {
+      const x = s.plausibilidade?.cenarios?.[c];
+      if (x && (x.estado === "BLOQUEADO" || !projetada(s)) && (x.g != null || x.g_pub != null)) throw new Error(`Taxa de cenário bloqueado servida: ${chaveSerie(s)}`);
+      if ((s.cenarios_status?.[c] === "BLOQUEADO" || !projetada(s)) && s.cenarios_meta?.crescimento_log1p?.[c.toLowerCase()] != null) throw new Error(`Crescimento de cenário bloqueado servido: ${chaveSerie(s)}`);
+    }
     if (projetada(s)) {
       if (!s.cenarios || !s.cenarios_status) throw new Error(`Série projetada sem cenários: ${chaveSerie(s)}`);
       if (s.cenarios_status.Moderado === "BLOQUEADO") throw new Error(`Moderado bloqueado deve ter estado próprio: ${chaveSerie(s)}`);
@@ -146,7 +165,9 @@ export function validarDist(j: unknown): DistV2 {
 
 export function validarIndice(j: unknown): IndiceV2 {
   const x = j as IndiceV2;
-  if (!x || x.schema !== SCHEMA_MOTOR_V2 || !Array.isArray(x.objetivos) || !Array.isArray(x.dists)) throw new Error("Índice do Motor V2 fora do contrato.");
+  if (!x || x.schema !== SCHEMA_MOTOR_V2 || x.perfil !== PERFIL_PUBLICO_V2 || !Array.isArray(x.objetivos) || !Array.isArray(x.dists) || !x.escopo_publico) throw new Error("Índice do Motor V2 fora do contrato.");
+  if (x.objetivos.some((o) => foraDoEscopoPublico(o))) throw new Error("Índice do Motor V2 com combinação fora do escopo público.");
+  if (x.objetivos.some((o) => "total_2030" in o || "agregado_extremos" in o)) throw new Error("Índice do Motor V2 com total de cenários extremos.");
   // anos só inteiros: entram em rótulos de eixo e tooltip (nunca texto arbitrário do arquivo)
   for (const a of [...(x.anos_historicos ?? []), ...(x.anos_projecao ?? [])]) if (!Number.isInteger(a) || a < 1900 || a > 2100) throw new Error("Ano fora do contrato no índice do Motor V2.");
   if (!Array.isArray(x.anos_projecao) || x.anos_projecao.length !== 5) throw new Error("Horizonte de projeção fora do contrato.");

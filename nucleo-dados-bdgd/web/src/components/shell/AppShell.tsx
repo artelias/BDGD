@@ -11,7 +11,7 @@ import { useModalFocus } from "@/components/ui/useModalFocus";
 import { useData } from "@/lib/data-context";
 import { fmtDate } from "@/lib/format";
 import { useStoredValue } from "@/lib/hooks";
-import { motorV2Habilitado, ROTA_LABORATORIO } from "@/lib/motor-v2";
+import { motorV2Habilitado, ROTA_LABORATORIO, rotuloModoV2 } from "@/lib/motor-v2";
 import { useTheme } from "@/lib/theme";
 import { CommandMenu } from "./CommandMenu";
 import s from "./shell.module.css";
@@ -33,7 +33,7 @@ const NAV2: NavItem[] = [
   { href: "/metodologia/", label: "Metodologia e qualidade", short: "Metodologia", icon: BookOpen },
   { href: "/previsoes/", label: "Previsões", short: "Previsões", icon: ChartSpline, tag: "Cenários" },
   // só numa build de homologação: em produção o laboratório não aparece na navegação (a rota mostra apenas o portão)
-  ...(motorV2Habilitado() ? [{ href: ROTA_LABORATORIO, label: "Motor V2", short: "Motor V2", icon: FlaskConical, tag: "Homologação" }] : []),
+  ...(motorV2Habilitado() ? [{ href: ROTA_LABORATORIO, label: "Motor V2", short: "Motor V2", icon: FlaskConical, tag: rotuloModoV2() }] : []),
 ];
 const TITLES: Record<string, string> = { "/": "Panorama Brasil", "/matriz/": "Matriz nacional", "/evolucao/": "Evolução histórica", "/comparar/": "Comparador", "/explorar/": "Explorar ativos", "/metodologia/": "Metodologia e qualidade", "/previsoes/": "Previsões", "/laboratorio-motor-v2/": "Laboratório Motor V2", "/design/": "Sistema de componentes" };
 

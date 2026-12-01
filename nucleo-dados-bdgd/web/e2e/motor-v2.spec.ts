@@ -20,9 +20,9 @@ test("motor v2: série de uma distribuidora confere com o produto, cenários, CS
   await expect(sec(page)).toBeVisible();
   const s = sec(page);
   await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("dist:6600");
-  await s.getByLabel("Ativo e métrica do Motor V2").selectOption("trafo_forca|potencia_kva");
+  await s.getByLabel("Ativo e métrica do Motor V2").selectOption("rede_mt|extensao_km");
   const j = await dist(page, 6600);
-  const serie = j.series.find((x: { objetivo: string; metrica: string }) => x.objetivo === "trafo_forca" && x.metrica === "potencia_kva");
+  const serie = j.series.find((x: { objetivo: string; metrica: string }) => x.objetivo === "rede_mt" && x.metrica === "extensao_km");
   await expect(s.getByTestId("motor-v2-estado")).toContainText(/Projetada/);
   const tabela = s.getByTestId("motor-v2-tabela");
   for (const [i, ano] of [2026, 2027, 2028, 2029, 2030].entries()) {
@@ -68,12 +68,12 @@ test("motor v2: série de uma distribuidora confere com o produto, cenários, CS
   await semRolagemHorizontal(page);
 });
 
-test("motor v2: sucessão sem números, grupo PARCIAL e potência de reguladores não somada", async ({ page }) => {
+test("motor v2: sucessão sem números, grupo PARCIAL e nenhuma métrica fora do escopo selecionável", async ({ page }) => {
   await page.goto("/laboratorio-motor-v2/");
   const s = sec(page);
   await expect(s).toBeVisible();
   await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("dist:6611");
-  await s.getByLabel("Ativo e métrica do Motor V2").selectOption("consumidores|quantidade");
+  await s.getByLabel("Ativo e métrica do Motor V2").selectOption("postes|quantidade");
   await expect(s.getByTestId("motor-v2-estado")).toContainText("Sucessão societária");
   await expect(s.getByTestId("motor-v2-tabela").locator("td", { hasText: /^\d/ })).toHaveCount(1);   // só o histórico 2022 observado
   await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("grupo:energisa");
@@ -87,8 +87,8 @@ test("motor v2: sucessão sem números, grupo PARCIAL e potência de reguladores
   expect(lg[0]).toContain("aviso");
   expect(lg.slice(1).filter((l) => l[5] === "projecao_soma").map((l) => l[6])).toEqual(["Moderado", "Moderado", "Moderado", "Moderado", "Moderado"]);
   expect(csvG).not.toMatch(/Agressivo|Conservador/);
-  await s.getByLabel("Ativo e métrica do Motor V2").selectOption("reguladores|potencia_kva");
-  await expect(s.getByTestId("motor-v2-nao-somavel")).toBeVisible();
+  // potência (kVA) e consumidores reconciliados não existem no perfil público: nem como opção
+  await expect(s.getByLabel("Ativo e métrica do Motor V2").locator('option[value*="potencia_kva"], option[value^="consumidores|"]')).toHaveCount(0);
   await semRolagemHorizontal(page);
 });
 
@@ -102,8 +102,9 @@ test("motor v2: metodologia por empresa mostra modelo, equação e coeficientes 
   await expect(ficha).toContainText("ols:comparaveis");
   await expect(ficha).toContainText(/recuperados por reajuste/);
   await expect(ficha).toContainText(/Não homologado/);
-  await m.getByLabel("Ativo e métrica da metodologia do Motor V2").selectOption("trafo_medida|potencia_kva");
+  await m.getByLabel("Ativo e métrica da metodologia do Motor V2").selectOption("rede_at|extensao_km");
   await expect(ficha).toContainText(/Não aplicável/);
+  await expect(m.getByLabel("Ativo e métrica da metodologia do Motor V2").locator('option[value*="potencia_kva"], option[value^="consumidores|"]')).toHaveCount(0);
 });
 
 const PAGINAS = ["/", "/explorar/", "/matriz/", "/comparar/", "/evolucao/", "/previsoes/", "/metodologia/", "/confiabilidade/", "/laboratorio-motor-v2/"];
@@ -145,15 +146,19 @@ test("motor v2: laboratório separado do motor publicado, com aviso público, no
   const s = sec(page);
   await expect(s.getByTestId("motor-v2-aviso")).toContainText("Não representam previsões cientificamente homologadas nem intervalos probabilísticos de confiança");
   await expect(s.getByTestId("motor-v2-distincao")).toContainText("não se estende a estes modelos");
-  await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("dist:6600");
-  await s.getByLabel("Ativo e métrica do Motor V2").selectOption("trafo_forca|potencia_kva");
-  await expect(s.getByTestId("motor-v2-notas-decisoes")).toContainText("código do equipamento (EQ)");
+  await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("dist:5697");
+  await s.getByLabel("Ativo e métrica do Motor V2").selectOption("chaves|quantidade");
+  await expect(s.getByTestId("motor-v2-notas-decisoes")).toContainText("ponte cadastral municipal Celesc 2023");
   const csv = decodeURIComponent((await s.getByTestId("motor-v2-csv").getAttribute("href"))!.split(",").slice(1).join(","));
   const linhas = csv.trim().split("\n").map((l) => l.split(";"));
   expect(linhas[0].at(-1)).toBe("aviso");
   for (const l of linhas.slice(1).filter((x) => x[8] === "projecao")) expect(l.at(-1)).toContain("simulações condicionais");
-  await s.getByLabel("Ativo e métrica do Motor V2").selectOption("consumidores|quantidade");
-  await expect(s.getByTestId("motor-v2-notas-decisoes")).toContainText("não substituem a série pública de consumidores");
+  const escopo = s.getByTestId("motor-v2-escopo");
+  await expect(escopo).toHaveAttribute("data-perfil", "publicacao-experimental-termo-08/1");
+  await expect(escopo).toContainText("25 combinações");
+  await expect(s.getByTestId("motor-v2-escopo-excluidas")).toContainText("Unidades consumidoras");
+  await expect(s.getByTestId("motor-v2-escopo-excluidas")).toContainText("kVA");
+  await expect(escopo).toContainText("não constituem homologação do Motor V2");
   await expect(s.getByTestId("motor-v2-total-so-moderado")).toBeVisible();
   const item = page.locator('aside[aria-label="Navegação principal"]').getByRole("link", { name: "Motor V2", exact: true });
   await expect(item).toBeVisible();
@@ -188,5 +193,5 @@ test("motor v2: soma Moderada do grupo confere com uma soma independente do prod
   const proj = csv.trim().split("\n").map((l) => l.split(";")).filter((l) => l[5] === "projecao_soma");
   expect(proj.map((l) => Number(l[7]))).toEqual(esperado);
   const o = ix.objetivos.find((x: { objetivo: string; metrica: string }) => x.objetivo === "medidores" && x.metrica === "quantidade");
-  await expect(s.getByTestId("motor-v2-total-moderado")).toHaveText(fmt(o.total_2030_moderado_todas ?? o.total_2030.Moderado, true));
+  await expect(s.getByTestId("motor-v2-total-moderado")).toHaveText(fmt(o.total_2030_moderado_todas, true));
 });
