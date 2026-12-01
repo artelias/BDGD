@@ -113,7 +113,7 @@ function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: D
   const fora = cubo ? foraDoCubo(cd, cubo) : [];
   // guarda de cobertura: o cubo com município/localização precisa reproduzir o principal nas DISTs do escopo
   const cuboTotal = escolherCubo(cd, Object.keys(recorte.filtro).filter((k) => recorte.filtro[k].length));
-  const divergentes = useMemo(() => (plano?.tipo === "cubo" && cuboTotal ? [...divergenciasCobertura(cd, base, m, cuboTotal)].filter((d) => S.has(d)) : []), [plano, cuboTotal, cd, base, m, S]);
+  const divergentes = useMemo(() => (plano?.tipo === "cubo" && cuboTotal ? [...divergenciasCobertura(cd, plano.populacao, m, cuboTotal, base)].filter((d) => S.has(d)) : []), [plano, cuboTotal, cd, base, m, S]);
   const fonteTxt = plano ? descreverFonte(plano, plano.tipo === "cubo" ? { porDist: new Map(), cubo: cuboTotal ?? undefined, fora: cuboTotal ? foraDoCubo(cd, cuboTotal) : [] } : undefined) : "";
   const somaCat = total?.nd ? 0 : dist?.categorias.reduce((x, c) => x + (c.v ?? 0), 0) ?? 0;
   const brMap = new Map(nacionalIncompleto ? [] : distBr?.categorias.map((c) => [c.code, c.v]) ?? []);
