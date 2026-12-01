@@ -46,6 +46,7 @@ function HipotesePublica({ h, dados }: { h: Hipotese; dados: DadosFatores }) {
         <div className={s.hipoteseConteudo}>
           <p><strong>Método:</strong> {leitura.metodo}</p>
           <p><strong>Função estatística:</strong> Spearman (ρs) = correlação entre os postos de X e Y. Isso mede associação monotônica, não efeito causal.</p>
+          <p><strong>Hipóteses do teste de Spearman:</strong> H0: ausência de correlação de postos (ρs = 0); H1: correlação de postos diferente de zero (ρs ≠ 0). Esse teste bruto não equivale à avaliação ajustada da hipótese principal.</p>
           {a ? (
             <dl className={s.hipoteseGrade}>
               <div><dt>Indicador</dt><dd>{leitura.alvo?.toUpperCase()}</dd></div>
