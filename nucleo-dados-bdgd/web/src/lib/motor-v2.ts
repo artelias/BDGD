@@ -102,9 +102,17 @@ export function notasDecisoesV2(s: Pick<SerieV2, "objetivo" | "metrica" | "varia
 /** Escopo público (termo 08). Fora dele: consumidores reconciliados (decisão 2: referência interna) e todas as métricas de
  * potência em kVA (decisões 3 e 4 e parecer científico 10). A filtragem é feita nos artefatos servidos (scripts/motor-v2-publico.mjs,
  * mesma regra); aqui ela é conferida: um arquivo com combinação fora do escopo é recusado. */
+export const COMBINACOES_PUBLICAS = new Set([
+  "alimentadores|quantidade", "bancos_capacitores|quantidade", "barramentos|quantidade", "chaves|quantidade", "circuitos_at|quantidade",
+  "conjuntos|quantidade", "disjuntores|quantidade", "geradores|quantidade", "iluminacao|quantidade", "medidores|quantidade",
+  "postes|quantidade", "ramais|extensao_km", "reatores|quantidade", "rede_at|extensao_km", "rede_bt|extensao_km", "rede_mt|extensao_km",
+  "reguladores|quantidade", "religadores|quantidade", "seccionalizadores|quantidade", "subestacoes|quantidade", "torres|quantidade",
+  "trafo_dist|quantidade", "trafo_forca|quantidade", "trafo_medida|quantidade", "ucbt|quantidade",
+]);
 export function foraDoEscopoPublico(o: Pick<SerieV2, "objetivo" | "metrica">): string | null {
   if (o.objetivo === "consumidores") return "consumidores reconciliados são referência interna; a série pública de consumidores do contrato não é substituída";
   if (o.metrica === "potencia_kva") return "potência em kVA: não homologável em h=1 no parecer científico e com conceitos distintos (equipamento × instalação, própria × passante)";
+  if (!COMBINACOES_PUBLICAS.has(`${o.objetivo}|${o.metrica}`)) return "combinação não autorizada no escopo do termo 08";
   return null;
 }
 
@@ -138,7 +146,9 @@ export function validarDist(j: unknown): DistV2 {
       const x = s.plausibilidade?.cenarios?.[c];
       if (x && (x.estado === "BLOQUEADO" || !projetada(s)) && (x.g != null || x.g_pub != null)) throw new Error(`Taxa de cenário bloqueado servida: ${chaveSerie(s)}`);
       if ((s.cenarios_status?.[c] === "BLOQUEADO" || !projetada(s)) && s.cenarios_meta?.crescimento_log1p?.[c.toLowerCase()] != null) throw new Error(`Crescimento de cenário bloqueado servido: ${chaveSerie(s)}`);
+      if (x?.evidencias != null) throw new Error(`Evidência quantitativa do portão servida: ${chaveSerie(s)}`);
     }
+    if (s.modelo?.coeficientes?.termos?.some((x) => x.valor_na_ancora != null)) throw new Error(`Valor de covariável na âncora servido: ${chaveSerie(s)}`);
     if (projetada(s)) {
       if (!s.cenarios || !s.cenarios_status) throw new Error(`Série projetada sem cenários: ${chaveSerie(s)}`);
       if (s.cenarios_status.Moderado === "BLOQUEADO") throw new Error(`Moderado bloqueado deve ter estado próprio: ${chaveSerie(s)}`);

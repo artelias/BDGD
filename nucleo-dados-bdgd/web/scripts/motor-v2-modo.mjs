@@ -7,7 +7,10 @@ export const AUTORIZACAO_PUBLICACAO = "experimental-termo-08";
 
 /** @returns {"" | "homologacao" | "publicacao"} */
 export function modoMotorV2(env = process.env) {
-  if (env.MOTOR_V2_PUBLICACAO === AUTORIZACAO_PUBLICACAO && (env.VERCEL_ENV === "production" || env.NEXT_PUBLIC_MOTOR_V2 === "publicacao")) return "publicacao";
+  const autorizada = env.MOTOR_V2_PUBLICACAO === AUTORIZACAO_PUBLICACAO;
+  // produção da Vercel: SÓ a autorização literal abre; nenhuma outra variável (nem NEXT_PUBLIC_MOTOR_V2=homologacao) vale aqui
+  if (env.VERCEL_ENV === "production") return autorizada ? "publicacao" : "";
+  if (autorizada && env.NEXT_PUBLIC_MOTOR_V2 === "publicacao") return "publicacao";      // build local da inspeção
   if (env.NEXT_PUBLIC_MOTOR_V2 === "homologacao" || env.VERCEL_ENV === "preview") return "homologacao";
   return "";
 }

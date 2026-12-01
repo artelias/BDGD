@@ -336,8 +336,8 @@ describe("regras da interface do Motor V2", () => {
     expect(() => validarDist(d(serie({ objetivo: "consumidores" })))).toThrow(/fora do escopo/);
     expect(() => validarDist(d(serie({ metrica: "potencia_kva", unidade: "kVA", natureza: "continuous_capacity" })))).toThrow(/fora do escopo/);
     const pl = (g: number | null) => ({ severidade: "ALTA", classe: "X", motivo: "m", alerta_intensidade: null, cenarios: {
-      Conservador: { estado: "ACEITO", classe: "", severidade: "", motivo: "ok", g: 0.01, g_pub: 0.01, evidencias: {} },
-      Agressivo: { estado: "BLOQUEADO", classe: "X", severidade: "ALTA", motivo: "bloqueado", g, g_pub: null, evidencias: {} } } }) as SerieV2["plausibilidade"];
+      Conservador: { estado: "ACEITO", classe: "", severidade: "", motivo: "ok", g: 0.01, g_pub: 0.01, evidencias: null },
+      Agressivo: { estado: "BLOQUEADO", classe: "X", severidade: "ALTA", motivo: "bloqueado", g, g_pub: null, evidencias: null } } }) as SerieV2["plausibilidade"];
     const bloq = { cenarios: { Conservador: [11, 11, 11, 11, 11], Moderado: [12, 13, 14, 15, 16], Agressivo: null }, cenarios_status: { Conservador: "ACEITO", Moderado: "ACEITO", Agressivo: "BLOQUEADO" } } as Partial<SerieV2>;
     expect(() => validarDist(d(serie({ ...bloq, plausibilidade: pl(0.07) })))).toThrow(/Taxa de cenário bloqueado/);
     expect(() => validarDist(d(serie({ ...bloq, plausibilidade: pl(null), cenarios_meta: { degenerados: false, piso_zero: false, crescimento_log1p: { conservador: 0, moderado: 0.05, agressivo: 0.07 }, transicoes_historicas: 3, transicoes_atipicas_excluidas: [], regra: "" } })))).toThrow(/Crescimento de cenário bloqueado/);
@@ -375,6 +375,7 @@ describe("portão de publicação (scripts/motor-v2-gate.mjs)", () => {
   it("produção na Vercel continua fechada; autorização errada ou fora da produção não abre", () => {
     expect(rodar({ VERCEL_ENV: "production" })).toMatchObject({ indice: false, resto: false });
     expect(rodar({ VERCEL_ENV: "production", MOTOR_V2_PUBLICACAO: "sim" })).toMatchObject({ indice: false });
+    expect(rodar({ VERCEL_ENV: "production", NEXT_PUBLIC_MOTOR_V2: "homologacao" })).toMatchObject({ indice: false, resto: false });
     expect(rodar({ VERCEL_ENV: "production", MOTOR_V2_PUBLICACAO: "experimental-termo-8" })).toMatchObject({ indice: false });
     expect(rodar({ MOTOR_V2_PUBLICACAO: "experimental-termo-08" })).toMatchObject({ indice: false });
     expect(rodar({ NEXT_PUBLIC_MOTOR_V2: "publicacao" })).toMatchObject({ indice: false });

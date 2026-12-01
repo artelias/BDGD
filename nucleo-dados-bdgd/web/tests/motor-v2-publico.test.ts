@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { CENARIOS_V2, PERFIL_PUBLICO_V2, projetada, validarDist, validarIndice, type DistV2, type SerieV2 } from "../src/lib/motor-v2";
 // @ts-expect-error -- módulo .mjs da build, sem declaração de tipos
-import { RE_TAXA, gerarProdutoPublico, limparMotivo } from "../scripts/motor-v2-publico.mjs";
+import { INCLUIDAS, RE_TAXA, filtrarDist, gerarProdutoPublico, limparMotivo } from "../scripts/motor-v2-publico.mjs";
 // @ts-expect-error -- módulo .mjs da build, sem declaração de tipos
 import { AUTORIZACAO_PUBLICACAO, modoMotorV2 } from "../scripts/motor-v2-modo.mjs";
 
@@ -96,13 +96,45 @@ describe("perfil público do Motor V2: o excluído não é servido", () => {
     expect(corrigidos).toBeGreaterThan(0);
   });
 
+  it("achados do Codex (revisão 1): nada de evidência quantitativa do portão, transição atípica ou covariável na âncora", () => {
+    let termos = 0;
+    for (const d of pub) for (const s of d.series) {
+      for (const c of ["Conservador", "Agressivo"] as const) expect(s.plausibilidade?.cenarios?.[c]?.evidencias ?? null, `${d.dist} ${s.objetivo}`).toBeNull();
+      expect(s.cenarios_meta?.transicoes_atipicas_excluidas ?? []).toEqual([]);
+      for (const x of s.modelo?.coeficientes?.termos ?? []) { termos += 1; expect(x.valor_na_ancora).toBeNull(); }
+    }
+    expect(termos).toBeGreaterThan(0);
+    // reprodução do revisor: DIST 2381 alimentadores (log_consumidores na âncora) e DIST 11825 geradores (transição 44 → 86)
+    const al = pub.find((d) => d.dist === 2381)!.series.find((s) => s.objetivo === "alimentadores")!;
+    expect(JSON.stringify(al)).not.toContain("10.274982");
+    const ge = pub.find((d) => d.dist === 11825)!.series.find((s) => s.objetivo === "geradores")!;
+    expect(ge.plausibilidade?.cenarios?.Agressivo?.evidencias ?? null).toBeNull();
+    for (const f of servidos) expect(ler(f), f).not.toMatch(/"transicao"|"valor_na_ancora":-?\d|"janela_recente"|"passo_relevante"/);
+  });
+
+  it("listas de permissão: campo novo do exportador e combinação não autorizada não atravessam o filtro", () => {
+    const d = internos.find((x) => x.dist === 6600)!;
+    const s0 = d.series.find((s) => INCLUIDAS.has(`${s.objetivo}|${s.metrica}`) && s.plausibilidade?.cenarios?.Agressivo && s.cenarios_meta && s.erros)!;
+    const novo = { ...s0, auditoria: { valor_original: 999 }, modelo: { ...s0.modelo, auditoria_interna: { valor_original: 999 } },
+      plausibilidade: { ...s0.plausibilidade, extra: 999, cenarios: { ...s0.plausibilidade!.cenarios, Agressivo: { ...s0.plausibilidade!.cenarios.Agressivo, segredo: 999 } } },
+      cenarios_meta: { ...s0.cenarios_meta, extra: 999 }, erros: { ...s0.erros, extra: 999 } };
+    const desconhecida = { ...s0, objetivo: "baterias", metrica: "quantidade" };
+    const f = filtrarDist({ ...d, extra: 999, series: [novo, desconhecida] });
+    expect(f.series).toHaveLength(1);
+    expect(JSON.stringify(f)).not.toContain("999");
+    expect(INCLUIDAS.size).toBe(25);
+  });
+
   it("integridade: histórico, cenários publicados, estado, modelo e erros idênticos ao produto interno", () => {
     for (const d of pub) for (const s of d.series) {
       const o = interno(d.dist, s.objetivo, s.metrica);
       expect(s.historico).toEqual(o.historico);
       expect(s.estado).toBe(o.estado);
       expect(s.entra_em_totais).toBe(o.entra_em_totais);
-      expect(s.modelo).toEqual(json(o.modelo));
+      // modelo: mesma escolha, mecanismo e coeficientes; só os valores das covariáveis na âncora saem
+      expect(s.modelo?.id ?? null).toBe(o.modelo?.id ?? null);
+      expect(s.modelo?.mecanismo ?? null).toBe(o.modelo?.mecanismo ?? null);
+      expect(s.modelo?.coeficientes?.termos?.map((x) => x.coeficiente) ?? null).toEqual(json(o.modelo?.coeficientes?.termos?.map((x) => x.coeficiente) ?? null));
       expect(s.erros).toEqual(json(o.erros));
       expect(s.completude_cenarios.estado).toBe(o.completude_cenarios.estado);
       for (const c of CENARIOS_V2) expect(s.cenarios?.[c] ?? null).toEqual(o.cenarios?.[c] ?? null);
@@ -142,6 +174,12 @@ describe("regra do portão (scripts/motor-v2-modo.mjs)", () => {
     expect(modoMotorV2({ VERCEL_ENV: "development", MOTOR_V2_PUBLICACAO: AUTORIZACAO_PUBLICACAO })).toBe("");
     expect(modoMotorV2({ VERCEL_ENV: "production", MOTOR_V2_PUBLICACAO: AUTORIZACAO_PUBLICACAO })).toBe("publicacao");
     expect(modoMotorV2({ VERCEL_ENV: "preview" })).toBe("homologacao");
+    // achado 1 do Codex: na produção, NEXT_PUBLIC_MOTOR_V2 não abre nada sem a autorização literal
+    expect(modoMotorV2({ VERCEL_ENV: "production", NEXT_PUBLIC_MOTOR_V2: "homologacao" })).toBe("");
+    expect(modoMotorV2({ VERCEL_ENV: "production", NEXT_PUBLIC_MOTOR_V2: "publicacao" })).toBe("");
+    expect(modoMotorV2({ VERCEL_ENV: "production", NEXT_PUBLIC_MOTOR_V2: "homologacao", MOTOR_V2_PUBLICACAO: AUTORIZACAO_PUBLICACAO })).toBe("publicacao");
+    expect(modoMotorV2({ NEXT_PUBLIC_MOTOR_V2: "publicacao" })).toBe("");
+    expect(modoMotorV2({ NEXT_PUBLIC_MOTOR_V2: "publicacao", MOTOR_V2_PUBLICACAO: AUTORIZACAO_PUBLICACAO })).toBe("publicacao");
     expect(modoMotorV2({ NEXT_PUBLIC_MOTOR_V2: "homologacao" })).toBe("homologacao");
     expect(AUTORIZACAO_PUBLICACAO).toBe("experimental-termo-08");
   });

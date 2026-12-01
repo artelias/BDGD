@@ -6,9 +6,14 @@
  *  - Inclui só as 25 combinações de contagem e extensão (km) do termo 08.
  *  - Exclui consumidores reconciliados (referência interna, diretriz 2) e TODA métrica de potência em kVA (parecer 10,
  *    diretrizes 3 e 4). Nenhum campo dessas combinações sobra no índice ou nos arquivos por distribuidora.
- *  - Remove o que permitiria reconstruir um cenário bloqueado ou o valor original de um corrigido: a taxa `g` original,
- *    o `crescimento_log1p` de cenário não publicado e as taxas numéricas citadas nos motivos. O valor original fica só no
- *    artefato de auditoria interno.
+ *  - Remove o que aponta diretamente um cenário bloqueado ou o valor original de um corrigido: a taxa `g` original, o
+ *    `crescimento_log1p` de cenário não publicado, as evidências quantitativas do portão (transição de/para), as transições
+ *    atípicas excluídas e as taxas numéricas citadas nos motivos. O valor original fica só no artefato de auditoria interno.
+ *    Limite declarado: o histórico observado (dado público da BDGD) e a regra dos extremos continuam públicos, então quem
+ *    reaplicar a regra ao histórico recalcula a taxa extrema; o perfil não a SERVE nem a apresenta como cenário.
+ *  - Remove os valores das covariáveis na âncora (`valor_na_ancora`): log(1 + consumidores) revelaria a série excluída.
+ *  - Lista FECHADA das 25 combinações autorizadas e listas de permissão em todos os objetos aninhados: campo ou combinação
+ *    novos do exportador não atravessam o filtro.
  *  - Remove os totais nacionais dos extremos (`total_2030` dos três cenários, `n_series_total`, `agregado_extremos`):
  *    agregados só com o Moderado (diretriz 5).
  *  - Recalcula índice, resumo, cobertura e contagens no escopo público e declara as combinações e as distribuidoras
@@ -29,10 +34,20 @@ const SEM_PERIMETRO = new Set(["NAO_APLICAVEL", "SUCESSAO_SOCIETARIA"]);
 /** Taxas numéricas em texto ("-0.005 a.a.", "(1.806 a.a.)"): reconstruiriam o valor bloqueado ou o original corrigido. */
 export const RE_TAXA = /-?\d+(?:[.,]\d+)?\s*a\.a\./;
 
+/** As 25 combinações autorizadas no termo 08 (lista fechada; a mesma de src/lib/motor-v2.ts). */
+export const INCLUIDAS = new Set([
+  "alimentadores|quantidade", "bancos_capacitores|quantidade", "barramentos|quantidade", "chaves|quantidade", "circuitos_at|quantidade",
+  "conjuntos|quantidade", "disjuntores|quantidade", "geradores|quantidade", "iluminacao|quantidade", "medidores|quantidade",
+  "postes|quantidade", "ramais|extensao_km", "reatores|quantidade", "rede_at|extensao_km", "rede_bt|extensao_km", "rede_mt|extensao_km",
+  "reguladores|quantidade", "religadores|quantidade", "seccionalizadores|quantidade", "subestacoes|quantidade", "torres|quantidade",
+  "trafo_dist|quantidade", "trafo_forca|quantidade", "trafo_medida|quantidade", "ucbt|quantidade",
+]);
+
 /** Motivo de uma combinação estar fora do escopo público (null = incluída). Mesma regra de src/lib/motor-v2.ts. */
 export function foraDoEscopo(o) {
   if (o.objetivo === "consumidores") return "consumidores reconciliados (UCBT + complemento) são referência interna do Motor V2 e não substituem a série pública de consumidores do contrato";
   if (o.metrica === "potencia_kva") return "potência em kVA: não homologável em h=1 no parecer científico 10 e com conceitos distintos (equipamento × instalação, própria × passante)";
+  if (!INCLUIDAS.has(`${o.objetivo}|${o.metrica}`)) return "combinação não autorizada no escopo do termo 08";
   return null;
 }
 
@@ -44,7 +59,26 @@ const CAMPOS_OBJETIVO = ["objetivo", "metrica", "nome", "familia", "unidade", "n
   "cobertura_estoque_2025", "rotulo_total", "observacao", "total_2030_moderado_todas", "n_series_moderado_todas",
   "series_com_cenario_bloqueado", "series_com_cenario_corrigido", "completude_cenarios"];
 
-const pegar = (o, campos) => Object.fromEntries(campos.filter((k) => k in o).map((k) => [k, o[k]]));
+const pegar = (o, campos) => o == null ? o : Object.fromEntries(campos.filter((k) => k in o).map((k) => [k, o[k]]));
+const CAMPOS_ERROS = ["mae", "rmse", "wape", "vies", "origens", "previsoes", "mae_por_origem"];
+const CAMPOS_MODELO = ["id", "algoritmo", "escopo", "tipo", "base_da_projecao", "mecanismo", "justificativa", "nota", "melhor_baseline", "melhor_ml", "homologado", "motivo_nao_homologado"];
+const CAMPOS_COEF = ["status", "motivo", "forma", "intercepto", "parametros", "selecao", "linhas_treino", "dist_no_pool", "crescimento_log1p_um_passo"];
+const CAMPOS_PL = ["severidade", "classe", "motivo", "alerta_intensidade"];
+const CAMPOS_PL_CEN = ["estado", "classe", "severidade", "motivo"];
+const CAMPOS_META = ["degenerados", "piso_zero", "transicoes_historicas", "regra"];
+const numeros = (o) => o == null ? o : Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === "number"));
+const erros = (e) => e == null ? null : { ...pegar(e, CAMPOS_ERROS), mae_por_origem: numeros(e.mae_por_origem) ?? undefined };
+
+/** Modelo sem os valores das covariáveis na âncora (revelariam séries excluídas, como consumidores). */
+function filtrarModelo(m) {
+  if (m == null) return null;
+  const c = m.coeficientes;
+  return { ...pegar(m, CAMPOS_MODELO), homologado: false, coeficientes: c == null ? null : {
+    ...pegar(c, CAMPOS_COEF), parametros: numeros(c.parametros) ?? undefined,
+    termos: c.termos?.map((x) => ({ variavel: String(x.variavel), coeficiente: x.coeficiente, valor_na_ancora: null })),
+    padronizados: c.padronizados?.map((x) => ({ variavel: String(x.variavel), coeficiente: x.coeficiente })),
+  } };
+}
 
 /** Tira taxas numéricas do texto. A troca de um extremo corrigido é descrita sem as taxas. */
 export function limparMotivo(t) {
@@ -61,12 +95,17 @@ export function filtrarSerie(s) {
   const status = s.cenarios_status ?? {};
   const publicado = (c) => PROJETADOS.has(s.estado) && !!s.cenarios?.[c] && status[c] !== "BLOQUEADO";
   p.motivo = limparMotivo(s.motivo);
+  p.modelo = filtrarModelo(s.modelo);
+  p.erros = erros(s.erros);
+  p.baselines = s.baselines == null ? null : Object.fromEntries(Object.entries(s.baselines).map(([b, e]) => [b, erros(e)]));
+  p.historico = (s.historico ?? []).map(([a, v, e]) => [a, v, e]);
   if (s.plausibilidade) {
-    const pl = { ...s.plausibilidade, motivo: limparMotivo(s.plausibilidade.motivo), alerta_intensidade: limparMotivo(s.plausibilidade.alerta_intensidade) };
-    pl.cenarios = Object.fromEntries(Object.entries(s.plausibilidade.cenarios ?? {}).map(([c, x]) => {
-      // g só sobrevive quando é a taxa efetivamente publicada; bloqueado ou série sem projeção → sem taxa
+    const pl = { ...pegar(s.plausibilidade, CAMPOS_PL), motivo: limparMotivo(s.plausibilidade.motivo), alerta_intensidade: limparMotivo(s.plausibilidade.alerta_intensidade) };
+    pl.cenarios = Object.fromEntries(Object.entries(s.plausibilidade.cenarios ?? {}).filter(([c]) => CENARIOS.includes(c)).map(([c, x]) => {
+      // g só sobrevive quando é a taxa efetivamente publicada; bloqueado ou série sem projeção → sem taxa.
+      // evidências quantitativas (transição de/para, passos) apontariam o extremo suprimido: não são servidas
       const g = publicado(c) ? (x.estado === "CORRIGIDO" ? x.g_pub : x.g) : null;
-      return [c, { ...x, motivo: limparMotivo(x.motivo), g, g_pub: publicado(c) ? x.g_pub : null }];
+      return [c, { ...pegar(x, CAMPOS_PL_CEN), motivo: limparMotivo(x.motivo), g, g_pub: publicado(c) ? x.g_pub : null, evidencias: null }];
     }));
     p.plausibilidade = pl;
   }
@@ -77,10 +116,12 @@ export function filtrarSerie(s) {
       const x = s.plausibilidade?.cenarios?.[c];
       cr[k] = !publicado(c) ? null : x?.estado === "CORRIGIDO" ? x.g_pub : (s.cenarios_meta.crescimento_log1p?.[k] ?? null);
     }
-    p.cenarios_meta = { ...s.cenarios_meta, crescimento_log1p: cr };
+    p.cenarios_meta = { ...pegar(s.cenarios_meta, CAMPOS_META), crescimento_log1p: cr, transicoes_atipicas_excluidas: [] };
   }
-  if (s.completude_cenarios) p.completude_cenarios = { ...s.completude_cenarios,
-    nao_publicados: Object.fromEntries(Object.entries(s.completude_cenarios.nao_publicados ?? {}).map(([c, m]) => [c, limparMotivo(m)])) };
+  if (s.completude_cenarios) p.completude_cenarios = { estado: s.completude_cenarios.estado, publicados: s.completude_cenarios.publicados,
+    nao_publicados: Object.fromEntries(Object.entries(s.completude_cenarios.nao_publicados ?? {}).filter(([c]) => CENARIOS.includes(c)).map(([c, m]) => [c, limparMotivo(m)])) };
+  if (p.cenarios) p.cenarios = Object.fromEntries(CENARIOS.map((c) => [c, s.cenarios[c] ?? null]));
+  if (p.cenarios_status) p.cenarios_status = Object.fromEntries(CENARIOS.map((c) => [c, s.cenarios_status[c]]));
   // série sem nenhum cenário publicado: nada de trajetória, modelo ou meta que reconstrua o bloqueado
   if (!CENARIOS.some(publicado)) { p.cenarios = null; p.cenarios_status = PROJETADOS.has(s.estado) ? s.cenarios_status : null; }
   return p;
@@ -144,7 +185,7 @@ export function filtrarIndice(ix, distsPublicas, origemSha256 = null) {
     limitacoes: [
       ...ix.limitacoes.filter((l) => !/pot[eê]ncia|kVA/i.test(l)),
       "Publicação experimental restrita ao escopo do termo 08: 25 combinações de contagem e extensão. Consumidores reconciliados e todas as métricas de potência (kVA) não são servidos.",
-      "Valores e taxas de cenários bloqueados ou corrigidos não são servidos; o original fica só no artefato de auditoria interno.",
+      "Valores e taxas de cenários bloqueados ou corrigidos não são servidos; o original fica só no artefato de auditoria interno. A regra dos extremos é pública e aplicada ao histórico observado; um cenário bloqueado não é previsão utilizável.",
       "A validação retrospectiva restrita (h=1) de sete métricas do motor de cenários publicado não se estende ao Motor V2.",
     ],
     escopo_publico: {
