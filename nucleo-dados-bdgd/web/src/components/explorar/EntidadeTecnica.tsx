@@ -13,7 +13,8 @@ import { Pill, Value } from "@/components/ui/Value";
 import { nomeNegocio } from "@/lib/catalogo";
 import type { Dataset } from "@/lib/dataset";
 import { useFacets } from "@/lib/data-context";
-import { availableCodes, combinableWith, describe, distribution, facetValue, singleAttributes } from "@/lib/facets";
+import { ATRIBUTO_UNIVERSAL, availableCodes, combinableWith, describe, distribution, distributionMulti, facetValue, facetValueMulti, findFacet, singleAttributes, type FacetFilterMulti } from "@/lib/facets";
+import { niveisAtivos, ROTULO_UNIVERSAL, UNIVERSAL_VAZIO, type FiltroUniversal, type NivelInfra } from "@/lib/filtros-universais";
 import { fmt, fmtCompact, fmtShare, METRIC_LABEL, METRIC_UNIT, toCSV } from "@/lib/format";
 import { participacao } from "@/lib/participacao";
 import type { FacetData, Metric, Scope } from "@/lib/types";
@@ -33,7 +34,18 @@ const TECNICAS: Metric[] = ["quantidade_registros", "quantidade_cod_id_distinto"
 const pct = (x: number | null) => (x === null ? "N/D" : `${(x * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`);
 
 /** Visão técnica por entidade BDGD (R2): cubos DDA por tabela de origem. Mantida para especialistas e para Perdas e balanço. */
-export function EntidadeTecnica({ ds, entidades, dists, scope }: { ds: Dataset; entidades: string[]; dists: Set<number>; scope: Scope }) {
+/** Recorte universal em atributos DDA: localização -> ARE_LOC, município -> MUN; infraestrutura não existe nas facetas. */
+function recorteFacetas(u: FiltroUniversal): { uf: FacetFilterMulti; infra: NivelInfra[]; ativo: boolean } {
+  const uf: FacetFilterMulti = {};
+  if (u.area.length) uf[ATRIBUTO_UNIVERSAL.area] = [...u.area];
+  if (u.municipio.length) uf[ATRIBUTO_UNIVERSAL.municipio] = [...u.municipio];
+  const infra = niveisAtivos(u);
+  return { uf, infra, ativo: Object.keys(uf).length > 0 || infra.length > 0 };
+}
+const MOTIVO_INFRA = (n: NivelInfra[]) => `Os cubos DDA desta visão são por distribuidora × atributo e não incluem ${n.map((x) => ROTULO_UNIVERSAL[x].toLowerCase()).join(", ")}; nenhum valor é exibido para esse recorte.`;
+
+export function EntidadeTecnica({ ds, entidades, dists, scope, u = UNIVERSAL_VAZIO }: { ds: Dataset; entidades: string[]; dists: Set<number>; scope: Scope; u?: FiltroUniversal }) {
+  const ru = recorteFacetas(u);
   const patch = useQueryPatch();
   const [entQ] = useQueryState("tec", entidades[0]);
   const [a1] = useQueryState("a1");
@@ -62,9 +74,21 @@ export function EntidadeTecnica({ ds, entidades, dists, scope }: { ds: Dataset; 
       </div>
       <div className={s.facts}>
         {facts.map((f) => {
+          if (ru.ativo) {
+            // no recorte universal, o total sai do cubo DDA com ARE_LOC/MUN; sem ele, N/D com motivo (nunca o total sem recorte)
+            const r = ru.infra.length || !facets.data ? null : facetValueMulti(facets.data, ru.uf, f.m, dists);
+            const motivo = ru.infra.length ? "sem cubo por infraestrutura" : !facets.data ? "carregando recortes" : r?.status === "ok" ? `${r.n} distribuidora(s) com valor no recorte universal` : r?.status === "metrica_nao_aditiva" ? "medida não aditiva entre municípios/localizações" : r?.status === "sem_dados" ? "sem registros no recorte universal" : `sem cubo DDA com ${Object.keys(ru.uf).join(" e ")}`;
+            return (
+              <div key={f.m} className={s.fact} data-testid={`fato-${f.m}`}>
+                <div className={s.factLabel}>{f.label} · recorte universal</div>
+                <div className={s.factValue}><Value v={r?.status === "ok" ? r.v : null} metric={f.m} /></div>
+                <div className="caption">{motivo}</div>
+              </div>
+            );
+          }
           const a = ds.aggregate([...dists], ent, f.m);
           return (
-            <div key={f.m} className={s.fact}>
+            <div key={f.m} className={s.fact} data-testid={`fato-${f.m}`}>
               <div className={s.factLabel}>{f.label}</div>
               <div className={s.factValue}><Value v={a.v} metric={f.m} /></div>
               <div className="caption">{a.total > 1 ? `${a.n} de ${a.total} distribuidoras com valor` : a.n ? "valor reconciliado" : "sem valor"}</div>
@@ -74,22 +98,29 @@ export function EntidadeTecnica({ ds, entidades, dists, scope }: { ds: Dataset; 
       </div>
       {facets.loading && <LoadingBlock lines={4} label="Carregando recortes" />}
       {facets.error && <EmptyState title="Recortes indisponíveis" tone="warn">{facets.error}</EmptyState>}
-      {facets.data && <FacetExplorer key={ent} ds={ds} data={facets.data} dists={dists} brasil={brasil} scope={scope} ent={ent} a1={a1} c1={c1} a2={a2} metQ={metQ} setMet={setMet} patch={patch} defaultMetric={E.metrica} avancado scopeKey={scope.tipo === "brasil" ? "brasil" : `${scope.tipo}-${scope.id}`} />}
+      {facets.data && ru.infra.length > 0 && <EmptyState title="Recorte universal sem fonte nesta análise" tone="warn">{MOTIVO_INFRA(ru.infra)}</EmptyState>}
+      {facets.data && ru.infra.length === 0 && <FacetExplorer key={ent} ds={ds} data={facets.data} dists={dists} brasil={brasil} scope={scope} ent={ent} a1={a1} c1={c1} a2={a2} metQ={metQ} setMet={setMet} patch={patch} defaultMetric={E.metrica} avancado scopeKey={scope.tipo === "brasil" ? "brasil" : `${scope.tipo}-${scope.id}`} uf={ru.uf} />}
       {facets.data && <Inventario data={facets.data} avancado />}
     </section>
   );
 }
 
-function FacetExplorer({ ds, data, dists, brasil, scope, ent, a1, c1, a2, metQ, setMet, patch, defaultMetric, scopeKey, avancado }: {
+function FacetExplorer({ ds, data, dists, brasil, scope, ent, a1, c1, a2, metQ, setMet, patch, defaultMetric, scopeKey, avancado, uf = {} }: {
   ds: Dataset; data: FacetData; dists: Set<number>; brasil: Set<number>; scope: Scope; ent: string; a1: string; c1: string; a2: string; metQ: string; setMet: (v: string | null) => void;
-  patch: (p: Record<string, string | null>, push?: boolean) => void; defaultMetric: Metric; scopeKey: string; avancado: boolean;
+  patch: (p: Record<string, string | null>, push?: boolean) => void; defaultMetric: Metric; scopeKey: string; avancado: boolean; uf?: FacetFilterMulti;
 }) {
+  const ufDims = Object.keys(uf);
+  const comUf = ufDims.length > 0;
+  /** com recorte universal, cada análise precisa de um cubo com o atributo E as dimensões ARE_LOC/MUN */
+  const temCuboUf = (dims: string[]) => !comUf || !!findFacet(data, [...new Set([...dims, ...ufDims])]);
   const toast = useToast();
   const attrs = singleAttributes(data);
   if (!attrs.length) return <EmptyState title="Sem atributos com cubo para este tipo de ativo">Os totais acima continuam válidos. Veja abaixo o inventário de atributos.</EmptyState>;
   const A1 = attrs.includes(a1) ? a1 : attrs.includes("TUC") ? "TUC" : attrs[0];
-  const comb = combinableWith(data, A1);
+  const comb = combinableWith(data, A1).filter((a) => temCuboUf([A1, a]));
   const C1 = c1 && availableCodes(data, A1, dists).includes(c1) ? c1 : "";
+  // A2 fica suspenso (não apagado da URL) quando o recorte universal não tem cubo com as três dimensões
+  const a2Suspenso = !!(C1 && a2 && comUf && !comb.includes(a2) && combinableWith(data, A1).includes(a2));
   const A2 = C1 && comb.includes(a2) ? a2 : "";
   const facetForMetrics = data.facets.find((f) => f.dims.length === 1 && f.dims[0] === A1)!;
   const metrics = (Object.keys(facetForMetrics.metricas) as Metric[]).filter((m) => avancado || !TECNICAS.includes(m) || m === defaultMetric);
@@ -103,20 +134,22 @@ function FacetExplorer({ ds, data, dists, brasil, scope, ent, a1, c1, a2, metQ, 
   };
 
   const target = A2 || A1;
-  const dist = distribution(data, target, metric, dists, A2 ? { [A1]: C1 } : undefined);
+  const filtroUf: FacetFilterMulti = { ...uf, ...(A2 ? { [A1]: [C1] } : {}) };
+  const dist = comUf ? distributionMulti(data, target, metric, dists, filtroUf) : distribution(data, target, metric, dists, A2 ? { [A1]: C1 } : undefined);
   for (const c of dist.categories) if (target === "A1" || target === "TUC") c.label = desc(target, c.code);
-  const selectedValue = C1 && !A2 ? facetValue(data, { [A1]: C1 }, metric, dists) : null;
+  const selectedValue = C1 && !A2 ? (comUf ? facetValueMulti(data, { ...uf, [A1]: uf[A1] ? uf[A1].filter((x) => x === C1) : [C1] }, metric, dists) : facetValue(data, { [A1]: C1 }, metric, dists)) : null;
   const total = dist.categories.reduce((x, c) => x + (c.v ?? 0), 0);
   const comEnt = (set: Set<number>) => [...set].filter((d) => ds.hasEntity(d, ent)).length;
-  const partBruto = C1 && !A2 && scope.tipo !== "brasil" ? participacao(data, { [A1]: C1 }, A1, metric, dists, brasil, comEnt(dists), comEnt(brasil)) : null;
+  const partBruto = C1 && !A2 && scope.tipo !== "brasil" && !comUf ? participacao(data, { [A1]: C1 }, A1, metric, dists, brasil, comEnt(dists), comEnt(brasil)) : null;
   const part = partBruto && coberturaNacionalIncompleta(ds, [...brasil])
     ? { ...partBruto, doBrasil: null, motivoBrasil: "Cobertura nacional incompleta: publicações não localizadas fora do pacote." } : partBruto;
   const unit = METRIC_UNIT[metric] || "itens";
 
   const exportCSV = () => {
-    const name = `bdgd_2025-12-31_${ent}_${target}${A2 ? `_dado-${A1}-${C1}` : ""}_${metric}_${scopeKey}.csv`.replace(/[^\w.-]+/g, "-");
+    const name = `bdgd_2025-12-31_${ent}_${target}${A2 ? `_dado-${A1}-${C1}` : ""}${comUf ? "_recorte-universal" : ""}_${metric}_${scopeKey}.csv`.replace(/[^\w.-]+/g, "-");
+    const filtroTxt = [A2 ? `${A1}=${C1}` : "", ...ufDims.map((d) => `${d}=${uf[d].join("|")}`)].filter(Boolean).join(";");
     downloadText(name, toCSV(["data_base", "versao", "entidade", "escopo", "cubo", "filtro", "atributo", "codigo", "descricao", "metrica", "unidade", "valor", "dists_com_valor", "dists_nd", "cobertura_cubo", "status_soma"],
-      dist.categories.map((c) => ["2025-12-31", ds.raw.release.release_id, ent, ds.scopeLabel(scope), dist.facet?.id ?? "", A2 ? `${A1}=${C1}` : "", target, c.code, c.label, metric, unit, c.v, c.n, c.nd,
+      dist.categories.map((c) => ["2025-12-31", ds.raw.release.release_id, ent, ds.scopeLabel(scope), dist.facet?.id ?? "", filtroTxt, target, c.code, c.label, metric, unit, c.v, c.n, c.nd,
         `${dist.covered}/${comEnt(dists)}`, dist.additive ? "particao_disjunta" : "categorias_sobrepostas_nao_somar"])));
     toast(`${name} exportado`);
   };
@@ -126,11 +159,14 @@ function FacetExplorer({ ds, data, dists, brasil, scope, ent, a1, c1, a2, metQ, 
       <div className={s.step}>
         <div className={s.stepLabel}><span className={s.stepNum}>1</span>Atributo</div>
         <div className={s.attrs} role="group" aria-label="Atributo">
-          {attrs.map((a) => (
-            <Tip key={a} text={data.atributos?.[a]?.descricao || a}>
-              <button className={s.attr} aria-pressed={a === A1} onClick={() => patch({ a1: a, c1: null, a2: null })} data-testid={`attr-${a}`}>{label(a)}{avancado && <span className={s.code}> {a}</span>}</button>
-            </Tip>
-          ))}
+          {attrs.map((a) => {
+            const ok = temCuboUf([a]);
+            return (
+              <Tip key={a} text={ok ? data.atributos?.[a]?.descricao || a : `Sem cubo DDA de ${a} × ${ufDims.join(" × ")}: indisponível no recorte universal.`}>
+                <button className={s.attr} aria-pressed={a === A1} aria-disabled={!ok} onClick={() => patch({ a1: a, c1: null, a2: null })} data-testid={`attr-${a}`}>{label(a)}{avancado && <span className={s.code}> {a}</span>}</button>
+              </Tip>
+            );
+          })}
         </div>
       </div>
 
@@ -152,6 +188,7 @@ function FacetExplorer({ ds, data, dists, brasil, scope, ent, a1, c1, a2, metQ, 
 
       <div className={s.chipsActive} aria-live="polite">
         <span className="label">Recorte:</span>
+        {comUf && <span className={s.chip} data-testid="recorte-universal-facetas">universal: {ufDims.map((d) => `${label(d)} = ${uf[d].length === 1 ? desc(d, uf[d][0]) : `${uf[d].length} códigos`}`).join(" · ")}</span>}
         <AnimatePresence initial={false}>
           {C1 ? (
             <motion.span key="c1" className={s.chip} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}>
@@ -203,7 +240,11 @@ function FacetExplorer({ ds, data, dists, brasil, scope, ent, a1, c1, a2, metQ, 
             {!dist.additive && dist.categories.length > 0 && <Pill tone="warn" title="Um mesmo consumidor pode estar em mais de uma categoria (registros históricos com atributos diferentes).">Categorias se sobrepõem · não somar</Pill>}
           </div>
         </div>
-        {dist.status === "combinacao_nao_suportada" ? <EmptyState title="Combinação indisponível">Não há cubo conjunto calculado para estes atributos. Nenhuma estimativa é exibida.</EmptyState>
+        {a2Suspenso && <p className={p.note} data-testid="a2-suspenso"><Info size={14} aria-hidden /><span>Cruzamento com {label(a2)} suspenso no recorte universal: exige um cubo com {label(A1)}, {label(a2)} e {ufDims.join(" e ")}, não publicado. A seleção volta ao remover o recorte universal.</span></p>}
+        {comUf && <p className={p.note}><Info size={14} aria-hidden /><span>Participações não são calculadas dentro do recorte universal; os valores abaixo já estão restritos a {ufDims.map((d) => label(d).toLowerCase()).join(" e ")}.</span></p>}
+        {dist.status === "metrica_nao_aditiva" ? <EmptyState title="Medida não aditiva neste recorte" tone="warn">{METRIC_LABEL[metric]} conta códigos distintos: somar vários municípios ou localizações poderia contar a mesma unidade mais de uma vez. Escolha um único município ou a medida “Registros no arquivo”.</EmptyState>
+          : dist.status === "combinacao_nao_suportada" && comUf ? <EmptyState title="Sem cubo para este atributo no recorte universal" tone="warn">Não há cubo DDA de {label(target)} com {ufDims.join(" e ")}. Nenhuma estimativa é exibida; escolha outro atributo ou remova o recorte universal.</EmptyState>
+          : dist.status === "combinacao_nao_suportada" ? <EmptyState title="Combinação indisponível">Não há cubo conjunto calculado para estes atributos. Nenhuma estimativa é exibida.</EmptyState>
           : dist.status !== "ok" ? <EmptyState title="Sem dados no recorte">Nenhuma distribuidora do escopo possui este ativo com o atributo informado.</EmptyState>
           : (
             <>

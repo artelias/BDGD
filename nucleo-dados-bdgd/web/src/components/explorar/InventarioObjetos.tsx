@@ -8,6 +8,7 @@ import { displayName, type Dataset } from "@/lib/dataset";
 import { useInventario } from "@/lib/data-context";
 import { fmt } from "@/lib/format";
 import { useQueryState } from "@/lib/url-state";
+import { niveisAtivos, ROTULO_UNIVERSAL, selecaoPorDist, UNIVERSAL_VAZIO, type FiltroUniversal } from "@/lib/filtros-universais";
 import s from "./explorar.module.css";
 
 type Tipo = "sub" | "ctmt" | "ctat" | "conj";
@@ -31,8 +32,24 @@ const COLUNAS: Record<Tipo, string[]> = {
 };
 const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export function InventarioObjetos({ ds, tipo, dists }: { ds: Dataset; tipo: Tipo; dists: number[] }) {
+/** Como o recorte universal se aplica à lista de objetos: pelo próprio código (mesmo nível) ou pelo campo SUB do próprio alimentador. */
+type RecorteLista = { chaves?: Map<number, Set<string>>; subs?: Map<number, Set<string>>; bloqueio?: string; nota?: string } | null;
+function recorteLista(tipo: Tipo, u: FiltroUniversal): RecorteLista {
+  const niveis = niveisAtivos(u);
+  if (u.area.length || u.municipio.length) return { bloqueio: `A lista de ${TITULO[tipo].toLowerCase()} não tem município nem localização publicados; remova o recorte territorial para listá-los.` };
+  if (!niveis.length) return null;
+  if (niveis.length > 1) return { bloqueio: "Cruzamento entre níveis de infraestrutura sem fonte exata no pacote." };
+  const n = niveis[0];
+  if (n === tipo) return { chaves: selecaoPorDist(u[n]), nota: `Somente ${TITULO[tipo].toLowerCase()} escolhidos no recorte universal.` };
+  if (tipo === "ctmt" && n === "sub") return { subs: selecaoPorDist(u.sub), nota: "Alimentadores cujo cadastro (CTMT.SUB) aponta para a subestação escolhida." };
+  return { bloqueio: `Sem vínculo publicado entre ${TITULO[tipo].toLowerCase()} e ${ROTULO_UNIVERSAL[n].toLowerCase()}: a lista não é recortada.` };
+}
+
+export function InventarioObjetos({ ds, tipo, dists: distsEscopo, u = UNIVERSAL_VAZIO }: { ds: Dataset; tipo: Tipo; dists: number[]; u?: FiltroUniversal }) {
   const [distQ, setDistQ] = useQueryState("inv_dist");
+  const rl = recorteLista(tipo, u);
+  const donas = rl?.chaves ?? rl?.subs;
+  const dists = donas ? distsEscopo.filter((d) => donas.has(d)) : distsEscopo;
   const dist = dists.includes(Number(distQ)) ? Number(distQ) : dists.length === 1 ? dists[0] : null;
   return (
     <section className={s.inv} aria-labelledby="inv-titulo" data-testid="inventario">
@@ -46,12 +63,14 @@ export function InventarioObjetos({ ds, tipo, dists }: { ds: Dataset; tipo: Tipo
             options={dists.map((d) => ds.dist(d)!).map((d) => ({ value: String(d.dist), label: displayName(d), meta: `DIST ${d.dist}` }))} onChange={(v) => setDistQ(v)} />
         )}
       </div>
-      {dist === null ? <EmptyState title={`Escolha uma distribuidora`}>A lista de {TITULO[tipo].toLowerCase()} é aberta por distribuidora.</EmptyState> : <Tabela ds={ds} tipo={tipo} dist={dist} />}
+      {rl?.bloqueio ? <EmptyState title="Recorte universal não aplicável a esta lista" tone="warn">{rl.bloqueio}</EmptyState>
+        : dist === null ? <EmptyState title={`Escolha uma distribuidora`}>A lista de {TITULO[tipo].toLowerCase()} é aberta por distribuidora.</EmptyState>
+        : <Tabela ds={ds} tipo={tipo} dist={dist} chaves={rl?.chaves?.get(dist)} subs={rl?.subs?.get(dist)} nota={rl?.nota} />}
     </section>
   );
 }
 
-function Tabela({ ds, tipo, dist }: { ds: Dataset; tipo: Tipo; dist: number }) {
+function Tabela({ ds, tipo, dist, chaves, subs, nota }: { ds: Dataset; tipo: Tipo; dist: number; chaves?: Set<string>; subs?: Set<string>; nota?: string }) {
   const toast = useToast();
   const inv = useInventario(dist);
   const [q, setQ] = useState("");
@@ -64,11 +83,12 @@ function Tabela({ ds, tipo, dist }: { ds: Dataset; tipo: Tipo; dist: number }) {
     const ci = (c: string) => t.cols.indexOf(c);
     const tt = norm(q.trim());
     const out = t.rows.map((r) => ({ chave: String(r[ci("chave")]), nome: String(r[ci("nome")] ?? ""), r, get: (c: string) => (ci(c) >= 0 ? (r[ci(c)] as number | null) : null) }))
+      .filter((x) => (!chaves || chaves.has(x.chave)) && (!subs || subs.has(String(x.r[ci("sub")]))))
       .filter((x) => !tt || norm(`${x.nome} ${x.chave}`).includes(tt));
     const esp = (x: { chave: string }) => (x.chave in ESPECIAL ? 1 : 0);
     out.sort((a, b) => esp(a) - esp(b) || ((b.get(ord) ?? -1) - (a.get(ord) ?? -1)) || a.nome.localeCompare(b.nome));
     return out;
-  }, [t, q, ord]);
+  }, [t, q, ord, chaves, subs]);
   if (inv.loading) return <LoadingBlock lines={4} label="Carregando inventário" />;
   if (inv.error || !t) return <EmptyState title="Inventário indisponível" tone="warn">{inv.error ?? `Esta distribuidora não tem ${TITULO[tipo].toLowerCase()} cadastrados.`}</EmptyState>;
   const sel = linhas.find((x) => x.chave === selQ) ?? null;
@@ -86,7 +106,7 @@ function Tabela({ ds, tipo, dist }: { ds: Dataset; tipo: Tipo; dist: number }) {
     <>
       <div className={s.invTools}>
         <label className={s.searchMini}><Search size={14} aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Buscar ${SINGULAR[tipo]} por nome ou código`} aria-label={`Buscar ${SINGULAR[tipo]}`} data-testid="inv-busca" />{q && <button onClick={() => setQ("")} aria-label="Limpar"><X size={13} /></button>}</label>
-        <span className="caption">{linhas.filter((x) => !(x.chave in ESPECIAL)).length} {TITULO[tipo].toLowerCase()}</span>
+        <span className="caption">{linhas.filter((x) => !(x.chave in ESPECIAL)).length} {TITULO[tipo].toLowerCase()}{nota ? ` · ${nota}` : ""}</span>
         <span style={{ flex: 1 }} />
         <Button size="sm" onClick={exportCSV} disabled={!linhas.length} data-testid="inv-csv"><Download size={13} /> CSV</Button>
       </div>
