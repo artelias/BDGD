@@ -1,5 +1,7 @@
 # 08 — Termo de decisão: publicação experimental do Motor V2
 
+> **Atualização de 01/12/2026:** o escopo da seção 2 está implementado nos artefatos servidos (perfil `publicacao-experimental-termo-08/1`) na candidata `pub/motor-v2-experimental-20261130`; evidências em `10_CANDIDATA_PUBLICACAO_MOTOR_V2.md`. A seção 12 traz as recomendações técnicas. **Os campos de decisão continuam em branco.**
+
 > **Minuta para decisão humana. Nada aqui está autorizado.** O portão de produção do Motor V2 continua fechado: a build de produção remove `public/data/motor-v2`, e o CI reprova uma build de produção que o exponha. Este termo não altera o parecer científico `10`: **nenhum modelo do Motor V2 é cientificamente homologado.** O que se decide aqui é apenas se cenários **experimentais e rotulados** podem ficar disponíveis ao público.
 
 ## 1. Objeto
@@ -30,7 +32,14 @@
 | transformadores de distribuição, de força e de medida (kVA) | o parecer `10` classifica as métricas em kVA como não homologáveis em h=1. A potência pelo equipamento (EQ) e pela instalação (UN) são conceitos distintos (diretriz 3): 183,6 GVA contra 177,5 GVA em 2025 |
 | reguladores (kVA) | a potência própria e a passante são grandezas diferentes, com semântica heterogênea em 33 distribuidoras (diretriz 4). Não existe total nacional aditivo |
 
-A marcação "incluída/fora" aparece no laboratório para a inspeção (`data-testid="motor-v2-escopo"`). A filtragem que materializa esse escopo numa build pública **não foi implementada**: ela só deve ser feita depois de uma decisão favorável, num commit próprio e revisado.
+**Implementação (candidata de publicação):** o portão nunca copia o produto interno. Quando aberto, ele gera em `public/data/motor-v2/` o perfil público `publicacao-experimental-termo-08/1` (`web/scripts/motor-v2-publico.mjs`):
+- só as 25 combinações acima, nas 114 distribuidoras;
+- nenhuma série de consumidores reconciliados nem de kVA;
+- nenhuma taxa que reconstrua um cenário bloqueado ou o valor original de um corrigido;
+- nenhum total nacional dos extremos;
+- o índice declara as combinações e as distribuidoras excluídas, com o motivo.
+
+A interface recusa qualquer arquivo fora desse perfil. Testes (Vitest, E2E) e verificações do CI reprovam a exposição. Detalhes e evidências em `10_CANDIDATA_PUBLICACAO_MOTOR_V2.md`.
 
 ## 3. Horizontes, modelos e versões
 
@@ -58,10 +67,17 @@ A marcação "incluída/fora" aparece no laboratório para a inspeção (`data-t
 
 ## 6. Cobertura
 
-- 2.484 séries com os 15 valores (5 anos × 3 cenários) e 219 com o Moderado e um extremo bloqueado.
-- Isso equivale a 72,6% das 3.420 combinações e a 89,1% das aplicáveis.
-- 102 de 114 distribuidoras têm alguma projeção.
-- Todos os totais nacionais são PARCIAIS e informam o que ficou fora.
+No produto interno (30 combinações):
+- 2.484 séries com os 15 valores (5 anos × 3 cenários) e 219 com o Moderado e um extremo bloqueado;
+- isso equivale a 72,6% das 3.420 combinações e a 89,1% das aplicáveis.
+
+**No escopo público (25 combinações), que é o que seria publicado:**
+- 2.191 séries com os 15 valores e 192 com o Moderado e um extremo bloqueado; 4 séries bloqueadas inteiras;
+- isso equivale a 76,9% das 2.850 combinações e a 91,8% das aplicáveis (2.388, excluídas as não aplicáveis e as de sucessão societária);
+- 220 cenários extremos bloqueados e 20 corrigidos;
+- 102 de 114 distribuidoras têm alguma projeção. As outras 12 são códigos de sucessão societária, listados com o motivo no próprio laboratório.
+
+Todos os totais nacionais são PARCIAIS e informam o que ficou fora.
 
 ## 7. Texto público (aplicado na candidata)
 
@@ -99,6 +115,18 @@ O Motor V2 sai da produção, voltando o portão ao estado fechado num deploy au
 - Revisão independente (Codex) sem achado crítico aberto.
 - Termo de engenharia `04` decidido, com o adendo da RC 1.1.
 
+## 10-A. Procedimento de publicação, se autorizada
+
+Nada abaixo foi executado. Cada passo é uma ação humana ou depende de autorização específica.
+
+1. Decisão favorável nesta seção 11, com as assinaturas.
+2. Decisão do termo `04` sobre a RC 1.1 e merge autorizado da candidata `pub/motor-v2-experimental-20261130` na branch de produção.
+3. Na Vercel, ambiente **Production**: definir `MOTOR_V2_PUBLICACAO=experimental-termo-08`. Nenhum outro valor abre o portão, e o valor não tem efeito em preview nem em build local sem `VERCEL_ENV=production`.
+4. Deploy de produção autorizado. O portão gera o perfil público e a interface mostra "Experimental" (nunca "homologação").
+5. Verificação pós-publicação: os mesmos testes de `e2e/motor-v2-publico.spec.ts` contra o domínio público e o hash dos arquivos servidos comparado ao da evidência local.
+
+**Retirada:** remover a variável e fazer novo deploy autorizado. A build volta ao portão fechado, verificada pelo CI e por `e2e/portao-producao.spec.ts`.
+
 ## 11. Decisões (preenchimento humano)
 
 | Questão | Decisão |
@@ -116,3 +144,16 @@ O Motor V2 sai da produção, voltando o portão ao estado fechado num deploy au
 | Responsável pela publicação | | | |
 
 Nenhuma marcação acima foi preenchida.
+
+## 12. Recomendações técnicas para a decisão (01/12/2026)
+
+São recomendações do responsável técnico pela preparação. **Não são decisões nem assinaturas.**
+
+| Questão da seção 11 | Recomendação técnica |
+|---|---|
+| Disponibilizar ao público | Autorizar **futuramente**, somente como laboratório experimental, no escopo da seção 2, depois das evidências da seção 10 (inspeção humana e Safari em iPhone físico) |
+| Horizontes exibidos | 2026–2030 como **cenários condicionais não homologados**; 2027–2030 rotulados não homologáveis com a evidência atual |
+| Texto público | Manter o texto da seção 7 e as restrições científicas do parecer `10` |
+| Agregados | Somente o Moderado (diretriz 5), com cobertura e distribuidoras fora da soma |
+| Escopo da primeira publicação | Excluir consumidores reconciliados e todas as métricas em kVA |
+| O que **não** deve ser declarado | Homologação científica de qualquer modelo do Motor V2; a validação retrospectiva restrita das sete métricas do motor publicado não se estende ao Motor V2 |

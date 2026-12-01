@@ -10,6 +10,18 @@
 - **Candidata RC 1.1** (`rc/1.1-20261130`): evidências em `09_EVIDENCIAS_RC_1_1.md`. Uma decisão sobre a RC 1.1 usa este mesmo formulário, citando o commit da candidata.
 - Na decisão da seção 9, o campo "Responsável pela publicação" deve dizer se aceita **regularizar** a publicação já feita ou se pede o rollback (`dpl_Fh8ouusSUWcJUMLb7dty9mEKwLty`).
 
+## 0-A. Adendo de 01/12/2026: recomendações técnicas para a decisão (não são decisões)
+
+As recomendações abaixo são do responsável técnico pela preparação. **Elas não preenchem a seção 9 e não substituem nenhuma assinatura.** Cada decisão continua em branco até a manifestação das pessoas indicadas.
+
+| Questão | Recomendação técnica | Fundamento | Decisão humana |
+|---|---|---|---|
+| RC 1.0 já publicada em `6e9ed95` | **Regularizar documentalmente**, sem rollback | 477/477 arquivos servidos idênticos ao commit; CI verde; Motor V2 fora; nenhum defeito crítico encontrado (`07_REGULARIZACAO_PUBLICACAO_6E9ED95.md`) | |
+| RC 1.1 (`d5216a2`, tag `rc-1.1-20261130-final`) | **Aceitar tecnicamente com as ressalvas documentadas**, condicionado à inspeção humana pelo checklist `05` (incluindo a seção 11 e o Safari em iPhone físico) | CI 6/6, Playwright 367/367, Codex APROVADO (`09_EVIDENCIAS_RC_1_1.md`) | |
+| Candidata de publicação do Motor V2 (branch `pub/motor-v2-experimental-20261130`) | Usar como base de uma eventual publicação experimental, **somente depois** da decisão do termo `08` | perfil público filtrado nos artefatos servidos e Next.js corrigido (`10_CANDIDATA_PUBLICACAO_MOTOR_V2.md`) | |
+
+Se a RC 1.1 for aceita, o formulário da seção 9 é preenchido citando o commit da candidata; as ressalvas 2 e 5 da seção 6 continuam válidas (a 2 já superada na RC 1.1).
+
 ## 1. Identificação do objeto
 
 | Campo | Valor |
