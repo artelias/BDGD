@@ -99,9 +99,20 @@ for pasta in sorted(p for p in TERR.iterdir() if p.is_dir()):
                 c = obj["valores"]["municipio"][row[pm]]
                 if c not in ESPECIAIS:
                     mun_dists.setdefault(c, set()).add(dist)
+        # Potencia: o cubo nacional soma kVA com SUM do SQL, que ignora linhas sem potencia DENTRO de cada grupo; so fica N/D na DIST
+        # quando um grupo inteiro nao tem potencia. Os grupos territoriais sao mais finos: para reproduzir a mesma regra, nulo vira 0
+        # nas DISTs em que o cubo nacional principal tem potencia valida; onde o nacional e N/D, o territorial continua N/D.
+        linhas = [list(r[1:]) for r in cubo["rows"]]
+        if "potencia_kva" in obj["medidas"]:
+            pn = 1 + len(nac["cubos"]["principal"]["dims"]) + nac["medidas"].index("potencia_kva")
+            nd_nacional = any(r[0] == dist and r[pn] is None for r in nac["cubos"]["principal"]["rows"])
+            if not nd_nacional:
+                pt = len(cubo["dims"]) + obj["medidas"].index("potencia_kva")
+                for r in linhas:
+                    if r[pt] is None: r[pt] = 0
         # a DIST e constante no arquivo: as linhas saem sem a 1a coluna e o portal a recoloca ao mesclar (mesclarTerritorial)
         out = {"id": cid, "dist": dist, "medidas": obj["medidas"], "valores": obj["valores"], "rotulos": rot,
-               "cubos": {"territorial": {"dims": cubo["dims"], "entidades": cubo["entidades"], "rows": [r[1:] for r in cubo["rows"]]}}}
+               "cubos": {"territorial": {"dims": cubo["dims"], "entidades": cubo["entidades"], "rows": linhas}}}
         lac = [x for x in nac.get("cobertura_incompleta", []) if x["dist"] == dist]
         if lac:
             out["cobertura_incompleta"] = lac

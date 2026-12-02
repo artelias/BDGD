@@ -29,14 +29,26 @@ function somaCubo(conceito: string, cubo: string, filtro: Record<string, string[
   return v;
 }
 
+/** soma direta do cubo territorial publicado (arquivo da DIST, linhas sem a coluna DIST), sem o motor do portal */
+function somaTerr(conceito: string, dist: number, filtro: Record<string, string[]>, medida = "quantidade") {
+  const t = ler(`territorial/${conceito}/${dist}.json`);
+  const c = t.cubos.territorial;
+  const pm = c.dims.length + t.medidas.indexOf(medida);
+  let v = 0;
+  for (const r of c.rows)
+    if (Object.entries(filtro).every(([d, codes]) => codes.includes(t.valores[d][r[c.dims.indexOf(d)]])) && r[pm] !== null && r[pm] !== -1) v += r[pm];
+  return v;
+}
+
 test.describe("NUC-25 — recorte universal na Matriz Nacional", () => {
   test("subestação: valores = linha do inventário publicado; coluna sem fonte declarada e sem soma parcial", async ({ page }) => {
     await page.goto(`/matriz/?dists=26&ativos=trafo_dist,consumidores,medidores&u_sub=${SUB}`);
     await expect(page.getByTestId("matriz-universal-chips")).toContainText("SE FLORESTA");
     await expect.poll(() => total(page, "trafo_dist")).toBe(Number(FLORESTA[colSub("trafo_dist")]));
     expect(await total(page, "consumidores")).toBe(Number(FLORESTA[colSub("consumidores")]));
-    await expect(page.getByTestId("sem-fonte-medidores")).toBeVisible();
+    // medidores (EQME) não têm SUB nem instalação vinculada: N/D com motivo, nunca zero
     await expect(page.getByTestId("total-medidores")).toHaveText("N/D");
+    await expect(page.locator('[data-dist="26"] [data-col="medidores"]')).toHaveAttribute("title", /não identifica subestação/);
     await expect(page.locator("[data-dist]")).toHaveCount(1);
   });
 
@@ -50,10 +62,9 @@ test.describe("NUC-25 — recorte universal na Matriz Nacional", () => {
     await expect.poll(() => decodeURIComponent(page.url())).toContain(`u_sub=${SUB}`);
     await expect.poll(() => total(page, "trafo_dist")).toBe(Number(FLORESTA[colSub("trafo_dist")]));
     expect(Number(FLORESTA[colSub("trafo_dist")])).toBeLessThan(semUniversal);
-    // filtro específico do transformador dentro da subestação: o pacote não publica esse cruzamento
+    // filtro específico do transformador dentro da subestação: cubo territorial (base local)
     await page.goto(`/matriz/?dists=26&ativos=trafo_dist&u_sub=${SUB}&cf=trafo_dist~fases:ABC`);
-    await expect(page.getByTestId("sem-fonte-trafo_dist")).toBeVisible();
-    await expect(page.getByTestId("matriz-universal-cobertura")).toContainText("só o total do ativo");
+    await expect.poll(() => total(page, "trafo_dist")).toBe(somaTerr("transformadores", 26, { sub: [SUB], tipo: ["565"], fases: ["ABC"] }));
     await page.getByTestId("matriz-universal-limpar").click();
     await expect.poll(() => decodeURIComponent(page.url())).not.toContain("u_sub");
     expect(decodeURIComponent(page.url())).toContain("cf=trafo_dist~fases:ABC");
@@ -80,15 +91,15 @@ test.describe("NUC-25 — recorte universal na Matriz Nacional", () => {
     const medida = page.locator('[data-dist="26"] [data-col="trafo_medida"]');
     await expect(medida).toHaveText("N/D");
     await expect(medida).toHaveAttribute("title", /não cobre toda a população/);
-    await expect(page.getByTestId("sem-fonte-rede_mt")).toBeVisible();
+    // rede MT (SSDMT) não tem MUN: N/D com motivo pelo cubo territorial, nunca zero
+    await expect(page.locator('[data-dist="26"] [data-col="rede_mt"]')).toHaveAttribute("title", /não identifica município/);
+    await expect(page.getByTestId("total-rede_mt")).toHaveText("N/D");
   });
 
-  test("níveis cruzados e recorte vazio: indisponível com motivo, nunca número", async ({ page }) => {
+  test("níveis cruzados pelo vínculo de cada registro (sem o cadastro CTMT.SUB) e recorte vazio sem número", async ({ page }) => {
     await page.goto(`/matriz/?dists=26&ativos=trafo_dist,rede_mt&u_sub=${SUB}&u_ctmt=26:100535550`);
-    await expect(page.getByTestId("sem-fonte-trafo_dist")).toBeVisible();
-    await expect(page.getByTestId("total-rede_mt")).toHaveText("N/D");
-    await page.getByTestId("matriz-universal-cobertura").locator("summary").click();
-    await expect(page.getByTestId("matriz-universal-cobertura")).toContainText("Cruzamento subestação e alimentador sem fonte exata");
+    await expect.poll(() => total(page, "trafo_dist")).toBe(somaTerr("transformadores", 26, { sub: [SUB], ctmt: ["26:100535550"], tipo: ["565"] }));
+    expect(Math.abs(await total(page, "rede_mt") - somaTerr("redes", 26, { sub: [SUB], ctmt: ["26:100535550"], nivel: ["MT"] }, "extensao_km"))).toBeLessThanOrEqual(0.05); // km exibido com 1 casa
     await page.goto("/matriz/?dists=26&ativos=trafo_dist&u_mun=3550308");
     await expect(page.getByText("Nenhuma distribuidora do escopo tem registros no recorte universal")).toBeVisible();
   });
@@ -101,8 +112,37 @@ test.describe("NUC-25 — recorte universal na Matriz Nacional", () => {
     const txt = Buffer.concat(await (await dl.createReadStream()).toArray()).toString("utf-8");
     expect(txt.split(/\r?\n/)[0]).toMatch(/,recorte_universal,fonte_recorte$/);
     expect(txt).toContain(`u_sub=${SUB}`);
-    expect(txt).toContain("inventário por subestação (SUB do ativo; coluna trafo_dist)");
-    expect(txt).toMatch(/medidores.*indisponível/);
+    expect(txt).toContain("cubo territorial por distribuidora (vínculo de cada registro: SUB)");
+    expect(txt).toMatch(/medidores.*não identifica subestação/);
+  });
+
+  test("critério 1: município + subestação + alimentador + conjunto + urbano, depois filtro do transformador", async ({ page }) => {
+    const u = { municipio: ["1200401"], sub: [SUB], ctmt: ["26:104451557"], conj: ["26:17309"], area: ["UB"] };
+    await page.goto(`/matriz/?dists=26&ativos=trafo_dist,consumidores&u_mun=1200401&u_sub=${SUB}&u_ctmt=26:104451557&u_conj=26:17309&u_area=UB`);
+    await expect(page.getByTestId("matriz-universal-chips")).toContainText("Rio Branco (AC)");
+    const semFases = somaTerr("transformadores", 26, { ...u, tipo: ["565"] });
+    await expect.poll(() => total(page, "trafo_dist")).toBe(semFases);
+    expect(await total(page, "consumidores")).toBe(somaTerr("consumidores", 26, { ...u, situacao: ["AT"] }));
+    // filtro específico da família, aplicado DEPOIS do recorte universal: interseção exata
+    await page.goto(`/matriz/?dists=26&ativos=trafo_dist,consumidores&u_mun=1200401&u_sub=${SUB}&u_ctmt=26:104451557&u_conj=26:17309&u_area=UB&cf=trafo_dist~fases:ABC`);
+    const comFases = somaTerr("transformadores", 26, { ...u, tipo: ["565"], fases: ["ABC"] });
+    await expect.poll(() => total(page, "trafo_dist")).toBe(comFases);
+    expect(comFases).toBeGreaterThan(0);
+    expect(comFases).toBeLessThanOrEqual(semFases);
+    // remover um universal recalcula sem perder o filtro da coluna
+    await page.getByRole("button", { name: /Remover Alimentador/ }).click();
+    await expect.poll(() => decodeURIComponent(page.url())).not.toContain("u_ctmt");
+    expect(decodeURIComponent(page.url())).toContain("cf=trafo_dist~fases:ABC");
+    const { ctmt: _c, ...semCtmt } = u; void _c;
+    await expect.poll(() => total(page, "trafo_dist")).toBe(somaTerr("transformadores", 26, { ...semCtmt, tipo: ["565"], fases: ["ABC"] }));
+  });
+
+  test("opções coerentes: com o município escolhido, só alimentadores que o atendem", async ({ page }) => {
+    await page.goto("/matriz/?ativos=trafo_dist&u_mun=1200401");
+    await expect(page.getByTestId("matriz-universal-ctmt")).toBeEnabled();
+    await page.getByTestId("matriz-universal-ctmt").click();
+    await expect(page.getByRole("button", { name: /FLO-01C8/ }).first()).toBeVisible();
+    await page.keyboard.press("Escape");
   });
 
   test("trocar as distribuidoras remove subestações de DIST fora do escopo", async ({ page }) => {

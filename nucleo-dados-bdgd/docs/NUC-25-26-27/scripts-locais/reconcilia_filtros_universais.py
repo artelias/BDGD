@@ -116,11 +116,28 @@ def main():
                         linhas.append({"teste": dim, "dist": d, "nivel": dim, "ativo": aid, "medida": at["medida"], "chave": k,
                                        "publicado": a2.get(k, 0.0), "cubo_territorial": a1.get(k, 0.0), "tecnica": False})
         print(f"DIST {d}: divergencias acumuladas {falhas}", flush=True)
+    # Baldes tecnicos com regra de agrupamento diferente entre as duas vias (documentado, nao e divergencia de valor):
+    #  - o inventario dobra AMBIGUO em SEM_VINCULO: conta como reconciliado se AMBIGUO + SEM_VINCULO somarem igual;
+    #  - entidade sem o campo (ex.: UGAT sem CTMT, EQTRM sem MUN) e omitida no inventario/cubo municipal e aparece como NA
+    #    no cubo territorial (base da guarda de vinculo do portal): esperado, reportado como "na_estrutural".
+    grupos = {}
+    for x in linhas:
+        grupos.setdefault((x["teste"], x["dist"], x["nivel"], x["ativo"], x["medida"]), []).append(x)
+    reais = 0
+    for g in grupos.values():
+        amb = [x for x in g if x["chave"] in ("AMBIGUO", "SEM_VINCULO")]
+        if amb and tol(sum(x["cubo_territorial"] for x in amb), sum(x["publicado"] for x in amb)):
+            for x in amb: x["classe"] = "ambiguo_dobrado_em_sem_vinculo"
+        for x in g:
+            if "classe" in x: continue
+            if x["chave"] == "NA" and x["publicado"] == 0: x["classe"] = "na_estrutural"
+            else: x["classe"] = "divergencia"; reais += 1
+    falhas = reais
     dest = pathlib.Path(a.saida) / "reconciliacao_filtros_universais.csv"
     with open(dest, "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=["teste", "dist", "nivel", "ativo", "medida", "chave", "publicado", "cubo_territorial", "tecnica"])
+        w = csv.DictWriter(fh, fieldnames=["teste", "dist", "nivel", "ativo", "medida", "chave", "publicado", "cubo_territorial", "tecnica", "classe"])
         w.writeheader(); w.writerows(linhas)
-    print(f"{falhas} divergencias -> {dest}")
+    print(f"{len(linhas)} linhas com diferenca; {reais} divergencias reais (demais: baldes tecnicos documentados) -> {dest}")
     sys.exit(1 if falhas else 0)
 
 
