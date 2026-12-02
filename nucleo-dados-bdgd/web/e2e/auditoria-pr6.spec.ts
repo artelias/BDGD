@@ -60,11 +60,11 @@ test("auditoria: CSV do painel principal reproduz histórico, cenários publicad
 test("auditoria: Brasil incompleto permanece N/D na tela e no CSV histórico", async ({ page }) => {
   await page.goto("/evolucao/?ativo=consumidores");
   const tabela = page.getByTestId("evo-tabela");
-  const brasil = tabela.locator("tbody tr").filter({ has: page.getByRole("rowheader", { name: /^Brasil/ }) });
+  const brasil = tabela.locator("tbody tr").filter({ has: page.getByRole("rowheader", { name: /^Brasil \(cobertura completa\)/ }) });
   await expect(brasil).toBeVisible();
   for (let i = 0; i < 4; i++) await expect(brasil.locator("td").nth(i)).toContainText("N/D");
   const csv = await baixar(page.getByTestId("evo-csv"), page);
-  const linhas = csv.split(/\r?\n/).filter((l) => l.startsWith("Brasil"));
+  const linhas = csv.split(/\r?\n/).filter((l) => l.startsWith("Brasil (cobertura"));
   expect(linhas).toHaveLength(4);
   for (const l of linhas) expect(l.split(",")[5]).toBe("");
   await expect(tabela).toContainText("Painel balanceado");

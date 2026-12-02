@@ -6,7 +6,7 @@ const linha = (page: import("@playwright/test").Page, nome: RegExp | string) => 
 test.describe("Evolução — homologação assistida", () => {
   test("Brasil fica N/D em todos os anos com lacunas; painel balanceado identificado", async ({ page }) => {
     await page.goto("/evolucao/?ativo=consumidores");
-    const br = linha(page, /^Brasil/);
+    const br = linha(page, /^Brasil \(cobertura completa\)/);
     await expect(br.locator("td").nth(3)).toBeVisible();
     const cel = await br.locator("td").allInnerTexts();
     expect(cel[0]).toContain("N/D"); expect(cel[1]).toContain("N/D");

@@ -54,6 +54,11 @@ test.describe("NUC-27 — valores Brasil", () => {
     await page.goto("/evolucao/?ativo=rede_mt");
     await expect(page.getByTestId("evo-var")).toHaveText("N/D");
     await expect(page.getByTestId("evo-subtotal-2025")).toContainText("não é o total nacional");
+    // subtotal observado é a informação principal (valor real), Brasil completo fica secundário e N/D com motivo
+    await expect(page.getByTestId("evo-cards").locator("div").first()).toContainText("Brasil — subtotal observado");
+    await expect(page.getByTestId("evo-subtotal-2025")).toContainText(/\d+ de 102 distribuidoras/);
+    await expect(page.getByTestId("evo-brasil-completo")).toContainText("Brasil completo: N/D");
+    await expect(page.getByTestId("evo-tabela")).toContainText("Brasil (cobertura completa)");
     await expect(page.getByTestId("evo-var-painel")).toContainText("Painel balanceado");
     await expect(page.getByTestId("evo-var-painel")).toContainText("não é o Brasil");
     const cells = await page.getByTestId("evo-tabela").locator("tbody td").allInnerTexts();

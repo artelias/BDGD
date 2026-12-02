@@ -16,6 +16,7 @@ import { ativos as listaAtivos, UNIDADE } from "@/lib/ativos";
 import { observacaoCoopera2025 } from "@/lib/observacoes-auditoria";
 import type { Dataset } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
+import { coberturaNacional } from "@/lib/cobertura-nacional";
 import { distsDoEscopo, escreverEscopo, lerEscopo, rotuloEscopo, type Escopo } from "@/lib/escopo";
 import { anoAno, ESTADO, indice100, serieDist, serieSoma, variacao, type Serie, type SerieData } from "@/lib/evolucao";
 import {
@@ -97,11 +98,17 @@ function EvolucaoReady({ ds, sd, h, estados }: { ds: Dataset; sd: SerieData; h: 
   // Brasil e painel vêm da matriz de homologação (agregados elegíveis); grupo e DIST somam/mostram só células publicáveis
   const series: Serie[] = useMemo(() => {
     if (escopo.modo === "brasil") {
-      const out: Serie[] = [serieBrasil(h, a.id, anos, estados)];
+      // NUC-27 (homologação 02/12): o subtotal observado é a informação principal; o Brasil completo fica como linha
+      // secundária com o status real (N/D enquanto houver lacunas). Nada é somado além das DIST com valor válido no ano.
+      const brasil = serieBrasil(h, a.id, anos, estados);
       const painel = seriePainel(h, a.id, anos);
-      if (painel) out.push(painel);
       const subtotal = serieSubtotalObservado(idx, anos);
-      if (subtotal.pontos.some((pt) => pt.v !== null)) out.push(subtotal);
+      const temSub = subtotal.pontos.some((pt) => pt.v !== null);
+      const brasilCompleto = brasil.pontos.some((pt) => pt.v !== null);
+      const out: Serie[] = brasilCompleto || !temSub ? [brasil] : [{ ...subtotal, nome: "Brasil — subtotal observado" }];
+      if (painel) out.push(painel);
+      if (temSub && brasilCompleto) out.push(subtotal);
+      if (temSub && !brasilCompleto) out.push(brasil);
       return out;
     }
     const dists = distsDoEscopo(ds, escopo);
@@ -115,8 +122,11 @@ function EvolucaoReady({ ds, sd, h, estados }: { ds: Dataset; sd: SerieData; h: 
   const principal = series[0];
   const varP = principal ? variacao(principal) : null;
   // NUC-27: Brasil sem cobertura completa continua N/D; os cartões trazem, rotulados, o subtotal observado e o painel balanceado
-  const serieSub = principal?.id === "brasil" ? series.find((x) => x.id === "subtotal") : undefined;
-  const seriePainelB = principal?.id === "brasil" ? series.find((x) => x.id === "painel") : undefined;
+  const nacional = principal?.id === "brasil" || principal?.id === "subtotal";
+  const serieSub = nacional ? series.find((x) => x.id === "subtotal") : undefined;
+  const seriePainelB = nacional ? series.find((x) => x.id === "painel") : undefined;
+  const serieBr = nacional ? series.find((x) => x.id === "brasil") : undefined;
+  const cobN = coberturaNacional(ds);
   const sub2025 = serieSub?.pontos[3]?.v ?? null;
   const nSub2025 = serieSub ? Number(/Subtotal de (\d+)/.exec((serieSub.pontos[3] as PontoHom | undefined)?.motivo ?? "")?.[1] ?? NaN) : NaN;
   const varPainel = seriePainelB ? variacao(seriePainelB) : null;
@@ -210,7 +220,9 @@ function EvolucaoReady({ ds, sd, h, estados }: { ds: Dataset; sd: SerieData; h: 
         <div className={s.cards} data-testid="evo-cards">
           <div className={s.card}><div className={s.cardL}>{principal.nome}</div><div className={s.cardV}>{principal.pontos[3]?.v === null ? "N/D" : `${fmt(principal.pontos[3]?.v, a.medida)}`}{a.id === "consumidores" && principal.id === "5370" && principal.pontos[3]?.v !== null && <span className={s.mini} title={detalhesCoopera.texto}>* parcial</span>}<span className={s.cardU}> {UNIDADE[a.medida]} em 2025</span></div>
             {(principal.pontos[3] as PontoHom | undefined)?.pub && <div className={s.cardF}><Selo e={(principal.pontos[3] as PontoHom).pub!} /></div>}
-            {principal.pontos[3]?.v === null && sub2025 !== null && <div className={s.cardF} data-testid="evo-subtotal-2025">Subtotal observado 2025: <b>{fmt(sub2025, a.medida)}</b> {UNIDADE[a.medida]}{Number.isFinite(nSub2025) ? ` (${nSub2025} distribuidoras)` : ""}; não é o total nacional.</div>}</div>
+            {principal.id === "subtotal" && <div className={s.cardF} data-testid="evo-subtotal-2025">{Number.isFinite(nSub2025) ? `${nSub2025} de ${cobN.universoPeriodo} distribuidoras do universo do período com valor válido em 2025` : "distribuidoras com valor válido em 2025"}; não é o total nacional.</div>}
+            {principal.id === "subtotal" && serieBr && <div className={s.cardF} data-testid="evo-brasil-completo">Brasil completo: <b>N/D</b> · {(serieBr.pontos[3] as PontoHom | undefined)?.motivo?.split(".")[0] ?? "cobertura não comprovada"}.</div>}
+            {principal.id === "brasil" && principal.pontos[3]?.v === null && sub2025 !== null && <div className={s.cardF} data-testid="evo-subtotal-2025">Subtotal observado 2025: <b>{fmt(sub2025, a.medida)}</b> {UNIDADE[a.medida]}{Number.isFinite(nSub2025) ? ` (${nSub2025} distribuidoras)` : ""}; não é o total nacional.</div>}</div>
           <div className={s.card}><div className={s.cardL}>Variação acumulada</div><div className={s.cardV} data-testid="evo-var">{pct(varP?.pct ?? null)}</div><div className={s.cardF}>{varP?.motivo ?? (varP?.abs !== null && varP ? `${varP.abs >= 0 ? "+" : ""}${fmt(varP.abs, a.medida)} ${UNIDADE[a.medida]}` : "")}</div>
             {varP?.pct === null && varPainel?.pct !== null && varPainel && seriePainelB && <div className={s.cardF} data-testid="evo-var-painel">{seriePainelB.nome}: <b>{pct(varPainel.pct)}</b>; mesmas distribuidoras nos quatro anos, não é o Brasil.</div>}</div>
           <div className={s.card}><div className={s.cardL}>Crescimento médio anual (CAGR)</div><div className={s.cardV} data-testid="evo-cagr">{pct(varP?.cagr ?? null)}</div><div className={s.cardF}>{varP?.motivo ?? "entre o primeiro e o último ano com valor"}</div>
