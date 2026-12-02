@@ -68,7 +68,7 @@ def main():
             if not ok: falhas += 1
             linhas.append({"ativo": ativo, "medida": med, "dist": d, "parquet": str(v) if tem else "", "portal": "" if web is None else str(web),
                            "status_portal": of[2] if of else "ausente", "ok": ok})
-        linhas.append({"ativo": ativo, "medida": med, "dist": "SUBTOTAL_NACIONAL", "parquet": str(nac_p), "portal": str(nac_w), "status_portal": "", "ok": nac_p == nac_w})
+        linhas.append({"ativo": ativo, "medida": med, "dist": "SUBTOTAL_NACIONAL", "parquet": str(nac_p), "portal": str(nac_w), "status_portal": "", "ok": abs(nac_p - nac_w) <= Decimal("0.000001") * max(Decimal(1), abs(nac_w))})
         print(f"{ativo}/{med}: subtotal parquet {nac_p} portal {nac_w}", flush=True)
     dest = pathlib.Path(a.saida); dest.mkdir(parents=True, exist_ok=True)
     with open(dest / "reconciliacao_brasil.csv", "w", newline="", encoding="utf-8") as fh:
@@ -76,10 +76,11 @@ def main():
     # universo 2025: insumos locais para as historicas sem BDGD 2025 (nao decide nada; so levanta evidencia)
     sem = idx["release"]["cobertura"]["sem_publicacao_2025"]
     with open(dest / "universo_2025.csv", "w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh); w.writerow(["dist", "staging_parquet_2025", "proc_ok", "arquivos_no_raiz_com_o_codigo"])
+        w = csv.writer(fh); w.writerow(["dist", "staging_raw_2025", "staging_parquet_2025", "proc_ok", "insumos_locais"])
+        # so nos diretorios de insumo, pela pasta da DIST (busca recursiva no raiz varreria worktrees e node_modules com falsos positivos)
         for d in sem:
-            achados = [str(p) for p in R.glob(f"**/*{d}*") if p.is_file()][:5]
-            w.writerow([d, (PQ / f"DIST={d}" / f"DATA_BASE={DB}").exists(), (R / "proc" / f"DIST={d}" / "_OK").exists(), " | ".join(achados)])
+            achados = [str(p) for base in ("staging_raw", "staging_parquet", "proc") for p in (R / base).glob(f"DIST={d}/**/*") if p.is_file()][:5]
+            w.writerow([d, (R / "staging_raw" / f"DIST={d}").exists(), (PQ / f"DIST={d}" / f"DATA_BASE={DB}").exists(), (R / "proc" / f"DIST={d}" / "_OK").exists(), " | ".join(achados)])
     print(f"{falhas} divergencias -> {dest / 'reconciliacao_brasil.csv'}; universo -> {dest / 'universo_2025.csv'}")
     sys.exit(1 if falhas else 0)
 

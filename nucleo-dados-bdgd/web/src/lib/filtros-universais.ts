@@ -324,6 +324,7 @@ function planoTerritorial(u: FiltroUniversal, ctx: { cat: ConceitosCatalogo; con
 const iguais = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
 const INEXISTENTE = "tipo de ativo inexistente no GDB desta distribuidora";
 const FORA_RECORTE = "distribuidora sem registros no recorte universal";
+export const MOTIVO_SEM_ALCANCE = "esta combinação de localização com característica só existe no cubo territorial, carregado por distribuidora: escolha também um município, subestação, alimentador ou conjunto";
 
 /** DISTs em que o cubo `cubo` não reproduz o cubo principal na população analisada (cobertura parcial do campo).
  *  `pop` = base ∩ filtros individuais; se o principal não tiver essas dimensões, compara na população-base do ativo (`fallback`). */
@@ -362,8 +363,13 @@ export function resolverPlano(plano: Plano, u: FiltroUniversal, dados: {
   }
   if (plano.tipo === "territorial") {
     const alcance = dados.distsTerr ?? null;
+    // o cubo territorial é carregado por DIST: sem município ou infraestrutura não há DISTs delimitadas para carregar
+    if (!alcance) {
+      for (const d of dados.dists) porDist.set(d, { v: null, st: "b", motivo: MOTIVO_SEM_ALCANCE });
+      return { porDist };
+    }
     if (!dados.cdTerr) {
-      for (const d of dados.dists) porDist.set(d, alcance && !alcance.has(d) ? { v: null, st: "x", motivo: FORA_RECORTE }
+      for (const d of dados.dists) porDist.set(d, !alcance.has(d) ? { v: null, st: "x", motivo: FORA_RECORTE }
         : { v: null, st: "e", motivo: dados.erroTerr ? "falha ao carregar o cubo territorial" : "carregando o cubo territorial" });
       return { porDist };
     }
@@ -374,7 +380,7 @@ export function resolverPlano(plano: Plano, u: FiltroUniversal, dados: {
     const temTotais = dados.totais !== undefined;
     for (const d of dados.dists) {
       // DIST fora do recorte: nenhum registro atribuído aos códigos/municípios escolhidos (os de infraestrutura são próprios de cada DIST)
-      if (alcance && !alcance.has(d)) { porDist.set(d, { v: null, st: "x", motivo: FORA_RECORTE }); continue; }
+      if (!alcance.has(d)) { porDist.set(d, { v: null, st: "x", motivo: FORA_RECORTE }); continue; }
       const of = oficial.get(d);
       if (temTotais && (!of || of[2] === "n")) { porDist.set(d, { v: null, st: "x", motivo: INEXISTENTE }); continue; }
       if (of && (of[1] === null || of[2] === "b")) { porDist.set(d, { v: null, st: "b", motivo: of[3] || "sem valor homologado nesta medida" }); continue; }
