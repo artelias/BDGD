@@ -1,0 +1,125 @@
+"""NUC-39/40/41/42 — testes do produto de clusters de contexto (sobre o produto publicado em web/public/data/confiabilidade/clusters)."""
+import json
+import math
+import unittest
+from collections import Counter
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]
+DADOS = RAIZ / "web" / "public" / "data" / "confiabilidade"
+CL = DADOS / "clusters"
+
+
+def ler(p):
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+@unittest.skipUnless((CL / "clusters.json").exists(), "produto de clusters não gerado")
+class TestClusters(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.p = ler(CL / "clusters.json")
+        cls.c = ler(CL / "conjuntos.json")
+        cls.e = ler(CL / "evolucao.json")
+        ix = {k: i for i, k in enumerate(cls.c["campos"])}
+        cls.ix = ix
+        cls.rows = {(r[ix["dist"]], str(r[ix["c"]]), r[ix["ano"]]): r for r in cls.c["linhas"]}
+
+    def test_manifesto_hashes(self):
+        import hashlib
+        man = ler(CL / "manifesto.json")
+        for a in man["arquivos"]:
+            self.assertEqual(hashlib.sha256((CL / a["caminho"]).read_bytes()).hexdigest(), a["sha256"], a["caminho"])
+
+    def test_dec_fec_fora_da_formacao(self):
+        f = self.p["metodo"]["features"]
+        for proibida in ("dec", "fec", "ld", "lf"):
+            self.assertNotIn(proibida, f)
+        self.assertNotIn("km_mt_por_mil_uc", f)   # redundante: log km_mt − log uc
+
+    def test_k_escolhido_aprovado_e_tabela_completa(self):
+        m = self.p["metodo"]
+        tab = {t["k"]: t for t in m["selecao_k"]}
+        self.assertEqual(sorted(tab), list(range(4, 11)))
+        t = tab[m["k"]]
+        self.assertTrue(t["aprovado"])
+        self.assertGreaterEqual(t["ari_mediano"], m["ari_min"])
+        self.assertGreaterEqual(t["ari_p10"], m["ari_p10_min"])
+        self.assertGreaterEqual(t["menor_grupo"], m["min_conjuntos"])
+        self.assertGreaterEqual(t["menor_n_dist"], m["min_distribuidoras"])
+        self.assertEqual(t["silhueta"], max(x["silhueta"] for x in m["selecao_k"] if x["aprovado"]))
+
+    def test_cada_conjunto_ano_uma_linha_e_identidade_do_produto_original(self):
+        n = 0
+        for a in self.p["anos"]:
+            nac = ler(DADOS / "nacional" / f"{a}.json")
+            n += len(nac["linhas"])
+            ixn = {k: i for i, k in enumerate(nac["campos"])}
+            for r in nac["linhas"]:
+                x = self.rows[(r[ixn["dist"]], str(r[ixn["c"]]), a)]
+                for k in ("dec", "fec", "ld", "lf", "uc", "km_mt"):     # valores oficiais/derivados copiados sem alteração
+                    self.assertEqual(x[self.ix[k]], r[ixn[k]], (a, k))
+        self.assertEqual(len(self.c["linhas"]), n)
+        self.assertEqual(len(self.rows), n)                               # sem duplicação de (DIST, CONJ, ANO)
+
+    def test_sem_contexto_sem_cluster_e_com_motivo(self):
+        ix = self.ix
+        for r in self.c["linhas"]:
+            if not r[ix["ctx"]]:
+                self.assertIsNone(r[ix["cl"]])
+                self.assertTrue(r[ix["motivo"]])
+            if not r[ix["des"]]:
+                self.assertTrue(r[ix["motivo"]])
+
+    def test_cluster_estavel_entre_anos_por_construcao(self):
+        """Grupos de 2024 = treino; os demais anos são atribuídos aos mesmos centros: ids válidos em todos os anos."""
+        ids = {g["id"] for g in self.p["grupos"]}
+        for r in self.c["linhas"]:
+            cl = r[self.ix["cl"]]
+            if cl is not None:
+                self.assertIn(cl, ids)
+
+    def test_excelencia_e_conjunto_real_abaixo_dos_limites(self):
+        ix = self.ix
+        for g, ex in self.p["excelencia"].items():
+            if not ex["validada"]:
+                self.assertTrue(ex["motivo"])
+                continue
+            r25 = self.rows[(ex["dist"], str(ex["c"]), 2025)]
+            r24 = self.rows[(ex["dist"], str(ex["c"]), 2024)]
+            self.assertEqual(r25[ix["cl"]], int(g))
+            for r in (r24, r25):
+                self.assertTrue(r[ix["des"]])
+                self.assertLessEqual(r[ix["dec"]] / r[ix["ld"]], 1)
+                self.assertLessEqual(r[ix["fec"]] / r[ix["lf"]], 1)
+            self.assertGreaterEqual(ex["elegiveis"], 10)
+
+    def test_evolucao_b_real_do_mesmo_grupo_2024_que_melhorou(self):
+        ix = self.ix
+        amostra = list(self.e["candidatos"].items())[:400]
+        for chave, cands in amostra:
+            d, c = chave.split(":")
+            a24 = self.rows[(int(d), c, 2024)]
+            self.assertLessEqual(len(cands), 5)
+            for b in cands:
+                self.assertNotEqual((b["dist"], str(b["c"])), (int(d), c))
+                b24, b25 = self.rows[(b["dist"], str(b["c"]), 2024)], self.rows[(b["dist"], str(b["c"]), 2025)]
+                self.assertEqual(b24[ix["cl"]], a24[ix["cl"]])               # mesmo grupo em 2024 (perfil fixado)
+                self.assertTrue(b24[ix["des"]] and b25[ix["des"]])
+                dd = b25[ix["dec"]] / b25[ix["ld"]] - b24[ix["dec"]] / b24[ix["ld"]]
+                df = b25[ix["fec"]] / b25[ix["lf"]] - b24[ix["fec"]] / b24[ix["lf"]]
+                if "DEC" in b["melhora"]:
+                    self.assertLess(dd, 0)
+                if "FEC" in b["melhora"]:
+                    self.assertLess(df, 0)
+                self.assertFalse(any(x.startswith("variacao_cadastral") for x in b25[ix["alertas"]]))
+
+    def test_cobertura_documentada(self):
+        for a, cob in self.p["cobertura"].items():
+            self.assertLessEqual(cob["ambos"], min(cob["contexto"], cob["desfecho"]))
+            self.assertLessEqual(cob["contexto"], cob["conjuntos"])
+        self.assertGreater(Counter(r[self.ix["cl"]] for r in self.c["linhas"] if r[self.ix["ano"]] == 2024)[0], 0)  # atípicos explícitos
+
+
+if __name__ == "__main__":
+    unittest.main()
