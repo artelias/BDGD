@@ -131,7 +131,7 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
                 dists={S} scope={dists.length === 1 ? { tipo: "dist", id: dists[0] } : { tipo: "brasil" }} u={u} />
             </section>
           ) : (
-            <ConceitoPainel ds={ds} item={item} escopo={escopo} avancado={avancado} u={u} inventarios={inventarios.data} />
+            <ConceitoPainel ds={ds} item={item} escopo={escopo} avancado={avancado} u={u} inventarios={inventarios.data} onU={setU} />
           )}
         </div>
       </div>
