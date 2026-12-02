@@ -51,6 +51,18 @@ ESSENCIAIS = {
 }
 TERRITORIO = ["sub", "ctmt", "conj", "municipio", "area"]
 MEDIDAS = ("quantidade", "extensao_km", "potencia_kva")
+# regras de potencia da publicacao (etl/bdgd2025/85_assets_web.py): kVA so existe para EQTRMT/EQTRAT/EQRE; nas demais
+# entidades vale -1 (nao se aplica: nem soma nem gera N/D); potencia bloqueada no fato-base da DIST fica N/D (null)
+POT_ENTS = ("EQTRMT", "EQTRAT", "EQRE")
+PACOTE = pathlib.Path(os.environ.get("BDGD_ROOT", "D:/NUCLEO_BDGD_2025")) / "output-publicavel" / "2025-12-31"
+
+
+def potencia_bloqueada():
+    with open(PACOTE / "ativos_agregados.csv", encoding="utf-8") as fh:
+        return {(int(f["dist"]), f["entidade"]) for f in csv.DictReader(fh) if f["entidade"] in POT_ENTS and f["potencia_kva"] == ""}
+
+
+POT_BLOQ = potencia_bloqueada()
 
 
 def cadastro(D, ent):
@@ -123,9 +135,10 @@ def processa(d, K, con, conceitos_web, pedidos):
                 if v not in pos[dm]:
                     pos[dm][v] = len(valores[dm]); valores[dm].append(v)
                 idx.append(pos[dm][v])
+            pot = -1 if ent not in POT_ENTS else None if (d, ent) in POT_BLOQ or pw is None else float(pw)
             val = {"quantidade": None if qt is None else int(qt),
                    "extensao_km": None if ext is None else float(Decimal(str(ext)) / 1000),
-                   "potencia_kva": None if pw is None else float(pw)}
+                   "potencia_kva": pot}
             rows.append([d, *idx, *[val[m] for m in medidas]])
         saida[cid] = {"id": cid, "medidas": medidas, "valores": valores, "rotulos": {}, "dist": d,
                       "cubos": {"territorial": {"dims": dims, "entidades": sorted({x[0] for x in linhas}), "rows": rows}},

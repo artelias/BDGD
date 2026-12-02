@@ -4,8 +4,8 @@ import { Code2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo } from "react";
 import { FiltrosUniversais } from "@/components/filtros/FiltrosUniversais";
-import { ativoEquivalente, distsDaInfra, MAX_DISTS_INFRA, podarInfra } from "@/lib/filtros-universais";
-import { useFiltroUniversal, useInventarios } from "@/lib/filtros-universais-hooks";
+import { ativoEquivalente, distsDaInfra, distsTerritoriais, MAX_DISTS_INFRA, opcoesCoerentes, podarInfra } from "@/lib/filtros-universais";
+import { useFiltroUniversal, useIndiceTerritorial, useInventarios, useRelacoes } from "@/lib/filtros-universais-hooks";
 import { ConceitoPainel } from "@/components/explorar/ConceitoPainel";
 import { EntidadeTecnica } from "@/components/explorar/EntidadeTecnica";
 import { EscopoSeletor } from "@/components/explorar/EscopoSeletor";
@@ -55,7 +55,12 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
   // recorte universal (NUC-26): compartilhado por todas as análises e preservado ao trocar de ativo, A1/A2 ou gráfico
   const { u, set: setU, limpar: limparU, ativo: universal } = useFiltroUniversal();
   const infraDists = useMemo(() => distsDaInfra(u), [u]);
-  const escopoInfra = escopo.modo !== "brasil" ? dists : infraDists ? [...infraDists] : [];
+  const indice = useIndiceTerritorial().data;
+  const distsRecorte = useMemo(() => distsTerritoriais(u, indice), [u, indice]);
+  // com município escolhido, a infraestrutura listada é a das distribuidoras que o atendem (cubo territorial)
+  const escopoInfra = escopo.modo !== "brasil" ? dists : infraDists ? [...infraDists] : u.municipio.length && distsRecorte ? [...distsRecorte].sort((a, b) => a - b) : [];
+  const relacoes = useRelacoes(indice, escopoInfra.length <= MAX_DISTS_INFRA ? escopoInfra : []);
+  const coerentes = useMemo(() => (relacoes.data.length ? opcoesCoerentes(relacoes.data, u) : undefined), [relacoes.data, u]);
   const inventarios = useInventarios([...(escopoInfra.length <= MAX_DISTS_INFRA ? escopoInfra : []), ...(infraDists ?? [])]);
   useEffect(() => {
     if (escopo.modo === "brasil") return;
@@ -87,7 +92,8 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
       <EscopoSeletor ds={ds} value={escopo} onChange={setEscopo} />
       <div style={{ marginTop: 10 }}>
         <FiltrosUniversais ds={ds} u={u} onChange={setU} onLimpar={limparU} escopoInfra={escopoInfra} inventarios={inventarios.data} carregandoInv={inventarios.loading} testId="explorar-universal"
-          motivoInfra="Escolha o escopo Distribuidoras (ou um grupo) com até 12 distribuidoras para listar subestações, alimentadores e conjuntos (os códigos são próprios de cada distribuidora)." />
+          coerentes={coerentes} territorial={!!indice}
+          motivoInfra="Escolha um município, ou o escopo Distribuidoras (ou um grupo) com até 12 distribuidoras, para listar subestações, alimentadores e conjuntos (os códigos são próprios de cada distribuidora)." />
       </div>
 
       <div className={s.layout}>
