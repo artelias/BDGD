@@ -132,8 +132,111 @@ export function ativoEquivalente(cat: ConceitosCatalogo, conceito: string, r: Re
 export type StatusCelula = Status | "x";
 export interface Celula { v: number | null; st: StatusCelula; motivo: string }
 
+/* ---------------------------------------------------------------- cubo territorial (base local, NUC-25/26) */
+
+/** Índice dos cubos territoriais publicados (territorial/indice.json, gerado por etl/bdgd2025/90_territorial_web.py).
+ *  Cada conceito tem, por DIST, um cubo exato ativo × SUB × CTMT × CONJ × MUN × ARE_LOC × características essenciais,
+ *  com o vínculo de cada REGISTRO (campo próprio ou instalação vinculada), sem inferência por cadastro. */
+export interface IndiceTerritorial {
+  versao: string; data_base: string; fonte: string; bytes: number;
+  conceitos: Record<string, { dims: string[]; dists: number[] }>;
+  /** município (IBGE) -> DISTs com algum registro atribuído a ele, em qualquer conceito */
+  municipios: Record<string, number[]>;
+  rotulos_municipio: Record<string, string>;
+}
+/** arquivo por conceito e DIST: linhas sem a coluna DIST (constante) */
+export type ConceitoTerritorialArquivo = ConceitoData & { dist: number };
+
+export const CUBO_TERRITORIAL = "territorial";
+/** campo BDGD de cada dimensão universal (para os motivos) */
+export const CAMPO_UNIVERSAL: Record<DimUniversal, string> = { area: "ARE_LOC", municipio: "MUN", sub: "SUB", ctmt: "CTMT", conj: "CONJ" };
+const DIMS_UNIVERSAIS: DimUniversal[] = ["area", "municipio", "sub", "ctmt", "conj"];
+export const dimsUniversaisAtivas = (u: FiltroUniversal) => DIMS_UNIVERSAIS.filter((k) => u[k].length > 0);
+
+/** Código técnico (sem código, sem o campo, sem cadastro, ambíguo), inclusive na forma "<dist>:<chave>" da infraestrutura. */
+export function ehTecnico(code: string): boolean {
+  const i = code.indexOf(":");
+  return CHAVES_TECNICAS.has(i > 0 && /^\d+$/.test(code.slice(0, i)) ? code.slice(i + 1) : code);
+}
+
+/** Junta os arquivos por DIST de um conceito num único ConceitoData com o cubo "territorial" (reindexa os valores e recoloca a DIST). */
+export function mesclarTerritorial(partes: ConceitoTerritorialArquivo[]): ConceitoData | null {
+  if (!partes.length) return null;
+  const dims = partes[0].cubos[CUBO_TERRITORIAL].dims;
+  const valores: Record<string, string[]> = Object.fromEntries(dims.map((d) => [d, [] as string[]]));
+  const pos: Record<string, Map<string, number>> = Object.fromEntries(dims.map((d) => [d, new Map<string, number>()]));
+  const rotulos: Record<string, Record<string, string>> = Object.fromEntries(dims.map((d) => [d, {} as Record<string, string>]));
+  const rows: Array<Array<number | null>> = [];
+  const entidades = new Set<string>();
+  const lacunas: NonNullable<ConceitoData["cobertura_incompleta"]> = [];
+  for (const p of partes) {
+    const c = p.cubos[CUBO_TERRITORIAL];
+    if (c.dims.join("|") !== dims.join("|")) throw new Error(`cubo territorial de ${p.id} com dimensões divergentes na DIST ${p.dist}`);
+    const mapa = dims.map((d) => (p.valores[d] ?? []).map((code) => {
+      let i = pos[d].get(code);
+      if (i === undefined) { i = valores[d].length; valores[d].push(code); pos[d].set(code, i); rotulos[d][code] = p.rotulos[d]?.[code] ?? code; }
+      return i;
+    }));
+    for (const r of c.rows) rows.push([p.dist, ...r.slice(0, dims.length).map((x, j) => mapa[j][x as number]), ...r.slice(dims.length)]);
+    c.entidades.forEach((e) => entidades.add(e));
+    lacunas.push(...(p.cobertura_incompleta ?? []));
+  }
+  return {
+    id: partes[0].id, medidas: partes[0].medidas, valores, rotulos, a1PorTuc: partes[0].a1PorTuc,
+    cubos: { [CUBO_TERRITORIAL]: { dims, entidades: [...entidades].sort(), rows } },
+    ...(lacunas.length ? { cobertura_incompleta: lacunas } : {}),
+  };
+}
+
+/** DISTs que contêm o recorte universal (infraestrutura: donas dos códigos; município: com registro atribuído). null = sem recorte por DIST. */
+export function distsTerritoriais(u: FiltroUniversal, indice: IndiceTerritorial | null | undefined): Set<number> | null {
+  let s = distsDaInfra(u);
+  if (u.municipio.length && indice) {
+    const m = new Set(u.municipio.flatMap((c) => indice.municipios[c] ?? []));
+    s = s ? new Set([...s].filter((d) => m.has(d))) : m;
+  }
+  return s;
+}
+
+export interface LacunaVinculo { dim: DimUniversal; sem: number; total: number }
+/** Por DIST, quanto da população (base ∩ filtros individuais, sem o recorte universal) não tem código atribuível em cada dimensão
+ *  universal ativa. Usa o mesmo motor de cubos; só considera DISTs com total positivo e não nulo na medida. */
+export function lacunasVinculo(cd: ConceitoData, cubo: string, populacao: Recorte, dims: DimUniversal[], m: MedidaConceito): Map<number, LacunaVinculo[]> {
+  const out = new Map<number, LacunaVinculo[]>();
+  const c = cd.cubos[cubo];
+  if (!c) return out;
+  const tot = agregarPorDist(cd, populacao, m, cubo);
+  if (!tot) return out;
+  for (const dim of dims) {
+    if (!c.dims.includes(dim)) continue;
+    const tec = (cd.valores[dim] ?? []).filter(ehTecnico);
+    if (!tec.length) continue;
+    const sem = agregarPorDist(cd, juntar(populacao, { filtro: { [dim]: tec } }), m, cubo);
+    if (!sem) continue;
+    for (const [d, t] of tot) {
+      const s = sem.get(d);
+      if (t === null || !t || s === null || !s) continue;
+      if (!out.has(d)) out.set(d, []);
+      out.get(d)!.push({ dim, sem: s, total: t });
+    }
+  }
+  return out;
+}
+
+const pctTxt = (x: number) => `${(x * 100).toLocaleString("pt-BR", { maximumFractionDigits: x < 0.001 ? 3 : 1 })}%`;
+/** Célula com a guarda de vínculo: população inteira sem código -> indisponível; parte sem código -> alerta com a fração excluída. */
+function aplicarVinculo(cel: Celula, lac: LacunaVinculo[] | undefined): Celula {
+  if (!lac?.length || cel.v === null) return cel;
+  const total = lac.filter((l) => l.sem >= l.total - 1e-9);
+  if (total.length)
+    return { v: null, st: "b", motivo: `a BDGD não identifica ${lst(total.map((l) => `${ROTULO_UNIVERSAL[l.dim].toLowerCase()} (${CAMPO_UNIVERSAL[l.dim]})`))} para este ativo nesta distribuidora: o recorte não pode ser aplicado` };
+  const partes = lac.map((l) => `${pctTxt(l.sem / l.total)} sem ${ROTULO_UNIVERSAL[l.dim].toLowerCase()} identificável (${CAMPO_UNIVERSAL[l.dim]})`);
+  return { v: cel.v, st: cel.st === "a" ? "l" : cel.st, motivo: [cel.motivo, `valor só com registros vinculados; ${lst(partes)} na população deste ativo nesta distribuidora`].filter(Boolean).join("; ") };
+}
+
 export type Plano =
   | { tipo: "cubo"; recorte: Recorte; base: Recorte; populacao: Recorte; dims: string[] }
+  | { tipo: "territorial"; recorte: Recorte; base: Recorte; populacao: Recorte; dims: string[]; geo: DimUniversal[] }
   | { tipo: "inventario"; nivel: NivelInfra; coluna: string; ativo: AtivoCfg }
   | { tipo: "indisponivel"; motivo: string };
 
@@ -149,9 +252,19 @@ export function filtroTerritorial(u: FiltroUniversal): Filtro {
 
 /** Decide a fonte do recorte sem carregar dados (usa o catálogo de cubos do índice).
  *  `base` = população do ativo/item; `individual` = filtros próprios do ativo (coluna da Matriz ou características do Explorar). */
-export function planoUniversal(u: FiltroUniversal, ctx: { cat: ConceitosCatalogo; conceito: string; base: Recorte; individual: Filtro; medida: MedidaConceito; nomeAtivo: string }): Plano {
+export function planoUniversal(u: FiltroUniversal, ctx: { cat: ConceitosCatalogo; conceito: string; base: Recorte; individual: Filtro; medida: MedidaConceito; nomeAtivo: string; territorial?: IndiceTerritorial | null }): Plano {
   const niveis = niveisAtivos(u);
   const rotN = (n: NivelInfra) => ROTULO_UNIVERSAL[n].toLowerCase();
+  const terrDims = ctx.territorial?.conceitos[ctx.conceito]?.dims;
+  if (terrDims) {
+    // localização e/ou município sem infraestrutura: os cubos nacionais têm prioridade (mesmos números, sem carregar arquivos por DIST);
+    // o cubo territorial entra com infraestrutura, com município + localização ou com característica fora dos cubos nacionais
+    if (!niveis.length) {
+      const nacional = planoUniversal(u, { ...ctx, territorial: null });
+      if (nacional.tipo === "cubo") return nacional;
+    }
+    return planoTerritorial(u, ctx, terrDims);
+  }
   if (niveis.length > 1)
     return { tipo: "indisponivel", motivo: `Cruzamento ${lst(niveis.map(rotN))} sem fonte exata: cada ativo é vinculado a cada nível por um campo próprio (${niveis.map((n) => CAMPO_NIVEL[n]).join(", ")}) e o pacote publica totais por nível, não o cruzamento.` };
   const individual = Object.fromEntries(Object.entries(ctx.individual).filter(([, v]) => v.length));
@@ -190,8 +303,27 @@ export function planoUniversal(u: FiltroUniversal, ctx: { cat: ConceitosCatalogo
   return { tipo: "cubo", recorte, base: ctx.base, populacao: juntar(ctx.base, { filtro: individual }), dims };
 }
 
+function planoTerritorial(u: FiltroUniversal, ctx: { cat: ConceitosCatalogo; conceito: string; base: Recorte; individual: Filtro; nomeAtivo: string }, terrDims: string[]): Plano {
+  const individual = Object.fromEntries(Object.entries(ctx.individual).filter(([, v]) => v.length));
+  const geo = dimsUniversaisAtivas(u);
+  const filtroGeo: Filtro = Object.fromEntries(geo.map((k) => [k, [...u[k]]]));
+  for (const [d, v] of Object.entries(filtroGeo)) {
+    const ind = individual[d] ?? ctx.base.filtro[d];
+    if (ind?.length && !ind.some((x) => v.includes(x)))
+      return { tipo: "indisponivel", motivo: `Filtros contraditórios: ${ROTULO_UNIVERSAL[d as DimUniversal].toLowerCase()} do recorte universal e do filtro do ativo não se sobrepõem.` };
+  }
+  const populacao = juntar(ctx.base, { filtro: individual });
+  const recorte = juntar(populacao, { filtro: filtroGeo });
+  const dims = dimsDoRecorte(recorte);
+  const falta = dims.filter((d) => !terrDims.includes(d));
+  if (falta.length)
+    return { tipo: "indisponivel", motivo: `${ctx.nomeAtivo}: o cubo territorial combina o recorte universal só com ${lst(terrDims.filter((d) => !DIMS_UNIVERSAIS.includes(d as DimUniversal)).map((d) => ctx.cat.dimensoes[d]?.rotulo.toLowerCase() ?? d))}; ${lst(falta.map((d) => ctx.cat.dimensoes[d]?.rotulo.toLowerCase() ?? d))} fica sem fonte exata neste recorte.` };
+  return { tipo: "territorial", recorte, base: ctx.base, populacao, dims, geo };
+}
+
 const iguais = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
 const INEXISTENTE = "tipo de ativo inexistente no GDB desta distribuidora";
+const FORA_RECORTE = "distribuidora sem registros no recorte universal";
 
 /** DISTs em que o cubo `cubo` não reproduz o cubo principal na população analisada (cobertura parcial do campo).
  *  `pop` = base ∩ filtros individuais; se o principal não tiver essas dimensões, compara na população-base do ativo (`fallback`). */
@@ -219,12 +351,39 @@ export interface Resolucao { porDist: Map<number, Celula>; cubo?: string; fora?:
 export function resolverPlano(plano: Plano, u: FiltroUniversal, dados: {
   dists: number[]; medida: MedidaConceito; cd?: ConceitoData | null; carregandoCd?: boolean; erroCd?: string | null;
   inventarios?: Record<number, InventarioData | undefined>; totais?: TotalAtivoRow[];
+  /** cubo territorial mesclado das DISTs do recorte (plano "territorial") e as DISTs que o recorte alcança */
+  cdTerr?: ConceitoData | null; erroTerr?: string | null; distsTerr?: Set<number> | null;
 }): Resolucao {
   const porDist = new Map<number, Celula>();
   const oficial = new Map((dados.totais ?? []).map((r) => [r[0], r]));
   if (plano.tipo === "indisponivel") {
     for (const d of dados.dists) porDist.set(d, { v: null, st: "b", motivo: plano.motivo });
     return { porDist };
+  }
+  if (plano.tipo === "territorial") {
+    const alcance = dados.distsTerr ?? null;
+    if (!dados.cdTerr) {
+      for (const d of dados.dists) porDist.set(d, alcance && !alcance.has(d) ? { v: null, st: "x", motivo: FORA_RECORTE }
+        : { v: null, st: "e", motivo: dados.erroTerr ? "falha ao carregar o cubo territorial" : "carregando o cubo territorial" });
+      return { porDist };
+    }
+    const cd = dados.cdTerr;
+    const pd = agregarPorDist(cd, plano.recorte, dados.medida, CUBO_TERRITORIAL);
+    if (!pd) { for (const d of dados.dists) porDist.set(d, { v: null, st: "b", motivo: "combinação sem cubo calculado" }); return { porDist, cubo: CUBO_TERRITORIAL }; }
+    const lac = lacunasVinculo(cd, CUBO_TERRITORIAL, plano.populacao, plano.geo, dados.medida);
+    const temTotais = dados.totais !== undefined;
+    for (const d of dados.dists) {
+      // DIST fora do recorte: nenhum registro atribuído aos códigos/municípios escolhidos (os de infraestrutura são próprios de cada DIST)
+      if (alcance && !alcance.has(d)) { porDist.set(d, { v: null, st: "x", motivo: FORA_RECORTE }); continue; }
+      const of = oficial.get(d);
+      if (temTotais && (!of || of[2] === "n")) { porDist.set(d, { v: null, st: "x", motivo: INEXISTENTE }); continue; }
+      if (of && (of[1] === null || of[2] === "b")) { porDist.set(d, { v: null, st: "b", motivo: of[3] || "sem valor homologado nesta medida" }); continue; }
+      const v = pd.get(d);
+      if (v === undefined) { porDist.set(d, of && of[1] ? { v: null, st: "b", motivo: "distribuidora ausente do cubo territorial" } : { v: null, st: "x", motivo: INEXISTENTE }); continue; }
+      if (v === null) { porDist.set(d, { v: null, st: "b", motivo: "sem valor homologado nesta medida" }); continue; }
+      porDist.set(d, aplicarVinculo({ v, st: of?.[2] === "l" ? "l" : "a", motivo: of?.[2] === "l" ? of[3] : "" }, lac.get(d)));
+    }
+    return { porDist, cubo: CUBO_TERRITORIAL };
   }
   if (plano.tipo === "inventario") {
     const sel = selecaoPorDist(u[plano.nivel]);
@@ -269,6 +428,8 @@ export function resolverPlano(plano: Plano, u: FiltroUniversal, dados: {
   const div = divergenciasCobertura(cd, plano.populacao, dados.medida, cid, plano.base);
   const nomesDims = plano.dims.filter((d) => d === "area" || d === "municipio").map((d) => ROTULO_UNIVERSAL[d as DimUniversal].toLowerCase());
   const temTotais = dados.totais !== undefined;
+  // mesma guarda de vínculo do cubo territorial: registros sem localização/município identificável não entram calados no recorte
+  const lac = lacunasVinculo(cd, cid, plano.populacao, dimsUniversaisAtivas(u).filter((k) => k === "area" || k === "municipio"), dados.medida);
   for (const d of dados.dists) {
     const v = pd.get(d);
     const of = oficial.get(d);
@@ -278,7 +439,7 @@ export function resolverPlano(plano: Plano, u: FiltroUniversal, dados: {
     if (div.has(d)) { porDist.set(d, { v: null, st: "b", motivo: `a fonte com ${lst(nomesDims)} não cobre toda a população deste ativo nesta distribuidora${fora.length ? ` (sem ${fora.join(", ")})` : ""}` }); continue; }
     if (v === undefined) { porDist.set(d, of && of[2] !== "n" && of[1] !== null && of[1] !== 0 ? { v: null, st: "b", motivo: "distribuidora ausente do cubo usado no recorte" } : { v: null, st: "x", motivo: INEXISTENTE }); continue; }
     if (v === null) { porDist.set(d, { v: null, st: "b", motivo: "sem valor homologado nesta medida" }); continue; }
-    porDist.set(d, { v, st: of?.[2] === "l" ? "l" : "a", motivo: "" });
+    porDist.set(d, aplicarVinculo({ v, st: of?.[2] === "l" ? "l" : "a", motivo: "" }, lac.get(d)));
   }
   return { porDist, cubo: cid, fora, divergentes: [...div] };
 }
@@ -315,6 +476,29 @@ export function codigoUniversal(u: FiltroUniversal): string {
 export function descreverFonte(p: Plano | null, r?: Resolucao): string {
   if (!p) return "total pré-calculado / cubo do ativo";
   if (p.tipo === "indisponivel") return "indisponível";
+  if (p.tipo === "territorial") return `cubo territorial por distribuidora (vínculo de cada registro: ${p.geo.map((g) => CAMPO_UNIVERSAL[g]).join(", ")})`;
   if (p.tipo === "inventario") return `inventário por ${ROTULO_UNIVERSAL[p.nivel].toLowerCase()} (${CAMPO_NIVEL[p.nivel]} do ativo; coluna ${p.coluna})`;
   return `cubo ${r?.cubo ?? "?"} do conceito${r?.fora?.length ? ` (sem ${r.fora.join(", ")})` : ""}`;
+}
+
+/* ---------------------------------------------------------------- relações entre filtros (opções coerentes) */
+
+/** Combinações (SUB, CTMT, CONJ, MUN) observadas nos registros de uma DIST (territorial/relacoes/<dist>.json). Só orientam as opções. */
+export interface RelacoesDist { dist: number; valores: Record<"sub" | "ctmt" | "conj" | "municipio", string[]>; tuplas: number[][] }
+const ORDEM_REL = ["sub", "ctmt", "conj", "municipio"] as const;
+
+/** Para cada dimensão, os códigos compatíveis com as seleções das OUTRAS dimensões (faceta clássica). Códigos técnicos ficam de fora. */
+export function opcoesCoerentes(rels: RelacoesDist[], u: FiltroUniversal): Record<(typeof ORDEM_REL)[number], Set<string>> {
+  const out = { sub: new Set<string>(), ctmt: new Set<string>(), conj: new Set<string>(), municipio: new Set<string>() };
+  for (const r of rels) {
+    const sel = ORDEM_REL.map((k) => (u[k].length ? new Set(u[k]) : null));
+    for (const t of r.tuplas) {
+      const cods = ORDEM_REL.map((k, i) => r.valores[k][t[i]]);
+      ORDEM_REL.forEach((k, i) => {
+        if (ehTecnico(cods[i])) return;
+        if (sel.every((s, j) => j === i || !s || s.has(cods[j]))) out[k].add(cods[i]);
+      });
+    }
+  }
+  return out;
 }

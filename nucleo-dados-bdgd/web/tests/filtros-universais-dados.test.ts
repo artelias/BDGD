@@ -122,7 +122,7 @@ describe("guardas de cobertura dos cubos territoriais (todos os ativos do catál
       const c = r.porDist.get(t[0])!;
       if (t[2] === "n") continue;
       if (t[1] === null || t[2] === "b") { expect(c.v).toBeNull(); continue; }
-      if (c.v === null) { expect(c.motivo).toMatch(/não cobre toda a população|homologado|ausente/); continue; }
+      if (c.v === null) { expect(c.motivo).toMatch(/não cobre toda a população|homologado|ausente|não identifica/); continue; }
       expect(Math.abs(c.v - t[1])).toBeLessThanOrEqual(1e-6 * Math.max(1, t[1]));
     }
   });
