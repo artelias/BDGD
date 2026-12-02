@@ -118,3 +118,28 @@
   .linhas th:first-child, .linhas td:first-child { padding-left: 12px; }
   .bloco { padding: 14px; }
 }
+
+
+/* NUC-31: conclusões legíveis antes dos detalhes estatísticos. */
+.hipotesesLista { display: grid; gap: 12px; }
+.hipoteseCard { border: 1px solid var(--hairline); border-radius: var(--r-md); padding: 14px 16px; min-width: 0; overflow-wrap: anywhere; }
+.hipoteseCabecalho { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.hipoteseEnunciado { flex: 1 1 270px; line-height: 1.5; font-size: var(--fs-label); }
+.hipoteseConclusao { margin: 10px 0 12px; line-height: 1.6; font-size: var(--fs-label); max-width: 92ch; }
+.hipoteseDetalhe { border-top: 1px solid var(--hairline); padding-top: 8px; }
+.hipoteseDetalhe summary { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; color: var(--accent); font-weight: 620; font-size: var(--fs-label); padding: 7px 4px; }
+.hipoteseDetalhe summary::before { content: "+"; display: inline-grid; place-items: center; width: 19px; height: 19px; border: 1px solid currentColor; border-radius: 50%; font-size: 14px; }
+.hipoteseDetalhe[open] summary::before { content: "−"; }
+.hipoteseDetalhe summary:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; border-radius: 4px; }
+.hipoteseConteudo { padding: 8px 0 0; font-size: var(--fs-label); line-height: 1.55; color: var(--text-2); }
+.hipoteseConteudo p { margin: 7px 0; }
+.hipoteseConteudo strong { color: var(--text); }
+.hipoteseGrade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 12px 0; }
+.hipoteseGrade > div { border: 1px solid var(--hairline); border-radius: var(--r-sm); padding: 8px 10px; min-width: 0; overflow-wrap: anywhere; }
+.hipoteseGrade dt { color: var(--text-3); font-size: var(--fs-caption); margin-bottom: 2px; }
+.hipoteseGrade dd { color: var(--text); margin: 0; font-variant-numeric: tabular-nums; }
+.hipoteseFonte { font-size: var(--fs-caption); }
+@media (max-width: 760px) {
+  .hipoteseCard { padding: 12px; }
+  .hipoteseGrade { grid-template-columns: 1fr; }
+}
