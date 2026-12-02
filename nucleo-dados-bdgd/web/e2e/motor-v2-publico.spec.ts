@@ -50,6 +50,7 @@ test("perfil público: arquivos servidos sem consumidores, sem kVA, sem taxas de
   expect(opcoes).toHaveLength(25);
   expect(opcoes.filter((v) => EXCLUIDAS.includes(v))).toEqual([]);
   await expect(s.getByTestId("motor-v2-escopo")).toContainText("Fora desta publicação");
+  await s.getByTestId("motor-v2-contexto").locator("summary").first().click();   // NUC-35: cobertura/escopo recolhidos
   await s.getByTestId("motor-v2-escopo").locator("summary").click();
   await expect(s.getByTestId("motor-v2-escopo-dist-excluidas").locator("li")).toHaveCount(ix.escopo_publico.distribuidoras_sem_projecao.length);
   await expect(s.getByTestId("motor-v2-aviso")).toContainText("simulações condicionais");

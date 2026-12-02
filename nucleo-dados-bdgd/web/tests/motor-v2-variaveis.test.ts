@@ -1,6 +1,6 @@
 // NUC-32 — variáveis do modelo do Motor V2: só as registradas no produto servido.
 import { describe, expect, it } from "vitest";
-import { variaveisModeloV2, type ModeloV2 } from "@/lib/motor-v2";
+import { nomeModeloV2, ROTULO_CURTO_V2, variaveisModeloV2, type ModeloV2 } from "@/lib/motor-v2";
 
 const base: ModeloV2 = { id: null, algoritmo: null, escopo: "comparaveis", tipo: "ml", base_da_projecao: null, mecanismo: null, justificativa: null, nota: null,
   melhor_baseline: null, melhor_ml: null, homologado: false, motivo_nao_homologado: "x", coeficientes: null };
@@ -28,5 +28,18 @@ describe("variáveis do modelo do Motor V2", () => {
   });
   it("variável fora do contrato fica identificada como tal", () => {
     expect(variaveisModeloV2({ ...base, nota: "features=['x_nova']" })![0].rotulo).toMatch(/sem descrição no contrato/);
+  });
+});
+
+// NUC-35 — nome do algoritmo em português a partir do id servido; id desconhecido aparece como está
+describe("nome do modelo do Motor V2 (NUC-35)", () => {
+  it("algoritmo e escopo de treino", () => {
+    expect(nomeModeloV2({ ...base, id: "elastic_net:comparaveis" })).toEqual({ nome: "Regressão linear regularizada (elastic net)", treino: "treinado com distribuidoras comparáveis" });
+    expect(nomeModeloV2({ ...base, id: "persistencia", tipo: "baseline" })).toEqual({ nome: "Persistência (repete o último valor observado)", treino: null });
+    expect(nomeModeloV2({ ...base, id: "novo_alg:x" })!.nome).toBe("novo_alg:x");
+    expect(nomeModeloV2({ ...base, id: null })).toBeNull();
+  });
+  it("rótulos curtos só para as quatro variáveis do contrato", () => {
+    expect(Object.keys(ROTULO_CURTO_V2).sort()).toEqual(["crescimento_anterior", "log_consumidores", "log_estoque", "log_rede_mt_km"]);
   });
 });

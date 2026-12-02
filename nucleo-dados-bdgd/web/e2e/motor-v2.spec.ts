@@ -158,6 +158,22 @@ test("motor v2: laboratório separado do motor publicado, com aviso público, no
   await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("dist:5697");
   await s.getByLabel("Ativo e métrica do Motor V2").selectOption("chaves|quantidade");
   await expect(s.getByTestId("motor-v2-notas-decisoes")).toContainText("ponte cadastral municipal Celesc 2023");
+  // NUC-35: tela principal curta — modelo e variáveis efetivas visíveis; detalhes técnicos recolhidos
+  const como = s.getByTestId("motor-v2-como");
+  await expect(como).toBeVisible();
+  await expect(como.getByTestId("motor-v2-como-modelo")).toContainText("Modelo selecionado:");
+  await expect(s.getByTestId("motor-v2-cenarios-explicacao")).toContainText("não são modelos independentes");
+  await expect(s.getByTestId("motor-v2-modelo")).toBeHidden();
+  await s.getByTestId("motor-v2-detalhes").locator("summary").click();
+  await expect(s.getByTestId("motor-v2-modelo")).toBeVisible();
+  // as variáveis do resumo são exatamente as registradas no produto servido (nota features=[...]) — nunca PIB, DEC/FEC etc.
+  const modeloId = await como.getAttribute("data-modelo");
+  const arq = await (await page.request.get("/data/motor-v2/distribuidoras/5697.json")).json();
+  const ser = arq.series.find((x: { objetivo: string; metrica: string }) => x.objetivo === "chaves" && x.metrica === "quantidade");
+  expect(ser.modelo.id).toBe(modeloId);
+  const feats = /features=\[([^\]]*)\]/.exec(ser.modelo.nota ?? "")?.[1]?.match(/'([^']+)'/g)?.length ?? 0;
+  expect(await como.getByTestId("motor-v2-como-variaveis").locator("li").count()).toBe(ser.modelo.tipo === "ml" ? feats : 0);
+  await expect(como).not.toContainText(/PIB|DEC|FEC|migra|popula/i);
   // NUC-32: o painel do modelo diz quais variáveis o modelo escolhido usou (ou que não há variável explicativa), sem inferência
   await expect(s.getByTestId("motor-v2-variaveis")).toContainText("Variáveis usadas pelo modelo");
   await expect(s.getByTestId("motor-v2-variaveis")).toContainText(/Nenhuma variável explicativa|Medidas no ano anterior|não estão registradas/);
@@ -171,6 +187,7 @@ test("motor v2: laboratório separado do motor publicado, com aviso público, no
   await expect(s.getByTestId("motor-v2-escopo-excluidas")).toContainText("Unidades consumidoras");
   await expect(s.getByTestId("motor-v2-escopo-excluidas")).toContainText("kVA");
   await expect(escopo).toContainText("não constituem homologação do Motor V2");
+  await s.getByTestId("motor-v2-contexto").locator("summary").first().click();   // NUC-35: cobertura nacional recolhida
   await expect(s.getByTestId("motor-v2-total-so-moderado")).toBeVisible();
   const item = page.locator('aside[aria-label="Navegação principal"]').getByRole("link", { name: "Motor V2", exact: true });
   await expect(item).toBeVisible();
