@@ -29,13 +29,16 @@ describe("contrato de cobertura nacional", () => {
     expect(c.historicas).toBe(114);
     expect(c.semPublicacao).toHaveLength(15);
     expect(c.completa).toBe(false);
+    // universo do período: 12 dos 15 códigos não têm operação própria em 2022–2025 (10 sem BDGD no período, 2 sucedidas)
+    expect(c.lacunas).toEqual(["2904", "5274", "5279"]);
+    expect(c.universoPeriodo).toBe(102);
     expect(escopoNacional(ds, todas)).toBe(true);
     expect(escopoNacional(ds, todas.slice(1))).toBe(false);
   });
   it("rótulo e motivo nunca chamam o subtotal de Brasil", () => {
     expect(rotuloSubtotalNacional(ds)).toBe("Subtotal de 99 distribuidoras com BDGD 2025");
     expect(rotuloSubtotalNacional(ds, 98)).toBe("Subtotal de 98 de 99 distribuidoras com BDGD 2025");
-    expect(motivoNacional(ds, { nd: 1 })).toBe("Total Brasil indisponível: 15 de 114 distribuidoras históricas sem BDGD 2025 publicada; 1 distribuidora(s) sem valor homologado nesta medida.");
+    expect(motivoNacional(ds, { nd: 1 })).toBe("Total Brasil indisponível: 3 de 102 distribuidoras em operação no período sem BDGD 2025 no pacote (Cooperaliança, Ceres, Cerci); 1 distribuidora(s) sem valor homologado nesta medida.");
   });
 });
 
@@ -46,7 +49,7 @@ describe("Comparador: referência Brasil x subtotal nacional", () => {
   it("Brasil fica N/D com o motivo real (cobertura nacional), não 'sem valor homologado'", () => {
     const [e] = benchmarkLinhas(ds, [linha("rede_mt", "extensao_km")], energisa, "brasil", [], "");
     expect(e.ref).toBeNull();
-    expect(e.nd).toMatch(/15 de 114 distribuidoras históricas sem BDGD 2025/);
+    expect(e.nd).toMatch(/3 de 102 distribuidoras em operação no período sem BDGD 2025/);
     expect(e.nd).toMatch(/Subtotal nacional/);
   });
   it("subtotal nacional = soma das 99 DISTs, rotulado; com DIST N/D na medida, fica N/D com motivo", () => {

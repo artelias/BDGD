@@ -6,6 +6,17 @@ import type { Dataset } from "./dataset";
  * Declarar o universo 2025 completo (por exemplo, confirmando que as históricas foram incorporadas) é decisão de
  * homologação, não desta camada. */
 
+/* Universo nacional do período 2022–2025 (auditoria local de 02/12/2026; evidência em docs/NUC-25-26-27/universo-nacional-2022-2025.csv).
+ * Os 15 códigos do universo histórico sem BDGD 2025 NÃO são todos lacunas de 2025:
+ *  - FORA_DO_PERIODO: nenhuma BDGD em 2022, 2023, 2024 nem 2025 no acervo (série histórica e catálogo locais). Não entram no
+ *    denominador do período; o status regulatório atual de cada código (incorporação, encerramento) não é afirmado aqui;
+ *  - SUCEDIDAS: incorporadas com sucessão documentada (eventos_sucessao.csv); em 2025 os conjuntos estão na sucessora;
+ *  - LACUNAS_2025: publicaram BDGD em 2022/2023 e não têm BDGD 2025 no pacote; seguem como permissionárias (fontes públicas),
+ *    logo o total 2025 continua sendo SUBTOTAL. */
+export const FORA_DO_PERIODO = ["70", "71", "72", "73", "75", "84", "386", "397", "5217", "6896"];
+export const SUCEDIDAS: Record<string, { destino: number; efetivacao: string }> = { "6611": { destino: 6600, efetivacao: "2023-04-30" }, "6612": { destino: 6585, efetivacao: "2022-11-30" } };
+export const LACUNAS_2025: Record<string, string> = { "2904": "Cooperaliança", "5274": "Ceres", "5279": "Cerci" };
+
 export interface CoberturaNacional {
   /** universo nacional comprovado para 2025 */
   completa: boolean;
@@ -15,12 +26,19 @@ export interface CoberturaNacional {
   historicas: number;
   /** códigos DIST históricos sem BDGD 2025 publicada */
   semPublicacao: string[];
+  /** distribuidoras em operação no período sem BDGD 2025 no pacote (lacunas reais do total 2025) */
+  lacunas: string[];
+  /** denominador do período: processadas + lacunas reais */
+  universoPeriodo: number;
 }
 
 export function coberturaNacional(ds: Dataset): CoberturaNacional {
   const c = ds.raw.release.cobertura;
   const sem = c?.sem_publicacao_2025 ?? [];
-  return { completa: sem.length === 0, processadas: ds.dists.length, historicas: c?.distribuidoras_historicas_consideradas ?? ds.dists.length, semPublicacao: [...sem] };
+  // código sem classificação documentada conta como lacuna (falha fechada): nunca encolhe o denominador sem evidência
+  const lacunas = sem.filter((d) => !FORA_DO_PERIODO.includes(d) && !SUCEDIDAS[d]);
+  return { completa: lacunas.length === 0, processadas: ds.dists.length, historicas: c?.distribuidoras_historicas_consideradas ?? ds.dists.length, semPublicacao: [...sem],
+    lacunas, universoPeriodo: ds.dists.length + lacunas.length };
 }
 
 /** O escopo pedido é o país inteiro (todas as DISTs do pacote). */
@@ -37,7 +55,7 @@ export function rotuloSubtotalNacional(ds: Dataset, comValor?: number): string {
 export function motivoNacional(ds: Dataset, opts: { nd?: number; ausentes?: number } = {}): string {
   const c = coberturaNacional(ds);
   const partes: string[] = [];
-  if (!c.completa) partes.push(`${c.semPublicacao.length} de ${c.historicas} distribuidoras históricas sem BDGD 2025 publicada`);
+  if (!c.completa) partes.push(`${c.lacunas.length} de ${c.universoPeriodo} distribuidoras em operação no período sem BDGD 2025 no pacote (${c.lacunas.map((d) => LACUNAS_2025[d] ?? `DIST ${d}`).join(", ")})`);
   if (opts.nd) partes.push(`${opts.nd} distribuidora(s) sem valor homologado nesta medida`);
   if (opts.ausentes) partes.push(`${opts.ausentes} sem a tabela no GDB`);
   return partes.length ? `Total Brasil indisponível: ${partes.join("; ")}.` : "";

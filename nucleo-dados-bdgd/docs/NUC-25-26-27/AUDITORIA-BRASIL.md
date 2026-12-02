@@ -70,3 +70,36 @@ Executada na máquina com a base `D:\NUCLEO_BDGD_2025`, por SQL escrito à parte
 - **Não reconciliado contra a base canônica:**
   - consumidores, pela regra UC v3 de deduplicação por (COD_ID, PN_CON); a soma segue reconciliada com o pacote, acima;
   - a série 2022–2024, cuja base local não está em staging Parquet. Ela continua reconciliada com o pacote versionado (validadores da série histórica e do contrato nacional no CI).
+
+## Universo nacional por ano, 2022–2025 (auditoria local, 02/12/2026)
+
+O rótulo anterior, "15 de 114 distribuidoras históricas sem BDGD 2025", superestimava a lacuna. Dos 15 códigos, só 3 são lacunas reais de 2025. Evidência completa em [`universo-nacional-2022-2025.csv`](universo-nacional-2022-2025.csv), gerado por `scripts-locais/universo_nacional.py` a partir da série publicada, do índice 2025 e de `eventos_sucessao.csv`.
+
+| Classe | Códigos | No denominador 2025? | Evidência |
+|---|---|---|---|
+| Em operação com BDGD 2025 | 99 | sim | pacote 2025 |
+| **Lacuna 2025** | 2904 Cooperaliança, 5274 Ceres, 5279 Cerci | **sim** | BDGD 2022/2023 publicada e nenhuma em 2024/2025. Seguem como permissionárias: a Cooperaliança foi finalista do Prêmio ANEEL de Satisfação do Consumidor 2025; Ceres e Cerci têm processo tarifário na ANEEL |
+| Sucedida | 6611 → 6600 (efetivação 30/04/2023), 6612 → 6585 (30/11/2022) | não; conjuntos na sucessora | `eventos_sucessao.csv` (fontes oficiais citadas) |
+| Fora do período | 70, 71, 72, 73, 75, 84, 386, 397, 5217, 6896 | não | Nenhuma BDGD em 2022, 2023, 2024 nem 2025 no acervo; o status regulatório atual não é afirmado aqui. Ex.: o código 6896 (Cejama) não tem BDGD, mas a Cejama publica sob o código 5372 |
+
+**Denominador do período: 102 distribuidoras.**
+
+| Ano | Com BDGD validada | Faltam no universo de 102 | Status |
+|---|---:|---|---|
+| 2022 | 95 | 7 (Coprel, Cermissões, **Cemig-D**, Celetro, Ceral Anitápolis, Cejama, Cemirim), por competência divergente ou ausência | subtotal |
+| 2023 | 94 | 8 (Chesp, Certaja, Ceres, Ceral Anitápolis, Cermoful, Coopercocal, Cetril, Ceral Araruama) | subtotal |
+| 2024 | 97 | 5 (Coprel, Cooperaliança, Ceres, Cerci, Ceral Anitápolis) | subtotal |
+| 2025 | 99 | 3 (Cooperaliança, Ceres, Cerci) | subtotal |
+
+**Consequências:**
+- **Nenhum ano tem total Brasil completo comprovado.**
+  - O status de cobertura "completo_tecnico" (2024) e a matriz de homologação com "0 lacunas" em 2024/2025 só contam DISTs que publicaram; as cooperativas sem publicação ficam invisíveis para elas.
+  - A interface já não usa esses status como "Brasil": a série "Brasil (cobertura completa)" da Evolução continua N/D e o subtotal é rotulado. A função `anoCompleto` de `lib/evolucao.ts` não é usada por nenhuma tela.
+- O motivo do subtotal passa a ser "3 de 102 distribuidoras em operação no período sem BDGD 2025 no pacote (Cooperaliança, Ceres, Cerci)" (`lib/cobertura-nacional.ts`).
+  - Código sem classificação documentada conta como lacuna (falha fechada).
+- O perfil público do Motor V2 continua com as 114 distribuidoras do universo histórico de projeção; essa regra pertence ao Motor V2 e não foi alterada.
+
+Fontes públicas consultadas em 02/12/2026 (situação das três cooperativas; nenhuma afirma encerramento):
+- [Assembleia Legislativa de SC — moção à Cooperaliança, Prêmio ANEEL 2022](https://portalelegis.alesc.sc.gov.br/documentos/zLjYa);
+- [MundoCoop — cooperativas catarinenses no Prêmio ANEEL 2025](https://mundocoop.com.br/?p=225153);
+- [O Setor Elétrico — reajuste tarifário de permissionárias (Ceres, Cerci)](https://www.osetoreletrico.com.br/?p=160433).

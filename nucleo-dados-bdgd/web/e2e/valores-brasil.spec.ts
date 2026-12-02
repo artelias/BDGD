@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
-// NUC-27 — valores Brasil: onde o total nacional não existe (15 de 114 distribuidoras históricas sem BDGD 2025), a tela
+// NUC-27 — valores Brasil: onde o total nacional não existe (3 de 102 distribuidoras em operação no período sem BDGD 2025; outros 12 códigos históricos sem operação própria no período), a tela
 // mostra N/D com o motivo real e, quando agregável, o SUBTOTAL rotulado; nunca chama o subtotal de Brasil.
 const BASE = resolve(__dirname, "../public/data/2025-12-31");
 const idx = JSON.parse(readFileSync(resolve(BASE, "index.json"), "utf8"));
@@ -15,7 +15,7 @@ test.describe("NUC-27 — valores Brasil", () => {
     const l = page.getByTestId("panorama-inv-SSDMT");
     await expect(l).toContainText("subtotal*");
     await expect(l).toContainText("Subtotal de 99 distribuidoras com BDGD 2025; não é total completo");
-    await expect(l.locator("[title]").filter({ hasText: "subtotal" })).toHaveAttribute("title", /Total Brasil indisponível: 15 de 114 distribuidoras históricas sem BDGD 2025/);
+    await expect(l.locator("[title]").filter({ hasText: "subtotal" })).toHaveAttribute("title", /Total Brasil indisponível: 3 de 102 distribuidoras em operação no período sem BDGD 2025/);
     await expect(page.getByRole("heading", { name: /Brasil · cobertura parcial/ })).toBeVisible();
   });
 
@@ -63,7 +63,7 @@ test.describe("NUC-27 — valores Brasil", () => {
   test("Comparador: Brasil com motivo real; Subtotal nacional = soma das 99 DISTs", async ({ page }) => {
     await page.goto("/comparar/?aba=radar&ref=brasil&ativo=redes");
     const pct = page.locator('[data-testid^="radar-pct-"]').first();
-    await expect(pct.locator("span")).toHaveAttribute("title", /15 de 114 distribuidoras históricas sem BDGD 2025/);
+    await expect(pct.locator("span")).toHaveAttribute("title", /3 de 102 distribuidoras em operação no período sem BDGD 2025/);
     await page.getByRole("radio", { name: "Subtotal nacional" }).click();
     await expect.poll(() => decodeURIComponent(page.url())).toContain("ref=subtotal_nacional");
     await expect(page.getByTestId("radar-tabela")).toContainText(/\d/);
