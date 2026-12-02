@@ -18,7 +18,7 @@ const pct = (x: number | null) => (x === null ? "N/D" : `${(x * 100).toLocaleStr
 /** Explorar com recorte universal de infraestrutura (ou sem fonte exata): total, composição por elemento escolhido e CSV.
  *  Os números vêm do inventário por DIST (campo SUB/CTMT/CONJ do ativo) e passam pela guarda de reconciliação com o total oficial. */
 export function RecorteInfra({ ds, item, plano, u, dists, inventarios, m, escopoNome }: {
-  ds: Dataset; item: MenuItem; plano: Exclude<Plano, { tipo: "cubo" }>; u: FiltroUniversal; dists: number[];
+  ds: Dataset; item: MenuItem; plano: Exclude<Plano, { tipo: "cubo" } | { tipo: "territorial" }>; u: FiltroUniversal; dists: number[];
   inventarios: Record<number, InventarioData | undefined>; m: MedidaConceito; escopoNome: string;
 }) {
   const toast = useToast();

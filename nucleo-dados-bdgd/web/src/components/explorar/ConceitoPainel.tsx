@@ -20,9 +20,10 @@ import { distsDoEscopo, noEscopo, rotuloEscopo, type Escopo } from "@/lib/escopo
 import { fmt, fmtCompact, toCSV } from "@/lib/format";
 import type { ConceitoData, InventarioData, MedidaConceito, MenuItem } from "@/lib/types";
 import {
-  codigoUniversal, descreverFonte, divergenciasCobertura, filtroTerritorial, planoUniversal, ROTULO_UNIVERSAL,
-  UNIVERSAL_VAZIO, universalAtivo, type FiltroUniversal, type Plano,
+  codigoUniversal, CUBO_TERRITORIAL, descreverFonte, dimsUniversaisAtivas, distsTerritoriais, divergenciasCobertura, filtroTerritorial, lacunasVinculo,
+  MOTIVO_SEM_ALCANCE, planoUniversal, ROTULO_UNIVERSAL, UNIVERSAL_VAZIO, universalAtivo, type FiltroUniversal, type IndiceTerritorial, type Plano,
 } from "@/lib/filtros-universais";
+import { useIndiceTerritorial, useTerritorial } from "@/lib/filtros-universais-hooks";
 import fu from "@/components/filtros/filtros.module.css";
 import { useQueryPatch, useQueryState } from "@/lib/url-state";
 import { EntidadeTecnica } from "./EntidadeTecnica";
@@ -37,12 +38,47 @@ type Inv = Record<number, InventarioData | undefined>;
 export function ConceitoPainel({ ds, item, escopo, avancado, u = UNIVERSAL_VAZIO, inventarios = {} }: { ds: Dataset; item: MenuItem; escopo: Escopo; avancado: boolean; u?: FiltroUniversal; inventarios?: Inv }) {
   const cfg = ds.raw.conceitos!.conceitos[item.conceito!];
   const asset = useConceito(item.conceito!);
-  if (asset.loading) return <LoadingBlock lines={6} label="Carregando o conceito" />;
+  const universal = universalAtivo(u);
+  const indiceT = useIndiceTerritorial();
+  const indice = universal ? indiceT.data : undefined;
+  const [fQ] = useQueryState("f");
+  const [cQ] = useQueryState("c");
+  const [mQ] = useQueryState("m");
+  // a fonte é decidida antes de qualquer agregação, com os mesmos filtros que o painel aplicará: cubo nacional ou territorial
+  const planoT = useMemo(() => {
+    if (!asset.data || !indice?.conceitos[item.conceito!]) return null;
+    const cd = asset.data;
+    const { cardsDim, cardSel } = cartoes(cfg, item, cd, cQ);
+    const m: MedidaConceito = cd.medidas.includes(mQ as MedidaConceito) ? (mQ as MedidaConceito) : cd.medidas[0];
+    return planoUniversal(u, { cat: ds.raw.conceitos!, conceito: item.conceito!, base: recorteDe(item), medida: m, nomeAtivo: item.nome, territorial: indice,
+      individual: { ...lerRecorte(fQ), ...(cardSel && cardsDim ? { [cardsDim]: [cardSel] } : {}) } });
+  }, [asset.data, indice, u, ds, item, cfg, fQ, cQ, mQ]);
+  const usaTerr = planoT?.tipo === "territorial";
+  const alcance = useMemo(() => (usaTerr ? distsTerritoriais(u, indice) : null), [usaTerr, u, indice]);
+  const terrT = useTerritorial(usaTerr && alcance ? indice : undefined, usaTerr ? [item.conceito!] : [], alcance);
+  if (asset.loading || (universal && indiceT.loading)) return <LoadingBlock lines={6} label="Carregando o conceito" />;
   if (asset.error || !asset.data) return <EmptyState title="Conceito indisponível" tone="warn">{asset.error ?? "Arquivo do conceito não encontrado."}</EmptyState>;
-  return <Painel key={item.id} ds={ds} item={item} cfg={cfg} cd={asset.data} escopo={escopo} avancado={avancado} u={u} inventarios={inventarios} />;
+  if (usaTerr) {
+    if (!alcance) return <EmptyState title="Recorte sem fonte carregável" tone="warn">{MOTIVO_SEM_ALCANCE}.</EmptyState>;
+    if (terrT.loading) return <LoadingBlock lines={6} label="Carregando o cubo territorial das distribuidoras do recorte" />;
+    const cdT = terrT.data[item.conceito!];
+    if (terrT.error || !cdT) return <EmptyState title="Cubo territorial indisponível" tone="warn">{terrT.error ?? "Arquivo do cubo territorial não encontrado."} Nenhum número é exibido sem a fonte do recorte.</EmptyState>;
+    return <Painel key={`${item.id}|t`} ds={ds} item={item} cfg={cfg} cd={cdT} escopo={escopo} avancado={avancado} u={u} inventarios={inventarios} indice={indice} territorial />;
+  }
+  return <Painel key={item.id} ds={ds} item={item} cfg={cfg} cd={asset.data} escopo={escopo} avancado={avancado} u={u} inventarios={inventarios} indice={indice} />;
 }
 
-function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: Dataset; item: MenuItem; cfg: NonNullable<Dataset["raw"]["conceitos"]>["conceitos"][string]; cd: ConceitoData; escopo: Escopo; avancado: boolean; u: FiltroUniversal; inventarios: Inv }) {
+/** Cartões: tipo patrimonial (ou outra categoria do conceito); se o item já fixa a categoria, os cartões passam ao tipo de bem (A1). */
+function cartoes(cfg: NonNullable<Dataset["raw"]["conceitos"]>["conceitos"][string], item: MenuItem, cd: ConceitoData, cQ: string) {
+  const fixa = !!cfg.categoria && (item.filtro?.[cfg.categoria]?.length ?? 0) > 0;
+  const cardsDim = fixa ? (cfg.cubos.principal.includes("a1") ? "a1" : null) : cfg.categoria;
+  const cardSel = cardsDim && cQ && cd.valores[cardsDim]?.includes(cQ) ? cQ : null;
+  return { cardsDim, cardSel };
+}
+
+const DIMS_U = new Set(["area", "municipio", "sub", "ctmt", "conj"]);
+
+function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios, indice, territorial = false }: { ds: Dataset; item: MenuItem; cfg: NonNullable<Dataset["raw"]["conceitos"]>["conceitos"][string]; cd: ConceitoData; escopo: Escopo; avancado: boolean; u: FiltroUniversal; inventarios: Inv; indice?: IndiceTerritorial; territorial?: boolean }) {
   const toast = useToast();
   const patch = useQueryPatch();
   const [fQ] = useQueryState("f");
@@ -60,20 +96,21 @@ function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: D
     return { filtro: f };
   }, [fQ, todasDims]);
   // cartões: tipo patrimonial (ou outra categoria do conceito); se o item já fixa a categoria, os cartões passam ao tipo de bem (A1)
-  const fixa = !!cfg.categoria && (item.filtro?.[cfg.categoria]?.length ?? 0) > 0;
-  const cardsDim = fixa ? (cfg.cubos.principal.includes("a1") ? "a1" : null) : cfg.categoria;
-  const cardSel = cardsDim && cQ && cd.valores[cardsDim]?.includes(cQ) ? cQ : null;
+  const { cardsDim, cardSel } = cartoes(cfg, item, cd, cQ);
   const m: MedidaConceito = cd.medidas.includes(mQ as MedidaConceito) ? (mQ as MedidaConceito) : cd.medidas[0];
   // recorte universal (NUC-26): decide a fonte antes de qualquer agregação; território entra no recorte, infraestrutura usa o inventário
   const universal = universalAtivo(u);
   const plano: Plano | null = useMemo(() => (universal ? planoUniversal(u, { cat: ds.raw.conceitos!, conceito: item.conceito!, base, medida: m, nomeAtivo: item.nome,
-    individual: { ...user.filtro, ...(cardSel && cardsDim ? { [cardsDim]: [cardSel] } : {}) } }) : null), [universal, u, ds, item, base, m, user, cardSel, cardsDim]);
-  const terr = useMemo(() => (plano?.tipo === "cubo" ? filtroTerritorial(u) : {}), [plano, u]);
+    territorial: indice,
+    individual: { ...user.filtro, ...(cardSel && cardsDim ? { [cardsDim]: [cardSel] } : {}) } }) : null), [universal, u, ds, item, base, m, user, cardSel, cardsDim, indice]);
+  // cubo nacional: localização/município entram no recorte; cubo territorial: todas as dimensões universais escolhidas
+  const terr = useMemo(() => (territorial && plano?.tipo === "territorial" ? Object.fromEntries(dimsUniversaisAtivas(u).map((k) => [k, [...u[k]]]))
+    : plano?.tipo === "cubo" ? filtroTerritorial(u) : {}), [plano, u, territorial]);
   const comTerr = useCallback((r: Recorte) => (Object.keys(terr).length ? juntar(r, { filtro: terr }) : r), [terr]);
   const semCard = useMemo(() => comTerr(juntar(base, user)), [base, user, comTerr]);
   const recorte = useMemo(() => (cardSel && cardsDim ? juntar(semCard, { filtro: { [cardsDim]: [cardSel] } }) : semCard), [semCard, cardSel, cardsDim]);
   const baseU = useMemo(() => comTerr(base), [base, comTerr]);
-  const infraModo = !!plano && plano.tipo !== "cubo";
+  const infraModo = !!plano && plano.tipo !== "cubo" && plano.tipo !== "territorial";
   const S = useMemo(() => new Set(distsDoEscopo(ds, escopo)), [ds, escopo]);
   const B = useMemo(() => new Set(ds.dists.map((d) => d.dist)), [ds]);
   const brasil = escopo.modo === "brasil";
@@ -82,8 +119,10 @@ function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: D
   const escopoNome = rotuloEscopo(ds, escopo) + (brasil && nacionalIncompleto ? " · subtotal da base disponível" : "");
 
   // dimensões governadas pelo recorte universal saem dos seletores de característica (sem filtros duplicados ou contraditórios)
-  const ess = (ESSENCIAIS[item.conceito!] ?? []).filter((d) => todasDims.includes(d) && d !== cardsDim && !(d in filtroTerritorial(u)));
-  const fixadas = new Set([...Object.entries(base.filtro).filter(([, v]) => v.length === 1).map(([k]) => k), ...Object.keys(filtroTerritorial(u))]);
+  // no cubo territorial, as dimensões universais só se escolhem na barra de recorte universal
+  const ehU = (d: string) => (territorial ? DIMS_U.has(d) : d in filtroTerritorial(u));
+  const ess = (ESSENCIAIS[item.conceito!] ?? []).filter((d) => todasDims.includes(d) && d !== cardsDim && !ehU(d));
+  const fixadas = new Set([...Object.entries(base.filtro).filter(([, v]) => v.length === 1).map(([k]) => k), ...todasDims.filter(ehU)]);
   const outras = todasDims.filter((d) => !ess.includes(d) && d !== cardsDim && !fixadas.has(d));
   const essenciais = ess.filter((d) => !fixadas.has(d));
   const compat = useMemo(() => dimsCompativeis(cd, recorte), [cd, recorte]);
@@ -114,6 +153,22 @@ function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: D
   // guarda de cobertura: o cubo com município/localização precisa reproduzir o principal nas DISTs do escopo
   const cuboTotal = escolherCubo(cd, Object.keys(recorte.filtro).filter((k) => recorte.filtro[k].length));
   const divergentes = useMemo(() => (plano?.tipo === "cubo" && cuboTotal ? [...divergenciasCobertura(cd, plano.populacao, m, cuboTotal, base)].filter((d) => S.has(d)) : []), [plano, cuboTotal, cd, base, m, S]);
+  // guarda de vínculo (mesma da Matriz): DIST cujo ativo não tem o campo -> total N/D; registros sem código -> aviso com a fração
+  const lacunas = useMemo(() => {
+    const dims = plano?.tipo === "territorial" ? plano.geo : plano?.tipo === "cubo" ? dimsUniversaisAtivas(u).filter((k) => k === "area" || k === "municipio") : [];
+    const cid = plano?.tipo === "territorial" ? CUBO_TERRITORIAL : cuboTotal;
+    if (!dims.length || !cid) return { estruturais: [] as number[], parciais: [] as Array<{ d: number; txt: string }> };
+    const pop = juntar(plano!.tipo === "territorial" || plano!.tipo === "cubo" ? plano!.populacao : base, cardSel && cardsDim ? { filtro: { [cardsDim]: [cardSel] } } : { filtro: {} });
+    const l = lacunasVinculo(cd, cid, pop, dims, m);
+    const estruturais: number[] = [], parciais: Array<{ d: number; txt: string }> = [];
+    for (const [d, xs] of l) {
+      if (!S.has(d)) continue;
+      if (xs.some((x) => x.sem >= x.total - 1e-9)) estruturais.push(d);
+      else parciais.push({ d, txt: xs.map((x) => `${pct(x.sem / x.total)} sem ${ROTULO_UNIVERSAL[x.dim].toLowerCase()}`).join(", ") });
+    }
+    return { estruturais, parciais };
+  }, [plano, u, cuboTotal, cd, base, cardSel, cardsDim, m, S]);
+  const semValor = [...new Set([...divergentes, ...lacunas.estruturais])];
   const fonteTxt = plano ? descreverFonte(plano, plano.tipo === "cubo" ? { porDist: new Map(), cubo: cuboTotal ?? undefined, fora: cuboTotal ? foraDoCubo(cd, cuboTotal) : [] } : undefined) : "";
   const somaCat = total?.nd ? 0 : dist?.categorias.reduce((x, c) => x + (c.v ?? 0), 0) ?? 0;
   const brMap = new Map(nacionalIncompleto ? [] : distBr?.categorias.map((c) => [c.code, c.v]) ?? []);
@@ -209,9 +264,21 @@ function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: D
         </div>
       )}
 
-      {plano && plano.tipo !== "cubo" ? (
-        <RecorteInfra ds={ds} item={item} plano={plano} u={u} dists={[...S]} inventarios={inventarios} m={m} escopoNome={escopoNome} />
+      {plano && plano.tipo !== "cubo" && plano.tipo !== "territorial" ? (
+        <RecorteInfra ds={ds} item={item} plano={plano as Exclude<Plano, { tipo: "cubo" } | { tipo: "territorial" }>} u={u} dists={[...S]} inventarios={inventarios} m={m} escopoNome={escopoNome} />
       ) : (<>
+      {lacunas.estruturais.length > 0 && (
+        <p className={fu.aviso} role="status" data-testid="guarda-vinculo">
+          <Info size={14} aria-hidden />
+          <span>Em {lacunas.estruturais.length} distribuidora(s) do escopo a BDGD não identifica o vínculo pedido para este ativo (o campo não existe ou não foi informado): o total fica N/D.</span>
+        </p>
+      )}
+      {lacunas.parciais.length > 0 && (
+        <p className={fu.aviso} role="status" data-testid="guarda-vinculo-parcial">
+          <Info size={14} aria-hidden />
+          <span>Valores só com registros vinculados ao recorte; ficaram fora registros sem código identificável em {lacunas.parciais.length} distribuidora(s): {lacunas.parciais.slice(0, 4).map((x) => `${ds.dist(x.d)?.sigla.replaceAll("_", " ") ?? x.d} (${x.txt})`).join("; ")}{lacunas.parciais.length > 4 ? "…" : ""}.</span>
+        </p>
+      )}
       {divergentes.length > 0 && (
         <p className={fu.aviso} role="status" data-testid="guarda-cobertura"><Info size={14} aria-hidden />
           <span>A fonte com {Object.keys(terr).map((d) => ROTULO_UNIVERSAL[d as "area" | "municipio"].toLowerCase()).join(" e ")} não cobre toda a população deste ativo em {divergentes.length} distribuidora(s) do escopo{fora.length ? ` (sem ${fora.join(", ")})` : ""}: o total fica N/D e as categorias abaixo não incluem esses registros.</span>
@@ -220,8 +287,8 @@ function Painel({ ds, item, cfg, cd, escopo, avancado, u, inventarios }: { ds: D
       <div className={s.summary} data-testid="resumo">
         <div className={s.sumCell}>
           <div className={s.sumLabel}>{ROTULO_MEDIDA[m]} · {escopoNome}</div>
-          <div className={s.sumValue} data-testid="valor-recorte">{comUnidade(divergentes.length ? null : total?.v, m)}</div>
-          <div className={s.sumFoot}>{divergentes.length ? `cobertura parcial da fonte em ${divergentes.length} distribuidora(s)` : total ? (S.size > 1 ? `${total.n} de ${S.size} distribuidoras com o ativo` : total.n ? "valor da distribuidora" : "ativo não cadastrado") : "combinação sem cubo calculado"}{total?.nd ? ` · ${total.nd} sem valor nesta medida` : ""}{universal ? " · recorte universal" : ""}</div>
+          <div className={s.sumValue} data-testid="valor-recorte">{comUnidade(semValor.length ? null : total?.v, m)}</div>
+          <div className={s.sumFoot}>{semValor.length ? `cobertura parcial da fonte em ${semValor.length} distribuidora(s)` : total ? (S.size > 1 ? `${total.n} de ${S.size} distribuidoras com o ativo` : total.n ? "valor da distribuidora" : "ativo não cadastrado") : "combinação sem cubo calculado"}{total?.nd ? ` · ${total.nd} sem valor nesta medida` : ""}{universal ? " · recorte universal" : ""}</div>
         </div>
         {pot && (
           <div className={s.sumCell}>
