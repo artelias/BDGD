@@ -131,6 +131,31 @@ export const rotuloModoV2 = (env: string | undefined = process.env.NEXT_PUBLIC_M
 export const URL_INDICE = "/data/motor-v2/indice.json";
 export const urlDist = (d: number | string) => `/data/motor-v2/distribuidoras/${d}.json`;
 
+/** Variáveis do Motor V2 (motor_v2/nacional/distribuidora.py, FEATURES): todas medidas no ano anterior (t−1), na MESMA
+ *  distribuidora; alvo = crescimento log(1+x) do ativo de t−1 para t. Rótulos só para as variáveis que existem no contrato. */
+export const ROTULO_VARIAVEL_V2: Record<string, string> = {
+  log_estoque: "estoque do próprio ativo no ano anterior (log 1+x)",
+  log_consumidores: "unidades consumidoras da distribuidora no ano anterior (log 1+x)",
+  log_rede_mt_km: "extensão da rede de média tensão da distribuidora no ano anterior, em km (log 1+x)",
+  crescimento_anterior: "crescimento comparável anterior do próprio ativo, de t−2 para t−1 (log 1+x)",
+};
+
+export interface VariavelModeloV2 { variavel: string; rotulo: string; coeficiente: number | null; padronizado: number | null }
+/** Variáveis EFETIVAMENTE usadas pelo modelo servido, sem inferência:
+ *  - ml: lista registrada em `nota` ("features=[...]") e, quando paramétrico, coeficientes de `coeficientes.termos`;
+ *  - baseline/reconciliação: nenhuma variável explicativa (a projeção usa só a própria série);
+ *  - registro ausente: null (a interface diz que não foi informado). */
+export function variaveisModeloV2(m: ModeloV2 | null): VariavelModeloV2[] | null {
+  if (!m) return null;
+  if (m.tipo !== "ml") return [];
+  const lista = /features=\[([^\]]*)\]/.exec(m.nota ?? "")?.[1];
+  const nomes = lista !== undefined ? [...lista.matchAll(/'([^']+)'/g)].map((x) => x[1]) : (m.coeficientes?.termos ?? []).map((t) => t.variavel);
+  if (!nomes.length) return null;
+  const coef = new Map((m.coeficientes?.termos ?? []).map((t) => [t.variavel, t.coeficiente]));
+  const pad = new Map((m.coeficientes?.padronizados ?? []).map((t) => [t.variavel, t.coeficiente]));
+  return nomes.map((v) => ({ variavel: v, rotulo: ROTULO_VARIAVEL_V2[v] ?? `variável ${v} (sem descrição no contrato)`, coeficiente: coef.get(v) ?? null, padronizado: pad.get(v) ?? null }));
+}
+
 export function chaveSerie(s: Pick<SerieV2, "objetivo" | "metrica">) { return `${s.objetivo}|${s.metrica}`; }
 export function projetada(s: Pick<SerieV2, "estado">) { return (ESTADOS_PROJETADOS as readonly string[]).includes(s.estado); }
 export function ehContagemV2(s: Pick<SerieV2, "natureza" | "unidade">) { return s.natureza === "discrete_count" || s.unidade === "itens"; }

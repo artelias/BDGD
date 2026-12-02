@@ -5,7 +5,7 @@ import type { EChartsCoreOption } from "echarts/core";
 import { EChart, type ChartTokens } from "@/components/charts/EChart";
 import {
   AVISO_CURTO, AVISO_PUBLICO_CENARIOS, CENARIOS_V2, ROTA_LABORATORIO, URL_INDICE, completudeV2, csvGrupoV2, csvSerieV2, ehContagemV2, fmtV2, motorV2Habilitado,
-  escHtml, notasDecisoesV2, modoMotorV2, pctV2, projetada, somaGrupo, urlDist, validarDist, validarIndice, type CenarioV2, type DistV2, type IndiceV2, type SerieV2,
+  escHtml, notasDecisoesV2, modoMotorV2, pctV2, projetada, somaGrupo, urlDist, validarDist, validarIndice, variaveisModeloV2, type CenarioV2, type DistV2, type IndiceV2, type SerieV2,
 } from "@/lib/motor-v2";
 import { resumoCompletude, type CompletudeSerie } from "@/lib/completude";
 import { CompletudeCenarios } from "./CompletudeCenarios";
@@ -253,6 +253,25 @@ function AlertasPlausibilidade({ serie, cenario }: { serie: SerieV2; cenario: Ce
   </div>;
 }
 
+/** NUC-32: quais variáveis o modelo escolhido usou de fato (do produto servido; nada é inferido nem recalculado). */
+function VariaveisModelo({ serie }: { serie: SerieV2 }) {
+  const m = serie.modelo!;
+  const vs = variaveisModeloV2(m);
+  const co = m.coeficientes;
+  const num = (x: number | null) => (x === null ? "—" : x.toLocaleString("pt-BR", { maximumSignificantDigits: 3 }));
+  return <div data-testid="motor-v2-variaveis">
+    <h4>Variáveis usadas pelo modelo</h4>
+    {vs === null ? <p>As variáveis deste modelo não estão registradas no produto publicado; nenhuma é apresentada por suposição.</p>
+      : !vs.length ? <p>Nenhuma variável explicativa: {m.tipo === "baseline" ? "a projeção usa só o histórico da própria série, pela regra do mecanismo acima" : "a projeção reconcilia séries já projetadas, sem variáveis próprias"}.</p>
+        : <>
+          <p>Medidas no ano anterior, na mesma distribuidora; o modelo estima o crescimento log(1+x) do ativo de um ano para o seguinte{m.escopo ? `, treinado com ${m.escopo === "comparaveis" ? "distribuidoras comparáveis" : m.escopo === "grupo_economico" ? "o grupo econômico" : m.escopo}` : ""}{co?.linhas_treino ? ` (${co.linhas_treino} linhas de treino${co.dist_no_pool ? `, ${co.dist_no_pool} distribuidoras` : ""})` : ""}.</p>
+          <ul>{vs.map((v) => <li key={v.variavel}><code>{v.variavel}</code>: {v.rotulo}{v.coeficiente !== null ? ` · coeficiente ${num(v.coeficiente)}${v.padronizado !== null ? ` (padronizado ${num(v.padronizado)})` : ""}` : ""}</li>)}</ul>
+          {co?.status !== "recuperado_e_verificado" && <p className={s.limite}>{co?.motivo ? `Sem coeficientes: ${co.motivo}.` : "Coeficientes não disponíveis para este modelo."}</p>}
+          {co?.forma && <p className={s.limite}>Forma: <code>{co.forma}</code>. Coeficientes descrevem associação no treino, não efeito causal.</p>}
+        </>}
+  </div>;
+}
+
 function Modelo({ serie }: { serie: SerieV2 }) {
   const m = serie.modelo; const e = serie.erros;
   if (!m) return null;
@@ -260,6 +279,7 @@ function Modelo({ serie }: { serie: SerieV2 }) {
     <h3>Modelo da trajetória moderada: {m.id ?? "N/D"}</h3>
     <p>{m.tipo === "baseline" ? "Baseline" : m.tipo === "reconciliacao" ? "Reconciliação hierárquica" : "Aprendizado de máquina / regressão"} · base: {m.base_da_projecao ?? "N/D"}. {m.justificativa}</p>
     {m.mecanismo && <p><code>{m.mecanismo}</code></p>}
+    <VariaveisModelo serie={serie} />
     <p>Erro retrospectivo (horizonte de 1 ano, {e?.origens ?? 0} origem(ns)): MAE {fmtV2(e?.mae, serie)} · RMSE {fmtV2(e?.rmse, serie)} · WAPE {pctV2(e?.wape)} · viés {fmtV2(e?.vies, serie)}
       {serie.melhor_baseline_medido ? ` · melhor baseline medido: ${serie.melhor_baseline_medido}` : ""}{serie.ganho_vs_melhor_baseline != null ? ` · ganho de MAE vs baseline ${pctV2(serie.ganho_vs_melhor_baseline, 1)}` : ""}.</p>
     {serie.cenarios_meta?.degenerados && <p className={s.estado}>Cenários degenerados: o histórico comparável não tem crescimento mais extremo que o moderado, então os três cenários coincidem.</p>}
