@@ -22,16 +22,18 @@ function Portao() {
 /** Sobrelinha do Motor V2: na homologação diz que é inspeção; publicado, só "experimental". Nunca "homologado". */
 const sobrelinha = () => modoMotorV2() === "publicacao" ? "Motor V2 · laboratório experimental · não homologado" : "Motor V2 · homologação · experimental, não homologado";
 
-/** Na página Previsões: portão fechado, só o aviso; aberto, a chamada para o laboratório (os dois motores não se misturam). */
+/** Na página Previsões (NUC-32): portão fechado, só o aviso (produção inalterada); aberto, a experiência principal é o explorador
+ *  do Motor V2 — o MESMO componente do laboratório, com o mesmo perfil público, avisos e regras (nada é recalculado). O motor de
+ *  cenários publicado (V1) vem depois, rotulado como motor anterior: os dois nunca se misturam numa tabela ou gráfico. */
 export function MotorV2Previsoes() {
   if (!motorV2Habilitado()) return <Portao />;
-  return <section className={s.section} aria-labelledby="motor-v2-title" data-testid="motor-v2-chamada">
-    <div className="eyebrow">{sobrelinha()}</div>
-    <h2 id="motor-v2-title">Projeções por distribuidora, ativo e métrica</h2>
-    <p className={s.lede}>Os cenários acima são do motor de cenários publicado. As projeções do Motor V2, por distribuidora e grupo econômico, ficam no laboratório próprio, separadas do produto publicado.</p>
-    <p className={s.limite}>{AVISO_PUBLICO_CENARIOS}</p>
-    <div className={s.acoes}><Link className={s.export} href={ROTA_LABORATORIO} data-testid="motor-v2-link-laboratorio">Abrir o Laboratório Motor V2</Link></div>
-  </section>;
+  return <>
+    <MotorV2 naPrevisoes />
+    <p className={s.limite} data-testid="motor-v2-chamada">
+      Mesmas projeções em página dedicada: <Link href={ROTA_LABORATORIO} data-testid="motor-v2-link-laboratorio">abrir no Laboratório Motor V2</Link>.
+      O motor de cenários publicado anteriormente aparece abaixo, separado; os números dos dois motores não são intercambiáveis.
+    </p>
+  </>;
 }
 
 /** Página do Laboratório Motor V2. Produto pré-calculado (perfil público); nada é treinado aqui. Portão fechado, só o aviso. */
@@ -54,14 +56,14 @@ function useJson<T>(url: string | null, parse: (j: unknown) => T) {
   return { data: st.url === url ? st.data : null, erro: st.url === url ? st.erro : "", repetir: () => setTentativa((t) => t + 1) };
 }
 
-function MotorV2() {
+function MotorV2({ naPrevisoes = false }: { naPrevisoes?: boolean }) {
   const indice = useJson(URL_INDICE, validarIndice);
   return <section className={s.section} aria-labelledby="motor-v2-title" data-testid="motor-v2">
     <div className="eyebrow">{sobrelinha()}</div>
     <h2 id="motor-v2-title">Projeções por distribuidora, ativo e métrica</h2>
     <p className={s.alert} role="note" data-testid="motor-v2-aviso"><b>Aviso.</b> {AVISO_PUBLICO_CENARIOS}</p>
     <p className={s.lede}>Para cada distribuidora e métrica física: histórico observado 2022–2025, modelo escolhido pela comparação retrospectiva, erros medidos e três cenários 2026–2030. Comparação retrospectiva não é validação científica: há 2 origens temporais e nenhum horizonte acima de 1 ano verificado. Cenários extremos não são intervalos de confiança.</p>
-    <p className={s.limite} data-testid="motor-v2-distincao">Este laboratório é o Motor V2 (modelos por distribuidora do contrato nacional). Ele é distinto do motor de cenários publicado em <Link href="/previsoes/">Previsões</Link>: os números não são intercambiáveis, e a validação retrospectiva restrita em h=1 de sete métricas daquele motor não se estende a estes modelos.</p>
+    <p className={s.limite} data-testid="motor-v2-distincao">{naPrevisoes ? "Estas são as projeções do Motor V2 (modelos por distribuidora do contrato nacional)." : "Este laboratório é o Motor V2 (modelos por distribuidora do contrato nacional)."} Ele é distinto do motor de cenários publicado {naPrevisoes ? "mais abaixo nesta página" : <>em <Link href="/previsoes/">Previsões</Link></>}: os números não são intercambiáveis, e a validação retrospectiva restrita em h=1 de sete métricas daquele motor não se estende a estes modelos.</p>
     {!indice.data ? indice.erro ? <div role="alert" className={s.alert}><p>{indice.erro}</p><button type="button" onClick={indice.repetir}>Tentar novamente</button></div>
       : <p role="status">Carregando o índice do Motor V2…</p> : <Explorador ix={indice.data} />}
   </section>;
