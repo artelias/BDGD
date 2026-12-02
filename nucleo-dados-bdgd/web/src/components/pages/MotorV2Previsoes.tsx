@@ -5,7 +5,7 @@ import type { EChartsCoreOption } from "echarts/core";
 import { EChart, type ChartTokens } from "@/components/charts/EChart";
 import {
   AVISO_CURTO, AVISO_PUBLICO_CENARIOS, CENARIOS_V2, ROTA_LABORATORIO, URL_INDICE, completudeV2, csvGrupoV2, csvSerieV2, ehContagemV2, fmtV2, motorV2Habilitado,
-  escHtml, notasDecisoesV2, modoMotorV2, pctV2, projetada, somaGrupo, urlDist, validarDist, validarIndice, variaveisModeloV2, type CenarioV2, type DistV2, type IndiceV2, type SerieV2,
+  escHtml, nomeModeloV2, notasDecisoesV2, modoMotorV2, pctV2, ROTULO_CURTO_V2, projetada, somaGrupo, urlDist, validarDist, validarIndice, variaveisModeloV2, type CenarioV2, type DistV2, type IndiceV2, type SerieV2,
 } from "@/lib/motor-v2";
 import { resumoCompletude, type CompletudeSerie } from "@/lib/completude";
 import { CompletudeCenarios } from "./CompletudeCenarios";
@@ -62,8 +62,11 @@ function MotorV2({ naPrevisoes = false }: { naPrevisoes?: boolean }) {
     <div className="eyebrow">{sobrelinha()}</div>
     <h2 id="motor-v2-title">Projeções por distribuidora, ativo e métrica</h2>
     <p className={s.alert} role="note" data-testid="motor-v2-aviso"><b>Aviso.</b> {AVISO_PUBLICO_CENARIOS}</p>
+    {/* NUC-35: explicações longas recolhidas; o aviso experimental continua visível */}
+    <details className={s.detalhes} data-testid="motor-v2-sobre"><summary>Sobre estas projeções</summary>
     <p className={s.lede}>Para cada distribuidora e métrica física: histórico observado 2022–2025, modelo escolhido pela comparação retrospectiva, erros medidos e três cenários 2026–2030. Comparação retrospectiva não é validação científica: há 2 origens temporais e nenhum horizonte acima de 1 ano verificado. Cenários extremos não são intervalos de confiança.</p>
     <p className={s.limite} data-testid="motor-v2-distincao">{naPrevisoes ? "Estas são as projeções do Motor V2 (modelos por distribuidora do contrato nacional)." : "Este laboratório é o Motor V2 (modelos por distribuidora do contrato nacional)."} Ele é distinto do motor de cenários publicado {naPrevisoes ? "mais abaixo nesta página" : <>em <Link href="/previsoes/">Previsões</Link></>}: os números não são intercambiáveis, e a validação retrospectiva restrita em h=1 de sete métricas daquele motor não se estende a estes modelos.</p>
+    </details>
     {!indice.data ? indice.erro ? <div role="alert" className={s.alert}><p>{indice.erro}</p><button type="button" onClick={indice.repetir}>Tentar novamente</button></div>
       : <p role="status">Carregando o índice do Motor V2…</p> : <Explorador ix={indice.data} />}
   </section>;
@@ -127,13 +130,15 @@ function Explorador({ ix }: { ix: IndiceV2 }) {
       </button>; })}
       {comp && comp.publicados.length > 1 && <label className={s.check}><input type="checkbox" checked={comparar} onChange={(e) => setComparar(e.target.checked)} /> Comparar os {comp.publicados.length} cenários publicados</label>}
     </div>
+    <p className={s.limite} data-testid="motor-v2-cenarios-explicacao">Moderado é a trajetória do modelo selecionado. Conservador e Agressivo são derivados do Moderado com o menor e o maior crescimento histórico filtrado da própria série: não são modelos independentes nem intervalos de confiança. Cenário bloqueado não tem valor.</p>
     {erro ? <div role="alert" className={s.alert}><p>{erro}</p><button type="button" onClick={arquivos.repetir}>Tentar novamente</button></div>
       : carregando ? <p role="status">Carregando as séries de {nomeEscopo}…</p>
         : distSel ? <SerieDist ix={ix} d={arquivos.dados[distSel.dist]!} serie={series[0]?.serie} cenario={ativo} comparar={comparar} />
           : <SerieGrupo ix={ix} nome={nomeEscopo} series={series} comp={comp} />}
-    <Cobertura ix={ix} chave={k} />
-    <EscopoPublico ix={ix} />
-    <details className={s.detalhes}><summary>Limitações e proveniência do Motor V2</summary>
+    <details className={s.detalhes} data-testid="motor-v2-contexto"><summary>Cobertura nacional, escopo da publicação e limitações</summary>
+      <Cobertura ix={ix} chave={k} />
+      <EscopoPublico ix={ix} />
+      <h3>Limitações e proveniência do Motor V2</h3>
       <ul>{ix.limitacoes.map((l) => <li key={l}>{l}</li>)}</ul>
       <p className={s.limite}>Contrato nacional SHA-256 <span className="mono">{ix.contrato_sha256.slice(0, 16)}…</span> · status de publicação <b>{ix.status_publicacao}</b> · coeficientes lineares recuperados e verificados: {ix.coeficientes.recuperados} de {ix.coeficientes.tentados}.</p>
     </details>
@@ -207,10 +212,8 @@ function SerieDist({ ix, d, serie, cenario, comparar }: { ix: IndiceV2; d: DistV
   const comp = completudeV2(serie);
   const pubs = CENARIOS_V2.filter((c) => comp.publicados.includes(c));
   return <>
-    <p className={s.estado} data-testid="motor-v2-estado"><b>{est?.rotulo ?? serie.estado}</b> · experimental, não homologado. {serie.motivo}</p>
-    {projetada(serie) || serie.estado === "BLOQUEIO_PLAUSIBILIDADE" ? <CompletudeCenarios c={comp} rotulo={(x) => x} testId="motor-v2-completude" /> : null}
+    <p className={s.estado} data-testid="motor-v2-estado"><b>{est?.rotulo ?? serie.estado}</b> · experimental, não homologado.</p>
     <AlertasPlausibilidade serie={serie} cenario={cenario} />
-    {notasDecisoesV2(serie, d.dist).length > 0 && <ul className={s.limite} data-testid="motor-v2-notas-decisoes">{notasDecisoesV2(serie, d.dist).map((n) => <li key={n}>{n}</li>)}</ul>}
     {serie.estado === "SEM_ANCORA_2025" && <p className={s.alert} role="note">Âncora {serie.ancora}: horizonte real {serie.horizonte_real}. Esta série não entra em totais que exigem âncora 2025.</p>}
     {pubs.length > 0 && <EChart build={build} height={320} ariaLabel={`Histórico e cenários do Motor V2 — ${serie.nome} (${serie.unidade}) — ${d.empresa} — ${resumoCompletude(comp, (x) => x)}`} testId="motor-v2-grafico" />}
     <div className={s.scroll} role="region" tabIndex={0} aria-label="Tabela anual do Motor V2">
@@ -225,7 +228,13 @@ function SerieDist({ ix, d, serie, cenario, comparar }: { ix: IndiceV2; d: DistV
         </tbody>
       </table>
     </div>
-    <Modelo serie={serie} />
+    <ComoEstimado serie={serie} />
+    <details className={s.detalhes} data-testid="motor-v2-detalhes"><summary>Ver detalhes técnicos</summary>
+      {serie.motivo && <p className={s.limite}>{serie.motivo}</p>}
+      {projetada(serie) || serie.estado === "BLOQUEIO_PLAUSIBILIDADE" ? <CompletudeCenarios c={comp} rotulo={(x) => x} testId="motor-v2-completude" /> : null}
+      {notasDecisoesV2(serie, d.dist).length > 0 && <ul className={s.limite} data-testid="motor-v2-notas-decisoes">{notasDecisoesV2(serie, d.dist).map((n) => <li key={n}>{n}</li>)}</ul>}
+      <Modelo serie={serie} />
+    </details>
     <div className={s.acoes}>
       <a className={s.export} data-testid="motor-v2-csv" download={`motor_v2_${serie.objetivo}_${serie.metrica}_DIST_${d.dist}.csv`} href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`}>Exportar série e cenários (CSV)</a>
     </div>
@@ -250,6 +259,22 @@ function AlertasPlausibilidade({ serie, cenario }: { serie: SerieV2; cenario: Ce
     <ul>{cs.map((c) => { const x = pl.cenarios[c]; return <li key={c}><b>{c}: {x.estado === "BLOQUEADO" ? "bloqueado" : x.estado === "CORRIGIDO" ? "corrigido (*)" : "aceito com alerta"}</b>{x.classe ? ` · ${ROTULO_CLASSE[x.classe] ?? x.classe}` : ""}. {x.motivo}</li>; })}</ul>
     {pl.alerta_intensidade && <p>{pl.alerta_intensidade}.</p>}
     {cs.some((c) => pl.cenarios[c].estado === "CORRIGIDO") && <p>* Corrigido: a taxa extrema foi substituída pelo crescimento que a própria série demonstrou nos últimos anos; o valor original está no artefato de auditoria.</p>}
+  </div>;
+}
+
+/** NUC-35: resposta curta para leigos — qual modelo produziu o Moderado e com quais dados. Só o que o produto servido registra. */
+function ComoEstimado({ serie }: { serie: SerieV2 }) {
+  const m = serie.modelo;
+  if (!m) return null;
+  const nm = nomeModeloV2(m);
+  const vs = variaveisModeloV2(m);
+  return <div className={s.modelo} data-testid="motor-v2-como" data-modelo={m.id ?? ""}>
+    <h3>Como este valor foi estimado?</h3>
+    <p data-testid="motor-v2-como-modelo"><b>Modelo selecionado:</b> {nm ? <>{nm.nome}{nm.treino ? `, ${nm.treino}` : ""}</> : "não registrado no produto publicado"}.</p>
+    {vs === null ? <p data-testid="motor-v2-como-variaveis">Variáveis utilizadas: não registradas no produto publicado; nenhuma é apresentada por suposição.</p>
+      : !vs.length ? <p data-testid="motor-v2-como-variaveis">Sem variáveis explicativas: {m.tipo === "baseline" ? "a projeção usa apenas o histórico da própria série" : "reconcilia séries já projetadas"}.</p>
+        : <><p>Variáveis utilizadas:</p><ul data-testid="motor-v2-como-variaveis">{vs.map((v) => <li key={v.variavel}>{ROTULO_CURTO_V2[v.variavel] ?? v.rotulo}</li>)}</ul></>}
+    <p className={s.limite}>{m.tipo === "ml" && m.coeficientes?.status !== "recuperado_e_verificado" ? "Modelo sem coeficientes lineares; " : ""}detalhes, erros retrospectivos e motivos de não homologação em “Ver detalhes técnicos”.</p>
   </div>;
 }
 
@@ -298,6 +323,7 @@ function SerieGrupo({ ix, nome, series, comp }: { ix: IndiceV2; nome: string; se
   const csv = g.total ? csvGrupoV2(nome, ref, g, ix.anos_projecao, series.length) : null;
   return <>
     {comp && comp.publicados.length === 0 && <CompletudeCenarios c={comp} rotulo={(x) => x} testId="motor-v2-completude" />}
+    <p className={s.limite} data-testid="motor-v2-grupo-modelos">Não há um modelo único para o grupo: cada distribuidora tem o seu modelo; escolha uma distribuidora para ver modelo e variáveis.</p>
     <p className={s.limite} data-testid="motor-v2-grupo-extremos">Agregados mostram só a trajetória Moderada somada. Conservador e Agressivo não são somados num cenário do grupo; consulte-os por distribuidora.</p>
     <p className={s.estado} data-testid="motor-v2-grupo-rotulo"><b>{g.rotulo === "PARCIAL" ? "Total PARCIAL" : "Total do grupo"}</b> · {g.incluidas} de {series.length} distribuidoras com o Moderado publicado e âncora 2025.{g.faltam.length ? ` Fora da soma: ${g.faltam.map((e) => `${e} (${g.motivos[e]})`).join("; ")}. Nada foi preenchido com zero.` : ""}</p>
     {g.total && <EChart build={build} height={300} ariaLabel={`Soma Moderada do Motor V2 — ${ref.nome} — ${nome} — ${g.rotulo}`} testId="motor-v2-grafico-grupo" />}

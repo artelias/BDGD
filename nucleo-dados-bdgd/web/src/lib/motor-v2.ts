@@ -156,6 +156,32 @@ export function variaveisModeloV2(m: ModeloV2 | null): VariavelModeloV2[] | null
   return nomes.map((v) => ({ variavel: v, rotulo: ROTULO_VARIAVEL_V2[v] ?? `variável ${v} (sem descrição no contrato)`, coeficiente: coef.get(v) ?? null, padronizado: pad.get(v) ?? null }));
 }
 
+/** NUC-35: nome do algoritmo em português, a partir do id servido ("algoritmo:escopo"). Id desconhecido aparece como está. */
+const NOME_ALGORITMO_V2: Record<string, string> = {
+  persistencia: "Persistência (repete o último valor observado)",
+  cagr: "Crescimento geométrico (CAGR) do trecho comparável",
+  deriva: "Deriva (tendência linear média do trecho comparável)",
+  ols: "Regressão linear (mínimos quadrados)",
+  ridge: "Regressão linear regularizada (ridge)",
+  elastic_net: "Regressão linear regularizada (elastic net)",
+  poisson: "Regressão de Poisson",
+  random_forest: "Floresta aleatória (random forest)",
+  hist_gradient_boosting: "Árvores de decisão em sequência (gradient boosting)",
+};
+const TREINO_V2: Record<string, string> = { comparaveis: "treinado com distribuidoras comparáveis", grupo_economico: "treinado com o grupo econômico", individual: "treinado só com a própria distribuidora" };
+export function nomeModeloV2(m: ModeloV2 | null): { nome: string; treino: string | null } | null {
+  if (!m?.id) return null;
+  const [alg, esc] = m.id.split(":");
+  return { nome: NOME_ALGORITMO_V2[alg] ?? m.id, treino: esc ? TREINO_V2[esc] ?? esc : null };
+}
+/** Rótulo curto (leigo) de cada variável; a descrição completa continua em ROTULO_VARIAVEL_V2 nos detalhes técnicos. */
+export const ROTULO_CURTO_V2: Record<string, string> = {
+  log_estoque: "estoque anterior do próprio ativo",
+  crescimento_anterior: "crescimento anterior do próprio ativo",
+  log_consumidores: "quantidade de unidades consumidoras da distribuidora",
+  log_rede_mt_km: "extensão da rede de média tensão da distribuidora",
+};
+
 export function chaveSerie(s: Pick<SerieV2, "objetivo" | "metrica">) { return `${s.objetivo}|${s.metrica}`; }
 export function projetada(s: Pick<SerieV2, "estado">) { return (ESTADOS_PROJETADOS as readonly string[]).includes(s.estado); }
 export function ehContagemV2(s: Pick<SerieV2, "natureza" | "unidade">) { return s.natureza === "discrete_count" || s.unidade === "itens"; }
