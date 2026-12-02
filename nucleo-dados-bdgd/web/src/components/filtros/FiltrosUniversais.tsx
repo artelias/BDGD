@@ -25,11 +25,15 @@ export function rotuloInfra(ds: Dataset, inventarios: Record<number, InventarioD
 }
 
 /** Barra de recorte universal compartilhada pela Matriz Nacional e pelo Explorar. */
-export function FiltrosUniversais({ ds, u, onChange, onLimpar, escopoInfra, motivoInfra, inventarios, carregandoInv, testId = "universal" }: {
+export function FiltrosUniversais({ ds, u, onChange, onLimpar, escopoInfra, motivoInfra, inventarios, carregandoInv, coerentes, territorial = false, testId = "universal" }: {
   ds: Dataset; u: FiltroUniversal; onChange: (p: Partial<FiltroUniversal>) => void; onLimpar: () => void;
   /** DISTs cujos elementos de infraestrutura podem ser listados (os códigos são próprios de cada DIST) */
   escopoInfra: number[]; motivoInfra?: string;
   inventarios: Record<number, InventarioData | undefined>; carregandoInv: boolean; testId?: string;
+  /** códigos compatíveis com as demais seleções (relações observadas nos registros); ausente = sem restrição */
+  coerentes?: Partial<Record<NivelInfra | "municipio", Set<string>>>;
+  /** cubo territorial publicado: cruzamentos entre níveis, município e características ficam disponíveis */
+  territorial?: boolean;
 }) {
   const [querMun, setQuerMun] = useState(false);
   const mun = useMunicipios(querMun || u.municipio.length > 0);
@@ -39,9 +43,10 @@ export function FiltrosUniversais({ ds, u, onChange, onLimpar, escopoInfra, moti
   const opMun = useMemo<MultiOption[]>(() => {
     if (!mun.lista) return [];
     const escopo = new Set(escopoInfra);
-    return mun.lista.filter((m) => !escopo.size || m.dists.some((d) => escopo.has(d)) || u.municipio.includes(m.code))
+    const ok = coerentes?.municipio && (u.sub.length || u.ctmt.length || u.conj.length) ? coerentes.municipio : null;
+    return mun.lista.filter((m) => u.municipio.includes(m.code) || ((!escopo.size || m.dists.some((d) => escopo.has(d))) && (!ok || ok.has(m.code))))
       .map((m) => ({ value: m.code, label: m.label, group: m.uf, keywords: m.code, meta: `${m.dists.length} DIST` }));
-  }, [mun.lista, escopoInfra, u.municipio]);
+  }, [mun.lista, escopoInfra, u, coerentes]);
 
   const opInfra = useMemo(() => {
     const out: Record<NivelInfra, MultiOption[]> = { sub: [], ctmt: [], conj: [] };
@@ -58,6 +63,8 @@ export function FiltrosUniversais({ ds, u, onChange, onLimpar, escopoInfra, moti
         for (const r of tab.rows) {
           const chave = String(r[ic]);
           if (CHAVES_TECNICAS.has(chave)) continue;
+          const cod = chaveInfra(d, chave);
+          if (coerentes?.[n] && !coerentes[n]!.has(cod) && !u[n].includes(cod)) continue;
           const nome = String(r[inome] ?? "") || chave;
           const seCad = isub >= 0 ? subNome.get(String(r[isub])) : undefined;
           out[n].push({
@@ -71,7 +78,7 @@ export function FiltrosUniversais({ ds, u, onChange, onLimpar, escopoInfra, moti
     }
     for (const n of NIVEIS) out[n].sort((a, b) => (a.group ?? "").localeCompare(b.group ?? "") || a.label.localeCompare(b.label, "pt-BR"));
     return out;
-  }, [infraOk, escopoInfra, inventarios, ds, multi]);
+  }, [infraOk, escopoInfra, inventarios, ds, multi, coerentes, u]);
 
   const rotMun = (c: string) => mun.porCodigo.get(c)?.label ?? c;
   const chips: Array<{ k: string; label: string; clear: () => void }> = [];
@@ -104,8 +111,12 @@ export function FiltrosUniversais({ ds, u, onChange, onLimpar, escopoInfra, moti
           );
         })}
         <Explain title="Como o recorte universal funciona" align="end" testId={`${testId}-explain`}
-          tecnico="Localização (ARE_LOC) e município (MUN) usam os cubos exatos de cada conceito; subestação, alimentador e conjunto usam o inventário por distribuidora (campos SUB, CTMT e CONJ do próprio ativo), que publica o total do ativo por elemento. Cada valor exige uma fonte com todas as dimensões pedidas; não há estimativa por proporção."
-          ressalva="Sem fonte exata (ex.: subestação + alimentador, município + subestação, ou subestação + característica do ativo), o valor fica indisponível com o motivo. O cruzamento subestação × alimentador não é inferido do cadastro CTMT.SUB, que diverge da atribuição dos ativos.">
+          tecnico={territorial
+            ? "Localização (ARE_LOC) e município (MUN) sozinhos usam os cubos nacionais de cada conceito. Com subestação, alimentador ou conjunto, ou com município e localização juntos, o valor vem do cubo territorial por distribuidora: uma soma exata dos registros BDGD 2025 por SUB, CTMT, CONJ, MUN e ARE_LOC de cada registro (campo próprio ou da instalação vinculada) e pelas características essenciais do ativo, reconciliada com a base local. Não há estimativa por proporção."
+            : "Localização (ARE_LOC) e município (MUN) usam os cubos exatos de cada conceito; subestação, alimentador e conjunto usam o inventário por distribuidora (campos SUB, CTMT e CONJ do próprio ativo), que publica o total do ativo por elemento. Cada valor exige uma fonte com todas as dimensões pedidas; não há estimativa por proporção."}
+          ressalva={territorial
+            ? "Nenhum vínculo é inferido: o cruzamento subestação × alimentador usa o SUB e o CTMT gravados em cada registro, não o cadastro CTMT.SUB. Registros sem código identificável ficam fora do recorte e a célula avisa a fração; se o ativo não tiver o campo, a célula fica indisponível. Características fora do cubo territorial também ficam indisponíveis com o motivo. As opções de cada filtro mostram só elementos que aparecem juntos com os já escolhidos."
+            : "Sem fonte exata (ex.: subestação + alimentador, município + subestação, ou subestação + característica do ativo), o valor fica indisponível com o motivo. O cruzamento subestação × alimentador não é inferido do cadastro CTMT.SUB, que diverge da atribuição dos ativos."}>
           O recorte universal vale para todos os ativos da tela e é aplicado antes dos filtros de cada ativo. Combine-o com os filtros próprios de cada ativo: o resultado é a interseção dos dois.
         </Explain>
       </div>

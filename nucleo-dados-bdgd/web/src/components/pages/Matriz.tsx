@@ -21,10 +21,10 @@ import { fmt, ND, toCSV } from "@/lib/format";
 import { useStoredValue } from "@/lib/hooks";
 import { escreverColunas, filtraDists, lerColunas, type ColunaEstado } from "@/lib/matriz";
 import {
-  codigoUniversal, descreverFonte, distsComMunicipio, distsDaInfra, LIMPAR_UNIVERSAL, MAX_DISTS_INFRA, planoUniversal, podarInfra, resolverPlano,
+  codigoUniversal, descreverFonte, opcoesCoerentes, distsComMunicipio, distsDaInfra, distsTerritoriais, LIMPAR_UNIVERSAL, MAX_DISTS_INFRA, planoUniversal, podarInfra, resolverPlano,
   type Plano, type Resolucao,
 } from "@/lib/filtros-universais";
-import { useFiltroUniversal, useInventarios } from "@/lib/filtros-universais-hooks";
+import { useFiltroUniversal, useIndiceTerritorial, useInventarios, useRelacoes, useTerritorial } from "@/lib/filtros-universais-hooks";
 import { useTheme } from "@/lib/theme";
 import type { AtivoCfg, MedidaConceito, Status } from "@/lib/types";
 import { useQueryPatch, useQueryState } from "@/lib/url-state";
@@ -79,18 +79,28 @@ function MatrizReady({ ds }: { ds: Dataset }) {
 
   /* ---- recorte universal (NUC-25): plano por coluna, inventários e conceitos necessários ---- */
   const infraDists = useMemo(() => distsDaInfra(u), [u]);
-  // os códigos de infraestrutura são próprios de cada DIST: lista os da seleção de distribuidoras (ou, num link compartilhado, os das DISTs já escolhidas)
-  const escopoInfra = distSel.length ? distSel : infraDists ? [...infraDists] : [];
+  // cubo territorial (base local): índice com municípios -> DISTs e os conceitos publicados por DIST
+  const indiceT = useIndiceTerritorial();
+  const indice = indiceT.data;
+  const distsRecorte = useMemo(() => distsTerritoriais(u, indice), [u, indice]);
+  // os códigos de infraestrutura são próprios de cada DIST: lista os da seleção de distribuidoras, das DISTs dos elementos já escolhidos
+  // ou, com município escolhido, das DISTs que atendem o município (pelo cubo territorial)
+  const escopoInfra = distSel.length ? distSel : infraDists ? [...infraDists] : u.municipio.length && distsRecorte ? [...distsRecorte].sort((a, b) => a - b) : [];
+  const relacoes = useRelacoes(indice, escopoInfra.length <= MAX_DISTS_INFRA ? escopoInfra : []);
+  const coerentes = useMemo(() => (relacoes.data.length ? opcoesCoerentes(relacoes.data, u) : undefined), [relacoes.data, u]);
   const inventarios = useInventarios([...(escopoInfra.length <= MAX_DISTS_INFRA ? escopoInfra : []), ...(infraDists ?? [])]);
   const planos = useMemo(() => {
     const m = new Map<string, Plano>();
     if (!universal) return m;
-    for (const a of cols) { const e = est(a); m.set(a.id, planoUniversal(u, { cat, conceito: a.conceito, base: recorteDe(a), individual: e.filtro, medida: e.medida, nomeAtivo: a.nome })); }
+    for (const a of cols) { const e = est(a); m.set(a.id, planoUniversal(u, { cat, conceito: a.conceito, base: recorteDe(a), individual: e.filtro, medida: e.medida, nomeAtivo: a.nome, territorial: indice })); }
     return m;
-  }, [universal, u, cols, estado, cat]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [universal, u, cols, estado, cat, indice]); // eslint-disable-line react-hooks/exhaustive-deps
   const precisaCubo = universal ? cols.filter((a) => planos.get(a.id)?.tipo === "cubo") : comFiltro;
-  const conceitos = useConceitos([...precisaCubo.map((a) => a.conceito), ...(u.municipio.length ? ["consumidores"] : [])]);
-  const recortesProntos = precisaCubo.every((a) => Boolean(conceitos.data[a.conceito])) && (!universal || !inventarios.loading);
+  const conceitos = useConceitos([...precisaCubo.map((a) => a.conceito), ...(u.municipio.length && !indice ? ["consumidores"] : [])]);
+  const precisaTerr = universal ? cols.filter((a) => planos.get(a.id)?.tipo === "territorial") : [];
+  const terr = useTerritorial(indice, precisaTerr.map((a) => a.conceito), distsRecorte);
+  const aguardandoIndice = universal && indiceT.loading;
+  const recortesProntos = precisaCubo.every((a) => Boolean(conceitos.data[a.conceito])) && (!universal || (!inventarios.loading && !terr.loading && !aguardandoIndice));
   // ao trocar as distribuidoras, remove subestações/alimentadores/conjuntos de DISTs que saíram do escopo
   useEffect(() => {
     if (!distSel.length) return;
@@ -111,11 +121,14 @@ function MatrizReady({ ds }: { ds: Dataset }) {
     const todas = ds.dists.map((d) => d.dist);
     for (const a of cols) {
       const { medida } = est(a);
+      // sem o índice territorial ainda, o plano pode mudar de fonte: nenhum número até ele chegar (ou falhar)
+      if (aguardandoIndice) { out.set(a.id, { porDist: new Map(todas.map((d) => [d, { v: null, st: "e" as const, motivo: "carregando" }])) }); continue; }
       out.set(a.id, resolverPlano(planos.get(a.id)!, u, { dists: todas, medida, cd: conceitos.data[a.conceito] ?? null, erroCd: conceitos.error ?? null,
-        inventarios: inventarios.data, totais: ds.raw.ativosTotais?.[a.id]?.[medida] ?? [] }));
+        inventarios: inventarios.data, totais: ds.raw.ativosTotais?.[a.id]?.[medida] ?? [],
+        cdTerr: terr.data[a.conceito] ?? null, erroTerr: terr.error ?? null, distsTerr: distsRecorte }));
     }
     return out;
-  }, [universal, u, planos, cols, estado, conceitos.data, conceitos.error, inventarios.data, ds]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [universal, u, planos, cols, estado, conceitos.data, conceitos.error, inventarios.data, ds, terr.data, terr.error, distsRecorte, aguardandoIndice]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const valores = useMemo(() => {
     const out = new Map<string, Map<number, CelulaR3>>();
@@ -149,7 +162,8 @@ function MatrizReady({ ds }: { ds: Dataset }) {
     let r = filtraDists(ds, { grupo, dists: distSel, ufs: ufSel });
     // recorte universal: só as DISTs donas dos elementos escolhidos / com registros nos municípios escolhidos
     if (infraDists) r = r.filter((d) => infraDists.has(d.dist));
-    if (u.municipio.length && !conceitos.loading) { const pres = distsComMunicipio(Object.values(conceitos.data), u.municipio); r = r.filter((d) => pres.has(d.dist)); }
+    if (u.municipio.length && distsRecorte) r = r.filter((d) => distsRecorte.has(d.dist));
+    else if (u.municipio.length && !indice && !conceitos.loading) { const pres = distsComMunicipio(Object.values(conceitos.data), u.municipio); r = r.filter((d) => pres.has(d.dist)); }
     if (t) r = r.filter((d) => `${d.sigla} ${d.nome} ${d.dist} ${d.ufs.join(" ")}`.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().includes(t));
     const [sid, dir] = sortQ.split(":");
     const a = cols.find((x) => x.id === sid);
@@ -159,7 +173,7 @@ function MatrizReady({ ds }: { ds: Dataset }) {
       return dir === "asc" ? vx - vy : vy - vx;
     });
     return r;
-  }, [ds, grupo, distsQ, ufsQ, q, sortQ, valores, cols, infraDists, u.municipio, conceitos.loading, conceitos.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ds, grupo, distsQ, ufsQ, q, sortQ, valores, cols, infraDists, u.municipio, conceitos.loading, conceitos.data, distsRecorte, indice]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const totalCol = (a: AtivoCfg) => {
     let v = 0, n = 0, nd = 0;
@@ -264,13 +278,16 @@ function MatrizReady({ ds }: { ds: Dataset }) {
       </div>
 
       <FiltrosUniversais ds={ds} u={u} onChange={setU} onLimpar={limparU} escopoInfra={escopoInfra} inventarios={inventarios.data} carregandoInv={inventarios.loading} testId="matriz-universal"
-        motivoInfra="Escolha até 12 distribuidoras no filtro Distribuidoras para listar subestações, alimentadores e conjuntos (os códigos são próprios de cada distribuidora)." />
+        coerentes={coerentes} territorial={!!indice}
+        motivoInfra="Escolha um município ou até 12 distribuidoras no filtro Distribuidoras para listar subestações, alimentadores e conjuntos (os códigos são próprios de cada distribuidora)." />
       {universal && (
         <div className={fu.aviso} role="status" data-testid="matriz-universal-status">
           <Info size={14} aria-hidden />
           <span>Recorte universal aplicado antes do filtro de cada coluna{infraDists ? `; ${rows.length} distribuidora(s) donas dos elementos escolhidos` : u.municipio.length ? "; só distribuidoras com registros no(s) município(s)" : ""}.
             {indisponiveis.length > 0 && <> {indisponiveis.length} de {cols.length} coluna(s) sem fonte exata para este recorte ficam indisponíveis (passe o cursor na célula para ver o motivo).</>}
-            {(inventarios.loading || (precisaCubo.length > 0 && conceitos.loading)) && <> Carregando as fontes do recorte…</>}</span>
+            {precisaTerr.length > 0 && <> {precisaTerr.length} coluna(s) calculada(s) pelo cubo territorial das distribuidoras do recorte.</>}
+            {(inventarios.loading || terr.loading || aguardandoIndice || (precisaCubo.length > 0 && conceitos.loading)) && <> Carregando as fontes do recorte…</>}
+            {terr.error && <> Falha ao carregar o cubo territorial; as colunas dependentes ficam sem número.</>}</span>
         </div>
       )}
       {indisponiveis.length > 0 && (
