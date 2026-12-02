@@ -33,6 +33,10 @@ const COLUNAS: Record<Tipo, string[]> = {
 /** NUC-34: além das colunas de referência (na ordem acima), todas as demais medidas que o inventário publica para o objeto. */
 const colunasDe = (tipo: Tipo, cols: string[]) => [...COLUNAS[tipo], ...METRICAS.map(([c]) => c).filter((c) => !COLUNAS[tipo].includes(c))].filter((c) => cols.includes(c));
 const medidaDe = (un: string) => (un === "km" ? "extensao_km" : un === "kVA" ? "potencia_kva" : "quantidade") as "extensao_km" | "potencia_kva" | "quantidade";
+/** Codex R4 #2: contagens de códigos DISTINTOS por objeto que se repetem entre objetos (um alimentador atende vários conjuntos):
+ *  a soma entre linhas não é a contagem da distribuidora; total e participação ficam N/D com motivo. */
+const NAO_ADITIVAS: Partial<Record<Tipo, Set<string>>> = { conj: new Set(["subestacoes", "alimentadores"]) };
+const MOTIVO_NAO_ADITIVA = "não aditivo: o mesmo código aparece em vários conjuntos";
 const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Como o recorte universal se aplica à lista de objetos: pelo próprio código (mesmo nível) ou pelo campo SUB do próprio alimentador. */
@@ -83,23 +87,28 @@ function Tabela({ ds, tipo, dist, chaves, subs, nota }: { ds: Dataset; tipo: Tip
   const [ativoQ, setAtivoQ] = useQueryState("inv_ativo");
   const t = inv.data?.[tipo];
   const subNome = useMemo(() => new Map((inv.data?.sub?.rows ?? []).map((r) => [String(r[0]), String(r[1] ?? "")])), [inv.data]);
-  const linhas = useMemo(() => {
+  // todas as linhas do recorte (sem a busca textual): base dos denominadores de participação (Codex R4 #3)
+  const todas = useMemo(() => {
     if (!t) return [];
     const ci = (c: string) => t.cols.indexOf(c);
+    return t.rows.map((r) => ({ chave: String(r[ci("chave")]), nome: String(r[ci("nome")] ?? ""), r, get: (c: string) => (ci(c) >= 0 ? (r[ci(c)] as number | null) : null) }))
+      .filter((x) => (!chaves || chaves.has(x.chave)) && (!subs || subs.has(String(x.r[ci("sub")]))));
+  }, [t, chaves, subs]);
+  const linhas = useMemo(() => {
+    if (!t) return [];
     const tt = norm(q.trim());
-    const out = t.rows.map((r) => ({ chave: String(r[ci("chave")]), nome: String(r[ci("nome")] ?? ""), r, get: (c: string) => (ci(c) >= 0 ? (r[ci(c)] as number | null) : null) }))
-      .filter((x) => (!chaves || chaves.has(x.chave)) && (!subs || subs.has(String(x.r[ci("sub")]))))
-      .filter((x) => !tt || norm(`${x.nome} ${x.chave}`).includes(tt));
+    const out = todas.filter((x) => !tt || norm(`${x.nome} ${x.chave}`).includes(tt));
     const esp = (x: { chave: string }) => (x.chave in ESPECIAL ? 1 : 0);
     const chaveOrd = tipo === "conj" && ativoQ && t.cols.includes(ativoQ) ? ativoQ : ord;
     out.sort((a, b) => esp(a) - esp(b) || ((b.get(chaveOrd) ?? -1) - (a.get(chaveOrd) ?? -1)) || a.nome.localeCompare(b.nome));
     return out;
-  }, [t, q, ord, chaves, subs, tipo, ativoQ]);
+  }, [t, todas, q, ord, tipo, ativoQ]);
   if (inv.loading) return <LoadingBlock lines={4} label="Carregando inventário" />;
   if (inv.error || !t) return <EmptyState title="Inventário indisponível" tone="warn">{inv.error ?? `Esta distribuidora não tem ${TITULO[tipo].toLowerCase()} cadastrados.`}</EmptyState>;
   const sel = linhas.find((x) => x.chave === selQ) ?? null;
   const cols = colunasDe(tipo, t.cols);
-  const ativoSel = tipo === "conj" && ativoQ && cols.includes(ativoQ) ? ativoQ : null;
+  const naoAd = NAO_ADITIVAS[tipo] ?? new Set<string>();
+  const ativoSel = tipo === "conj" && ativoQ && cols.includes(ativoQ) && !naoAd.has(ativoQ) ? ativoQ : null;
   /* Totalizadores por coluna (NUC-34): somados sobre TODAS as linhas da lista (não só as 400 exibidas), separando os objetos com
    * vínculo dos registros sem código / com código sem cadastro. Cada coluna tem a sua unidade; não existe total geral entre colunas. */
   const reais = linhas.filter((x) => !(x.chave in ESPECIAL));
@@ -108,6 +117,8 @@ function Tabela({ ds, tipo, dist, chaves, subs, nota }: { ds: Dataset; tipo: Tip
   const totEsp = Object.fromEntries(cols.map((c) => [c, somaCol(especiais, c)]));
   // nulo no inventário = nenhum registro agrupado na chave; se só há registros sem vínculo, o total vinculado é zero comprovado
   const totVin = Object.fromEntries(cols.map((c) => { const v = somaCol(reais, c); return [c, v === null && totEsp[c] !== null ? 0 : v]; }));
+  // denominador da participação: mesmo ativo em TODAS as linhas do recorte (com e sem vínculo), independente da busca
+  const denPart = ativoSel ? (somaCol(todas, ativoSel) ?? 0) : 0;
   const cob = (c: string) => { const a = totVin[c], b = totEsp[c]; return a !== null && b !== null && a + b > 0 ? a / (a + b) : a !== null && b === null ? 1 : null; };
   const pctTxt = (x: number | null) => (x === null ? "N/D" : `${(x * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`);
   const meta = (c: string) => METRICAS.find((x) => x[0] === c)!;
@@ -126,7 +137,7 @@ function Tabela({ ds, tipo, dist, chaves, subs, nota }: { ds: Dataset; tipo: Tip
         <span className="caption" data-testid="inv-contagem">{reais.length} {TITULO[tipo].toLowerCase()}{nota ? ` · ${nota}` : ""}</span>
         {tipo === "conj" && (
           <Picker label="Ativo" value={ativoSel ?? "__todos"} compact width={260} testId="inv-ativo"
-            options={[{ value: "__todos", label: "Todos os ativos" }, ...cols.map((c) => ({ value: c, label: meta(c)[1], meta: meta(c)[2] }))]} onChange={(v) => setAtivoQ(v === "__todos" ? null : v)} />
+            options={[{ value: "__todos", label: "Todos os ativos" }, ...cols.filter((c) => !naoAd.has(c)).map((c) => ({ value: c, label: meta(c)[1], meta: meta(c)[2] }))]} onChange={(v) => setAtivoQ(v === "__todos" ? null : v)} />
         )}
         <span style={{ flex: 1 }} />
         <Button size="sm" onClick={exportCSV} disabled={!linhas.length} data-testid="inv-csv"><Download size={13} /> CSV</Button>
@@ -151,7 +162,7 @@ function Tabela({ ds, tipo, dist, chaves, subs, nota }: { ds: Dataset; tipo: Tip
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(sel?.chave === x.chave ? null : x.chave); } }}>
                 <td><span className={s.invName} title={nomeDe(x)}>{nomeDe(x)}</span>{!(x.chave in ESPECIAL) && <span className={s.code} style={{ marginLeft: 0 }}>{x.chave}</span>}</td>
                 {tipo === "ctmt" && <td style={{ textAlign: "left" }}>{subNome.get(String(x.get("sub") ?? x.r[t.cols.indexOf("sub")])) || <span className="faint">—</span>}</td>}
-                {ativoSel && <td>{(() => { const v = x.get(ativoSel), d = (totVin[ativoSel] ?? 0) + (totEsp[ativoSel] ?? 0); return typeof v === "number" && d > 0 ? pctTxt(v / d) : <span className="faint">—</span>; })()}</td>}
+                {ativoSel && <td>{(() => { const v = x.get(ativoSel); return typeof v === "number" && denPart > 0 ? pctTxt(v / denPart) : <span className="faint">—</span>; })()}</td>}
                 {cols.map((c) => <td key={c}>{x.get(c) === null ? <span className="faint" title="nenhum registro vinculado">—</span> : fmt(x.get(c), medidaDe(meta(c)[2]))}</td>)}
               </tr>
             ))}
@@ -161,27 +172,27 @@ function Tabela({ ds, tipo, dist, chaves, subs, nota }: { ds: Dataset; tipo: Tip
               <th scope="row">Total de {reais.length} {TITULO[tipo].toLowerCase()} com vínculo</th>
               {tipo === "ctmt" && <td />}
               {ativoSel && <td>{totVin[ativoSel] !== null ? pctTxt(cob(ativoSel)) : "N/D"}</td>}
-              {cols.map((c) => <td key={c} data-testid={`inv-total-${c}`} title={totVin[c] === null ? "nenhum registro deste ativo na distribuidora" : undefined}>{totVin[c] === null ? "N/D" : fmt(totVin[c], medidaDe(meta(c)[2]))}</td>)}
+              {cols.map((c) => <td key={c} data-testid={`inv-total-${c}`} title={naoAd.has(c) ? MOTIVO_NAO_ADITIVA : totVin[c] === null ? "nenhum registro deste ativo na distribuidora" : undefined}>{naoAd.has(c) ? <>N/D<span className="sr-only">: {MOTIVO_NAO_ADITIVA}</span></> : totVin[c] === null ? "N/D" : fmt(totVin[c], medidaDe(meta(c)[2]))}</td>)}
             </tr>
             {especiais.length > 0 && (
               <tr>
                 <th scope="row">Sem vínculo identificável ({especiais.map((x) => ESPECIAL[x.chave].toLowerCase()).join("; ")})</th>
                 {tipo === "ctmt" && <td />}
                 {ativoSel && <td />}
-                {cols.map((c) => <td key={c} data-testid={`inv-semvinculo-${c}`}>{totEsp[c] === null ? <span className="faint">—</span> : fmt(totEsp[c], medidaDe(meta(c)[2]))}</td>)}
+                {cols.map((c) => <td key={c} data-testid={`inv-semvinculo-${c}`}>{naoAd.has(c) || totEsp[c] === null ? <span className="faint">—</span> : fmt(totEsp[c], medidaDe(meta(c)[2]))}</td>)}
               </tr>
             )}
             <tr>
               <th scope="row">Cobertura do vínculo</th>
               {tipo === "ctmt" && <td />}
               {ativoSel && <td />}
-              {cols.map((c) => <td key={c} data-testid={`inv-cobertura-${c}`}>{pctTxt(cob(c))}</td>)}
+              {cols.map((c) => <td key={c} data-testid={`inv-cobertura-${c}`}>{naoAd.has(c) ? "N/D" : pctTxt(cob(c))}</td>)}
             </tr>
           </tfoot>
         </table>
       </div>
       {linhas.length > 400 && <p className="caption" style={{ marginTop: 6 }} data-testid="inv-truncado">Mostrando as 400 primeiras linhas pela ordenação, de {linhas.length}; os totais acima somam a lista completa. Use a busca ou o CSV para ver todas.</p>}
-      <p className={s.note} data-testid="inv-nota-totais"><Info size={13} aria-hidden /><span>Totais por coluna, cada um na sua unidade (não há total geral entre colunas){q ? ", somando só as linhas da busca" : ""}. “Sem vínculo identificável” reúne registros sem código informado ou com código sem cadastro correspondente, que não são atribuídos a {TITULO[tipo].toLowerCase()} existentes; “—” indica nenhum registro vinculado ao objeto; N/D no total, nenhum registro do ativo na distribuidora.{ativoSel ? ` Participação: ${meta(ativoSel)[1].toLowerCase()} do ${SINGULAR[tipo]} ÷ total do mesmo ativo na distribuidora (com e sem vínculo).` : ""}</span></p>
+      <p className={s.note} data-testid="inv-nota-totais"><Info size={13} aria-hidden /><span>Totais por coluna, cada um na sua unidade (não há total geral entre colunas){q ? ", somando só as linhas da busca" : ""}. “Sem vínculo identificável” reúne registros sem código informado ou com código sem cadastro correspondente, que não são atribuídos a {TITULO[tipo].toLowerCase()} existentes; “—” indica nenhum registro vinculado ao objeto; N/D no total, nenhum registro do ativo na distribuidora.{naoAd.size ? ` ${[...naoAd].filter((c) => cols.includes(c)).map((c) => meta(c)[1]).join(" e ")}: contagem distinta por ${SINGULAR[tipo]}, ${MOTIVO_NAO_ADITIVA}; sem total nem participação.` : ""}{ativoSel ? ` Participação: ${meta(ativoSel)[1].toLowerCase()} do ${SINGULAR[tipo]} ÷ total do mesmo ativo na distribuidora (com e sem vínculo), independente da busca.` : ""}</span></p>
       {sel && (
         <div className={s.detail} data-testid="inv-detalhe" aria-live="polite">
           <div className="headline" style={{ fontSize: "1rem" }}>{nomeDe(sel)} {!(sel.chave in ESPECIAL) && <span className={s.code}>{sel.chave}</span>}</div>

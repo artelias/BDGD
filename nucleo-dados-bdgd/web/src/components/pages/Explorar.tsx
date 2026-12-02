@@ -3,8 +3,7 @@ import { Patrimonio } from "./Patrimonio";
 import { Code2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo } from "react";
-import { FiltrosUniversais } from "@/components/filtros/FiltrosUniversais";
-import { ativoEquivalente, distsDaInfra, distsTerritoriais, MAX_DISTS_INFRA, opcoesCoerentes, podarInfra } from "@/lib/filtros-universais";
+import { ativoEquivalente, distsDaInfra, MAX_DISTS_INFRA, opcoesCoerentes, podarInfra, UNIVERSAL_VAZIO } from "@/lib/filtros-universais";
 import { useFiltroUniversal, useIndiceTerritorial, useInventarios, useRelacoes } from "@/lib/filtros-universais-hooks";
 import { ConceitoPainel } from "@/components/explorar/ConceitoPainel";
 import { EntidadeTecnica } from "@/components/explorar/EntidadeTecnica";
@@ -52,13 +51,15 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
   const escopo = useMemo(() => lerEscopo(ds, escopoQ, distsQ), [ds, escopoQ, distsQ]);
   const dists = useMemo(() => distsDoEscopo(ds, escopo), [ds, escopo]);
   const S = useMemo(() => new Set(dists), [dists]);
-  // recorte universal (NUC-26): compartilhado por todas as análises e preservado ao trocar de ativo, A1/A2 ou gráfico
-  const { u, set: setU, limpar: limparU, ativo: universal } = useFiltroUniversal();
+  /* Explorar mantém a tela de antes (sem a barra de recorte universal). Subestação, Alimentador e Conjunto entram só nas
+   * Características e no Analisar por (NUC-33); a escolha fica na URL (u_sub, u_ctmt, u_conj) e é preservada ao trocar de ativo.
+   * Localização e município seguem como características comuns do ativo. */
+  const { u: uUrl, set: setU } = useFiltroUniversal();
+  const u = useMemo(() => ({ ...UNIVERSAL_VAZIO, sub: uUrl.sub, ctmt: uUrl.ctmt, conj: uUrl.conj }), [uUrl]);
+  const universal = u.sub.length + u.ctmt.length + u.conj.length > 0;
   const infraDists = useMemo(() => distsDaInfra(u), [u]);
   const indice = useIndiceTerritorial().data;
-  const distsRecorte = useMemo(() => distsTerritoriais(u, indice), [u, indice]);
-  // com município escolhido, a infraestrutura listada é a das distribuidoras que o atendem (cubo territorial)
-  const escopoInfra = escopo.modo !== "brasil" ? dists : infraDists ? [...infraDists] : u.municipio.length && distsRecorte ? [...distsRecorte].sort((a, b) => a - b) : [];
+  const escopoInfra = escopo.modo !== "brasil" ? dists : infraDists ? [...infraDists] : [];
   const relacoes = useRelacoes(indice, escopoInfra.length <= MAX_DISTS_INFRA ? escopoInfra : []);
   const coerentes = useMemo(() => (relacoes.data.length ? opcoesCoerentes(relacoes.data, u) : undefined), [relacoes.data, u]);
   const inventarios = useInventarios([...(escopoInfra.length <= MAX_DISTS_INFRA ? escopoInfra : []), ...(infraDists ?? [])]);
@@ -90,11 +91,6 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
       </header>
 
       <EscopoSeletor ds={ds} value={escopo} onChange={setEscopo} />
-      <div style={{ marginTop: 10 }}>
-        <FiltrosUniversais ds={ds} u={u} onChange={setU} onLimpar={limparU} escopoInfra={escopoInfra} inventarios={inventarios.data} carregandoInv={inventarios.loading} testId="explorar-universal"
-          coerentes={coerentes} territorial={!!indice}
-          motivoInfra="Escolha um município, ou o escopo Distribuidoras (ou um grupo) com até 12 distribuidoras, para listar subestações, alimentadores e conjuntos (os códigos são próprios de cada distribuidora)." />
-      </div>
 
       <div className={s.layout}>
         <nav className={s.rail} aria-label="Ativos">
@@ -131,7 +127,7 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
                 dists={S} scope={dists.length === 1 ? { tipo: "dist", id: dists[0] } : { tipo: "brasil" }} u={u} />
             </section>
           ) : (
-            <ConceitoPainel ds={ds} item={item} escopo={escopo} avancado={avancado} u={u} inventarios={inventarios.data} onU={setU} />
+            <ConceitoPainel ds={ds} item={item} escopo={escopo} avancado={avancado} u={u} inventarios={inventarios.data} onU={setU} escopoInfra={escopoInfra} coerentes={coerentes} />
           )}
         </div>
       </div>

@@ -24,7 +24,43 @@ export function rotuloInfra(ds: Dataset, inventarios: Record<number, InventarioD
   return `${nome || k.chave}${sig}`;
 }
 
-/** Barra de recorte universal compartilhada pela Matriz Nacional e pelo Explorar. */
+/** Opções de Subestação/Alimentador/Conjunto a partir dos inventários das DISTs (até MAX_DISTS_INFRA). Usada pela barra da
+ *  Matriz e pelas Características do Explorar. */
+export function opcoesInfraDe(ds: Dataset, inventarios: Record<number, InventarioData | undefined>, escopoInfra: number[], u: FiltroUniversal,
+  coerentes?: Partial<Record<NivelInfra | "municipio", Set<string>>>): Record<NivelInfra, MultiOption[]> {
+  const out: Record<NivelInfra, MultiOption[]> = { sub: [], ctmt: [], conj: [] };
+  if (!(escopoInfra.length > 0 && escopoInfra.length <= MAX_DISTS_INFRA)) return out;
+  const multi = escopoInfra.length > 1;
+  for (const d of escopoInfra) {
+    const inv = inventarios[d];
+    if (!inv) continue;
+    const sigla = ds.dist(d) ? displayName(ds.dist(d)!) : `DIST ${d}`;
+    const subNome = new Map((inv.sub?.rows ?? []).map((r) => [String(r[0]), String(r[inv.sub!.cols.indexOf("nome")] ?? "")]));
+    for (const n of NIVEIS) {
+      const tab = inv[n];
+      if (!tab) continue;
+      const ic = tab.cols.indexOf("chave"), inome = tab.cols.indexOf("nome"), isub = tab.cols.indexOf("sub");
+      for (const r of tab.rows) {
+        const chave = String(r[ic]);
+        if (CHAVES_TECNICAS.has(chave)) continue;
+        const cod = chaveInfra(d, chave);
+        if (coerentes?.[n] && !coerentes[n]!.has(cod) && !u[n].includes(cod)) continue;
+        const nome = String(r[inome] ?? "") || chave;
+        const seCad = isub >= 0 ? subNome.get(String(r[isub])) : undefined;
+        out[n].push({
+          value: cod, label: nome, keywords: `${chave} ${seCad ?? ""}`,
+          // alimentadores agrupados pela SE do cadastro (CTMT.SUB): só navegação; os valores usam o campo CTMT de cada ativo
+          group: n === "ctmt" && !multi ? (seCad ? `SE ${seCad} (cadastro)` : "Sem SE no cadastro") : multi ? sigla : undefined,
+          meta: chave !== nome ? chave : undefined,
+        });
+      }
+    }
+  }
+  for (const n of NIVEIS) out[n].sort((a, b) => (a.group ?? "").localeCompare(b.group ?? "") || a.label.localeCompare(b.label, "pt-BR"));
+  return out;
+}
+
+/** Barra de recorte universal da Matriz Nacional. */
 export function FiltrosUniversais({ ds, u, onChange, onLimpar, escopoInfra, motivoInfra, inventarios, carregandoInv, coerentes, territorial = false, testId = "universal" }: {
   ds: Dataset; u: FiltroUniversal; onChange: (p: Partial<FiltroUniversal>) => void; onLimpar: () => void;
   /** DISTs cujos elementos de infraestrutura podem ser listados (os códigos são próprios de cada DIST) */
@@ -48,37 +84,7 @@ export function FiltrosUniversais({ ds, u, onChange, onLimpar, escopoInfra, moti
       .map((m) => ({ value: m.code, label: m.label, group: m.uf, keywords: m.code, meta: `${m.dists.length} DIST` }));
   }, [mun.lista, escopoInfra, u, coerentes]);
 
-  const opInfra = useMemo(() => {
-    const out: Record<NivelInfra, MultiOption[]> = { sub: [], ctmt: [], conj: [] };
-    if (!infraOk) return out;
-    for (const d of escopoInfra) {
-      const inv = inventarios[d];
-      if (!inv) continue;
-      const sigla = ds.dist(d) ? displayName(ds.dist(d)!) : `DIST ${d}`;
-      const subNome = new Map((inv.sub?.rows ?? []).map((r) => [String(r[0]), String(r[inv.sub!.cols.indexOf("nome")] ?? "")]));
-      for (const n of NIVEIS) {
-        const tab = inv[n];
-        if (!tab) continue;
-        const ic = tab.cols.indexOf("chave"), inome = tab.cols.indexOf("nome"), isub = tab.cols.indexOf("sub");
-        for (const r of tab.rows) {
-          const chave = String(r[ic]);
-          if (CHAVES_TECNICAS.has(chave)) continue;
-          const cod = chaveInfra(d, chave);
-          if (coerentes?.[n] && !coerentes[n]!.has(cod) && !u[n].includes(cod)) continue;
-          const nome = String(r[inome] ?? "") || chave;
-          const seCad = isub >= 0 ? subNome.get(String(r[isub])) : undefined;
-          out[n].push({
-            value: chaveInfra(d, chave), label: nome, keywords: `${chave} ${seCad ?? ""}`,
-            // alimentadores agrupados pela SE do cadastro (CTMT.SUB): só navegação; os valores usam o campo CTMT de cada ativo
-            group: n === "ctmt" && !multi ? (seCad ? `SE ${seCad} (cadastro)` : "Sem SE no cadastro") : multi ? sigla : undefined,
-            meta: chave !== nome ? chave : undefined,
-          });
-        }
-      }
-    }
-    for (const n of NIVEIS) out[n].sort((a, b) => (a.group ?? "").localeCompare(b.group ?? "") || a.label.localeCompare(b.label, "pt-BR"));
-    return out;
-  }, [infraOk, escopoInfra, inventarios, ds, multi, coerentes, u]);
+  const opInfra = useMemo(() => opcoesInfraDe(ds, inventarios, escopoInfra, u, coerentes), [escopoInfra, inventarios, ds, coerentes, u]);
 
   const rotMun = (c: string) => mun.porCodigo.get(c)?.label ?? c;
   const chips: Array<{ k: string; label: string; clear: () => void }> = [];

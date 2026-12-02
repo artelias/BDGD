@@ -84,15 +84,14 @@ test.describe("NUC-34 — cartões Todos / Por equipamento", () => {
     expect(num(await page.getByTestId("inv-total-trafo_dist").innerText())).toBe(soma(inv, "trafo_dist"));
   });
 
-  test("Circuitos AT: identidade CTAT preservada (rede AT, sem colunas de CTMT)", async ({ page }) => {
-    await page.goto("/explorar/?ativo=circuitos_at&escopo=dists&dists=7019&vis=equipamento");
+  test("Circuitos AT mantêm o formato anterior: cartões por tensão e inventário por CTAT com totalizadores", async ({ page }) => {
+    await page.goto("/explorar/?ativo=circuitos_at&escopo=dists&dists=7019");
+    await expect(page.getByTestId("cartao-por-equipamento")).toHaveCount(0);
     const inv = (await inventario(page, 7019)).ctat;
     const cab = page.getByTestId("inv-tabela").locator("thead");
     await expect(cab).toContainText("Rede de alta tensão (km)");
     await expect(cab).not.toContainText("Rede de média tensão");
     expect(num(await page.getByTestId("inv-total-rede_at_km").innerText())).toBeCloseTo(soma(inv, "rede_at_km"), -1);
-    await page.getByTestId("cartao-todos").click();
-    await expect(page.getByTestId("analisar-por")).toContainText("Tensão nominal");
   });
 
   test("Conjuntos: tabela multicoluna preservada; ativo opcional com participação homogênea; totalizadores", async ({ page }) => {
@@ -108,6 +107,20 @@ test.describe("NUC-34 — cartões Todos / Por equipamento", () => {
     const total = soma(inv, "trafo_dist") + soma(inv, "trafo_dist", true);
     const maior = Math.max(...inv.rows.filter((r) => !ESPECIAL.has(String(r[0]))).map((r) => (r[inv.cols.indexOf("trafo_dist")] as number) ?? 0));
     expect(Math.abs(num(primeira[1]) - (maior / total) * 100)).toBeLessThan(0.11);
+  });
+
+  test("Codex R4 #2/#3: Conjuntos — colunas não aditivas sem total; participação não muda com a busca", async ({ page }) => {
+    await page.goto("/explorar/?ativo=conjuntos&escopo=dists&dists=7019");
+    await expect(page.getByTestId("inv-total-alimentadores")).toContainText("N/D");
+    await expect(page.getByTestId("inv-total-subestacoes")).toContainText("N/D");
+    await page.goto("/explorar/?ativo=conjuntos&escopo=dists&dists=7019&inv_ativo=trafo_dist");
+    const inv = (await inventario(page, 7019)).conj;
+    const r = inv.rows.find((x) => String(x[1]).includes("BAIXO SOLIMOES"))!;
+    const esperado = ((r[inv.cols.indexOf("trafo_dist")] as number) / (soma(inv, "trafo_dist") + soma(inv, "trafo_dist", true))) * 100;
+    await page.getByTestId("inv-busca").fill("BAIXO SOLIMOES");
+    const td = await page.getByTestId("inv-tabela").locator("tbody tr").first().locator("td").allInnerTexts();
+    expect(Math.abs(num(td[1]) - esperado)).toBeLessThan(0.11);
+    expect(num(td[1])).toBeLessThan(100);
   });
 
   test("@mobile Subestações por equipamento cabe na tela (rolagem só na tabela)", async ({ page }) => {

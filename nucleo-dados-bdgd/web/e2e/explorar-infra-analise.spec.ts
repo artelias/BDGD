@@ -20,7 +20,7 @@ function somaPor(t: Terr, filtro: Record<string, string>, por: string) {
 }
 
 test.describe("NUC-33 — Explorar por infraestrutura", () => {
-  test("EPB → município → subestação → transformadores de distribuição → Analisar por Alimentador: tabela = cubo territorial", async ({ page }) => {
+  test("EPB → município (Características) → subestação (Características) → transformadores de distribuição → Analisar por Alimentador: tabela = cubo territorial", async ({ page }) => {
     const t = await terr(page, "transformadores", 6600);
     // município e subestação com mais transformadores de distribuição (escolha determinística a partir do próprio arquivo)
     const porMun = somaPor(t, { tipo: "565" }, "municipio");
@@ -29,7 +29,7 @@ test.describe("NUC-33 — Explorar por infraestrutura", () => {
     const sub = [...porSub].filter(([k]) => !/SEM_CODIGO|NA$|SEM_VINCULO/.test(k)).sort((a, b) => b[1] - a[1])[0][0];
     const esperado = somaPor(t, { tipo: "565", municipio: mun, sub }, "ctmt");
     const total = [...esperado.values()].reduce((a, b) => a + b, 0);
-    await page.goto(`/explorar/?ativo=transformadores&escopo=dists&dists=6600&c=565&u_mun=${mun}&u_sub=${sub}&por=ctmt`);
+    await page.goto(`/explorar/?ativo=transformadores&escopo=dists&dists=6600&c=565&f=municipio:${mun}&u_sub=${sub}&por=ctmt`);
     await expect.poll(async () => num(await page.getByTestId("valor-recorte").innerText())).toBe(total);
     await expect(page.getByTestId("analisar-por")).toContainText("Alimentador");
     const linhas = page.getByTestId("tabela-categorias").locator("tbody tr");
@@ -39,9 +39,11 @@ test.describe("NUC-33 — Explorar por infraestrutura", () => {
     expect(vals.sort((a, b) => b - a)).toEqual([...esperado.values()].sort((a, b) => b - a));
     // Do Brasil não se aplica a categorias próprias de uma distribuidora (motivo explícito, nunca 100% artificial)
     await expect(linhas.first().locator('td[data-testid^="do-brasil-"]')).toContainText("N/D");
-    // Características e barra universal compartilham o estado: a subestação escolhida aparece nas duas
+    // a subestação escolhida aparece nas Características e no recorte aplicado (um único estado: u_sub na URL); sem barra universal
+    await expect(page.getByTestId("explorar-universal")).toHaveCount(0);
     await expect(page.getByTestId("filtro-sub")).toBeVisible();
     await expect(page.getByTestId("filtro-sub")).not.toContainText("Todos");
+    await expect(page.getByTestId("chips-recorte")).toContainText("Subestação:");
     // CSV com a mesma população
     const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("explorar-csv").click()]);
     const csv = Buffer.concat(await (await dl.createReadStream()).toArray()).toString("utf8").trim().split(/\r?\n/);
@@ -71,6 +73,18 @@ test.describe("NUC-33 — Explorar por infraestrutura", () => {
     expect(page.url()).not.toMatch(/[?&]f=sub/);
     await page.getByTestId("menu-religadores").click();
     await expect.poll(() => decodeURIComponent(page.url())).toMatch(/u_sub=6600:/);
+  });
+
+  test("Codex R4 #1: característica fora do cubo territorial bloqueia o agrupamento por infraestrutura (nunca amplia a população)", async ({ page }) => {
+    await page.goto("/explorar/?ativo=transformadores&escopo=dists&dists=7019&c=565&f=classe_tensao:2");
+    const antes = num(await page.getByTestId("valor-recorte").innerText());
+    await page.getByTestId("analisar-por").click();
+    await expect(page.getByRole("option", { name: "Subestação", exact: true })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("infra-indisponivel")).toContainText("sem característica fora do cubo");
+    // mesmo forçando pela URL, a fonte não troca e o filtro continua valendo
+    await page.goto("/explorar/?ativo=transformadores&escopo=dists&dists=7019&c=565&f=classe_tensao:2&por=sub");
+    await expect.poll(async () => num(await page.getByTestId("valor-recorte").innerText())).toBe(antes);
   });
 
   test("@mobile Analisar por Alimentador cabe na tela", async ({ page }) => {

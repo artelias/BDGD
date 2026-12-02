@@ -41,33 +41,7 @@ const FLORESTA = inv26.sub.rows.find((r: unknown[]) => r[1] === "SE FLORESTA");
 const SUB = `26:${FLORESTA[0]}`;
 const ci = (c: string) => inv26.sub.cols.indexOf(c);
 
-test.describe("NUC-26 — recorte universal no Explorar", () => {
-  test("localização urbana: resumo, cartões, tabela e CSV no mesmo universo filtrado", async ({ page }) => {
-    await page.goto("/explorar/?ativo=transformadores&escopo=dists&dists=26&u_area=UB&c=565");
-    const esperado = somaCubo("transformadores", "principal", { tipo: ["565"], area: ["UB"] }, 26);
-    await expect.poll(() => valor(page)).toBe(esperado);
-    await expect(page.getByTestId("cartao-565")).toContainText(esperado.toLocaleString("pt-BR"));
-    await expect(page.getByTestId("explorar-universal-chips")).toContainText("Localização: Urbana");
-    const { nome, txt } = await csv(page);
-    expect(nome).toContain("_recorte-universal");
-    const ls = linhasCsv(txt);
-    expect(ls.every((l) => l.recorte.includes("area:UB"))).toBe(true);
-    expect(ls.reduce((x, l) => x + Number(l.valor || 0), 0)).toBe(esperado);
-    expect(ls[0].fonte).toContain("u_area=UB");
-  });
-
-  test("o recorte universal sobrevive à troca de ativo e de análise", async ({ page }) => {
-    await page.goto("/explorar/?ativo=transformadores&escopo=dists&dists=26&u_area=NU");
-    await page.getByTestId("menu-chaves").click();
-    await expect.poll(() => decodeURIComponent(page.url())).toContain("ativo=chaves");
-    expect(decodeURIComponent(page.url())).toContain("u_area=NU");
-    await expect.poll(() => valor(page)).toBe(somaCubo("seccionamento", "principal", { tipo: ["160"], area: ["NU"] }, 26));
-    await page.goto("/explorar/?ativo=chaves&escopo=dists&dists=26&u_area=NU&por=fases");
-    await expect(page.getByTestId("analise")).toContainText("por fases");
-    const ls = linhasCsv((await csv(page)).txt);
-    expect(ls.reduce((x, l) => x + Number(l.valor || 0), 0)).toBe(somaCubo("seccionamento", "principal", { tipo: ["160"], area: ["NU"] }, 26));
-  });
-
+test.describe("NUC-26/33 — Subestação, Alimentador e Conjunto no Explorar (sem barra de recorte universal)", () => {
   test("subestação: Transformadores + cartão TUC 565 pelo cubo territorial; = inventário publicado; gráfico, tabela e CSV coincidem", async ({ page }) => {
     await page.goto(`/explorar/?ativo=transformadores&escopo=dists&dists=26&u_sub=${SUB}&c=565`);
     const v = somaTerr("transformadores", 26, { sub: [SUB], tipo: ["565"] });
@@ -92,34 +66,6 @@ test.describe("NUC-26 — recorte universal no Explorar", () => {
     expect(decodeURIComponent(page.url())).toContain(`u_sub=${SUB}`);
   });
 
-  test("município: guarda de cobertura (Transformadores sem EQTRM no cubo municipal) e item com fonte completa", async ({ page }) => {
-    await page.goto("/explorar/?ativo=transformadores&escopo=dists&dists=26&u_mun=1200401");
-    await expect(page.getByTestId("guarda-cobertura")).toContainText("EQTRM");
-    await expect(page.getByTestId("valor-recorte")).toHaveText("N/D");
-    await page.goto("/explorar/?ativo=transformadores&escopo=dists&dists=26&u_mun=1200401&c=565");
-    await expect.poll(() => valor(page)).toBe(somaCubo("transformadores", "municipio", { municipio: ["1200401"], tipo: ["565"] }, 26));
-    await expect(page.getByTestId("guarda-cobertura")).toHaveCount(0);
-  });
-
-  test("A1/A2 por entidade: localização via facetas, A2 suspenso no recorte e restaurado ao limpar", async ({ page }) => {
-    const f = ler("facetas/UCBT.json");
-    const fac = f.facets.find((x: { dims: string[] }) => x.dims.join("+") === "ARE_LOC+CLAS_SUB");
-    let esperado = 0;
-    for (const [d, codes, vals] of f.rows[fac.id]) if (d === 26 && codes[fac.dims.indexOf("ARE_LOC")] === "UB") esperado += vals.quantidade_registros ?? 0;
-    await page.goto("/explorar/?ent=UCBT&tec=UCBT&escopo=dists&dists=26&a1=CLAS_SUB&metrica=quantidade_registros&u_area=UB");
-    const tec = page.getByTestId("visao-tecnica");
-    await expect(tec.getByTestId("recorte-universal-facetas")).toContainText("Urbano");
-    const ls = linhasCsv((await csv(page, tec.getByTestId("explorar-csv"))).txt);
-    expect(ls.reduce((x, l) => x + Number(l.valor || 0), 0)).toBe(esperado);
-    expect(ls[0].filtro).toBe("ARE_LOC=UB");
-    // A2 com município: não há cubo de três dimensões -> suspenso, sem apagar a escolha
-    await page.goto("/explorar/?ent=UCBT&tec=UCBT&escopo=dists&dists=26&a1=ARE_LOC&c1=UB&a2=CLAS_SUB&u_mun=1200401");
-    await expect(tec.getByTestId("a2-suspenso")).toBeVisible();
-    await page.getByTestId("explorar-universal-limpar").click();
-    await expect(tec.getByTestId("a2-suspenso")).toHaveCount(0);
-    expect(decodeURIComponent(page.url())).toContain("a2=CLAS_SUB");
-  });
-
   test("característica fora do cubo territorial fica indisponível com motivo, sem número", async ({ page }) => {
     await page.goto(`/explorar/?ativo=transformadores&escopo=dists&dists=26&u_sub=${SUB}&c=565&f=classe_tensao:7`);
     await expect(page.getByTestId("recorte-indisponivel")).toContainText("classe de tensão fica sem fonte exata neste recorte");
@@ -141,23 +87,6 @@ test.describe("NUC-26 — recorte universal no Explorar", () => {
     await page.goto("/explorar/?ativo=transformadores&escopo=dists&dists=83&u_sub=83:SFOR&f=tipo:570&m=potencia_kva");
     await expect(page.getByTestId("valor-recorte")).toHaveText("N/D");
     await expect(page.getByTestId("guarda-vinculo")).toContainText(/TPOTAPRT|sem valor homologado/);
-  });
-
-  test("guarda de vínculo vale para cada medida: sem localização identificável, quantidade e potência ficam N/D", async ({ page }) => {
-    await page.goto(`/explorar/?ativo=reguladores&escopo=dists&dists=26&u_sub=${SUB}&u_area=UB`);
-    await expect(page.getByTestId("valor-recorte")).toHaveText("N/D");
-    await expect(page.getByTestId("valor-potencia")).toHaveText("N/D");
-    await expect(page.getByTestId("guarda-vinculo")).toContainText("não identifica localização");
-  });
-
-  test("CSV com recorte universal declara status e motivo do resumo quando a cobertura é parcial", async ({ page }) => {
-    await page.goto("/explorar/?ativo=transformadores&escopo=dists&dists=26&u_mun=1200401");
-    await expect(page.getByTestId("valor-recorte")).toHaveText("N/D");
-    const ls = linhasCsv((await csv(page)).txt);
-    expect(ls.length).toBeGreaterThan(0);
-    expect(ls.every((l) => l.status_resumo === "parcial_total_nd")).toBe(true);
-    expect(ls[0].distribuidoras_excluidas).toBe("26");
-    expect(ls[0].motivo_resumo).toMatch(/DIST 26/);
   });
 
   test("A1/A2 com subestação: sem fonte declarada e sem números sem recorte", async ({ page }) => {
@@ -187,7 +116,7 @@ test.describe("NUC-26 — recorte universal no Explorar", () => {
   test("@mobile recorte universal no Explorar cabe na tela e mantém o valor", async ({ page }) => {
     await page.goto(`/explorar/?ativo=transformadores&escopo=dists&dists=26&u_sub=${SUB}&c=565`);
     const vw = page.viewportSize()!.width;
-    for (const id of ["explorar-universal", "explorar-universal-sub", "explorar-universal-limpar", "valor-recorte"]) {
+    for (const id of ["filtro-sub", "chips-recorte", "valor-recorte"]) {
       const b = (await page.getByTestId(id).boundingBox())!;
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x + b.width).toBeLessThanOrEqual(vw + 1);
