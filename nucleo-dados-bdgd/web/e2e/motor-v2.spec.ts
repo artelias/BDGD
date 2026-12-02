@@ -138,9 +138,18 @@ for (const w of [1440, 1024, 901, 900, 768, 390, 320]) {
 
 test("motor v2: laboratório separado do motor publicado, com aviso público, notas de proveniência e aviso no CSV", async ({ page }) => {
   await page.goto("/previsoes/");
+  // NUC-32: portão aberto, Previsões abre com o explorador do Motor V2 ANTES do motor anterior (V1), em seções separadas
   const chamada = vis(page, "motor-v2-chamada");
   await expect(chamada).toBeVisible();
-  await expect(vis(page, "motor-v2")).toHaveCount(0);                     // nenhum número do Motor V2 na página do motor publicado
+  await expect(vis(page, "motor-v2")).toBeVisible();
+  const ordem = await page.evaluate(() => { const v2 = document.querySelector('[data-testid="motor-v2"]'), v1 = document.querySelector('[data-testid="cenarios-motor"]');
+    return !!v2 && !!v1 && !!(v2.compareDocumentPosition(v1) & Node.DOCUMENT_POSITION_FOLLOWING); });
+  expect(ordem).toBe(true);
+  await expect(vis(page, "previsoes-motor-anterior")).toContainText("não comparáveis");
+  await expect(vis(page, "motor-v2").getByTestId("motor-v2-distincao")).toContainText("mais abaixo nesta página");
+  // o V2 não entra nas tabelas/gráficos do V1 nem o contrário
+  await expect(vis(page, "cenarios-motor").getByTestId("motor-v2-tabela")).toHaveCount(0);
+  await expect(vis(page, "motor-v2").getByTestId("cenarios-cartoes")).toHaveCount(0);
   await chamada.getByTestId("motor-v2-link-laboratorio").click();
   await expect(page).toHaveURL(/\/laboratorio-motor-v2\/$/);
   const s = sec(page);
@@ -149,6 +158,9 @@ test("motor v2: laboratório separado do motor publicado, com aviso público, no
   await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("dist:5697");
   await s.getByLabel("Ativo e métrica do Motor V2").selectOption("chaves|quantidade");
   await expect(s.getByTestId("motor-v2-notas-decisoes")).toContainText("ponte cadastral municipal Celesc 2023");
+  // NUC-32: o painel do modelo diz quais variáveis o modelo escolhido usou (ou que não há variável explicativa), sem inferência
+  await expect(s.getByTestId("motor-v2-variaveis")).toContainText("Variáveis usadas pelo modelo");
+  await expect(s.getByTestId("motor-v2-variaveis")).toContainText(/Nenhuma variável explicativa|Medidas no ano anterior|não estão registradas/);
   const csv = decodeURIComponent((await s.getByTestId("motor-v2-csv").getAttribute("href"))!.split(",").slice(1).join(","));
   const linhas = csv.trim().split("\n").map((l) => l.split(";"));
   expect(linhas[0].at(-1)).toBe("aviso");

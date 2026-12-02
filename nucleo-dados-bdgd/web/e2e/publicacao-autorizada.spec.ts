@@ -27,5 +27,10 @@ test("publicação autorizada: rótulos experimentais, navegação sem corte e o
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   await page.goto("/previsoes/");
-  await expect(page.getByTestId("motor-v2-chamada").filter({ visible: true })).toContainText("laboratório experimental");
+  await expect(page.getByTestId("motor-v2-chamada").filter({ visible: true })).toContainText("Laboratório Motor V2");
+  // publicação autorizada: Previsões abre com o Motor V2 rotulado "experimental · não homologado", nunca "homologação"
+  const v2 = page.getByTestId("motor-v2").filter({ visible: true });
+  // a sobrelinha é EXATAMENTE a da publicação experimental (revisão Codex R3: comparar o rótulo, não proibir a palavra na seção,
+  // que tem ressalvas legítimas sobre a ausência de homologação)
+  await expect(v2.locator(".eyebrow").first()).toHaveText("Motor V2 · laboratório experimental · não homologado");
 });

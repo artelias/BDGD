@@ -5,7 +5,7 @@ import type { EChartsCoreOption } from "echarts/core";
 import { EChart, type ChartTokens } from "@/components/charts/EChart";
 import {
   AVISO_CURTO, AVISO_PUBLICO_CENARIOS, CENARIOS_V2, ROTA_LABORATORIO, URL_INDICE, completudeV2, csvGrupoV2, csvSerieV2, ehContagemV2, fmtV2, motorV2Habilitado,
-  escHtml, notasDecisoesV2, modoMotorV2, pctV2, projetada, somaGrupo, urlDist, validarDist, validarIndice, type CenarioV2, type DistV2, type IndiceV2, type SerieV2,
+  escHtml, notasDecisoesV2, modoMotorV2, pctV2, projetada, somaGrupo, urlDist, validarDist, validarIndice, variaveisModeloV2, type CenarioV2, type DistV2, type IndiceV2, type SerieV2,
 } from "@/lib/motor-v2";
 import { resumoCompletude, type CompletudeSerie } from "@/lib/completude";
 import { CompletudeCenarios } from "./CompletudeCenarios";
@@ -22,16 +22,18 @@ function Portao() {
 /** Sobrelinha do Motor V2: na homologação diz que é inspeção; publicado, só "experimental". Nunca "homologado". */
 const sobrelinha = () => modoMotorV2() === "publicacao" ? "Motor V2 · laboratório experimental · não homologado" : "Motor V2 · homologação · experimental, não homologado";
 
-/** Na página Previsões: portão fechado, só o aviso; aberto, a chamada para o laboratório (os dois motores não se misturam). */
+/** Na página Previsões (NUC-32): portão fechado, só o aviso (produção inalterada); aberto, a experiência principal é o explorador
+ *  do Motor V2 — o MESMO componente do laboratório, com o mesmo perfil público, avisos e regras (nada é recalculado). O motor de
+ *  cenários publicado (V1) vem depois, rotulado como motor anterior: os dois nunca se misturam numa tabela ou gráfico. */
 export function MotorV2Previsoes() {
   if (!motorV2Habilitado()) return <Portao />;
-  return <section className={s.section} aria-labelledby="motor-v2-title" data-testid="motor-v2-chamada">
-    <div className="eyebrow">{sobrelinha()}</div>
-    <h2 id="motor-v2-title">Projeções por distribuidora, ativo e métrica</h2>
-    <p className={s.lede}>Os cenários acima são do motor de cenários publicado. As projeções do Motor V2, por distribuidora e grupo econômico, ficam no laboratório próprio, separadas do produto publicado.</p>
-    <p className={s.limite}>{AVISO_PUBLICO_CENARIOS}</p>
-    <div className={s.acoes}><Link className={s.export} href={ROTA_LABORATORIO} data-testid="motor-v2-link-laboratorio">Abrir o Laboratório Motor V2</Link></div>
-  </section>;
+  return <>
+    <MotorV2 naPrevisoes />
+    <p className={s.limite} data-testid="motor-v2-chamada">
+      Mesmas projeções em página dedicada: <Link href={ROTA_LABORATORIO} data-testid="motor-v2-link-laboratorio">abrir no Laboratório Motor V2</Link>.
+      O motor de cenários publicado anteriormente aparece abaixo, separado; os números dos dois motores não são intercambiáveis.
+    </p>
+  </>;
 }
 
 /** Página do Laboratório Motor V2. Produto pré-calculado (perfil público); nada é treinado aqui. Portão fechado, só o aviso. */
@@ -54,14 +56,14 @@ function useJson<T>(url: string | null, parse: (j: unknown) => T) {
   return { data: st.url === url ? st.data : null, erro: st.url === url ? st.erro : "", repetir: () => setTentativa((t) => t + 1) };
 }
 
-function MotorV2() {
+function MotorV2({ naPrevisoes = false }: { naPrevisoes?: boolean }) {
   const indice = useJson(URL_INDICE, validarIndice);
   return <section className={s.section} aria-labelledby="motor-v2-title" data-testid="motor-v2">
     <div className="eyebrow">{sobrelinha()}</div>
     <h2 id="motor-v2-title">Projeções por distribuidora, ativo e métrica</h2>
     <p className={s.alert} role="note" data-testid="motor-v2-aviso"><b>Aviso.</b> {AVISO_PUBLICO_CENARIOS}</p>
     <p className={s.lede}>Para cada distribuidora e métrica física: histórico observado 2022–2025, modelo escolhido pela comparação retrospectiva, erros medidos e três cenários 2026–2030. Comparação retrospectiva não é validação científica: há 2 origens temporais e nenhum horizonte acima de 1 ano verificado. Cenários extremos não são intervalos de confiança.</p>
-    <p className={s.limite} data-testid="motor-v2-distincao">Este laboratório é o Motor V2 (modelos por distribuidora do contrato nacional). Ele é distinto do motor de cenários publicado em <Link href="/previsoes/">Previsões</Link>: os números não são intercambiáveis, e a validação retrospectiva restrita em h=1 de sete métricas daquele motor não se estende a estes modelos.</p>
+    <p className={s.limite} data-testid="motor-v2-distincao">{naPrevisoes ? "Estas são as projeções do Motor V2 (modelos por distribuidora do contrato nacional)." : "Este laboratório é o Motor V2 (modelos por distribuidora do contrato nacional)."} Ele é distinto do motor de cenários publicado {naPrevisoes ? "mais abaixo nesta página" : <>em <Link href="/previsoes/">Previsões</Link></>}: os números não são intercambiáveis, e a validação retrospectiva restrita em h=1 de sete métricas daquele motor não se estende a estes modelos.</p>
     {!indice.data ? indice.erro ? <div role="alert" className={s.alert}><p>{indice.erro}</p><button type="button" onClick={indice.repetir}>Tentar novamente</button></div>
       : <p role="status">Carregando o índice do Motor V2…</p> : <Explorador ix={indice.data} />}
   </section>;
@@ -251,6 +253,25 @@ function AlertasPlausibilidade({ serie, cenario }: { serie: SerieV2; cenario: Ce
   </div>;
 }
 
+/** NUC-32: quais variáveis o modelo escolhido usou de fato (do produto servido; nada é inferido nem recalculado). */
+function VariaveisModelo({ serie }: { serie: SerieV2 }) {
+  const m = serie.modelo!;
+  const vs = variaveisModeloV2(m);
+  const co = m.coeficientes;
+  const num = (x: number | null) => (x === null ? "—" : x.toLocaleString("pt-BR", { maximumSignificantDigits: 3 }));
+  return <div data-testid="motor-v2-variaveis">
+    <h4>Variáveis usadas pelo modelo</h4>
+    {vs === null ? <p>As variáveis deste modelo não estão registradas no produto publicado; nenhuma é apresentada por suposição.</p>
+      : !vs.length ? <p>Nenhuma variável explicativa: {m.tipo === "baseline" ? "a projeção usa só o histórico da própria série, pela regra do mecanismo acima" : "a projeção reconcilia séries já projetadas, sem variáveis próprias"}.</p>
+        : <>
+          <p>Medidas no ano anterior, na mesma distribuidora; o modelo estima o crescimento log(1+x) do ativo de um ano para o seguinte{m.escopo ? `, treinado com ${m.escopo === "comparaveis" ? "distribuidoras comparáveis" : m.escopo === "grupo_economico" ? "o grupo econômico" : m.escopo}` : ""}{co?.linhas_treino ? ` (${co.linhas_treino} linhas de treino${co.dist_no_pool ? `, ${co.dist_no_pool} distribuidoras` : ""})` : ""}.</p>
+          <ul>{vs.map((v) => <li key={v.variavel}><code>{v.variavel}</code>: {v.rotulo}{v.coeficiente !== null ? ` · coeficiente ${num(v.coeficiente)}${v.padronizado !== null ? ` (padronizado ${num(v.padronizado)})` : ""}` : ""}</li>)}</ul>
+          {co?.status !== "recuperado_e_verificado" && <p className={s.limite}>{co?.motivo ? `Sem coeficientes: ${co.motivo}.` : "Coeficientes não disponíveis para este modelo."}</p>}
+          {co?.forma && <p className={s.limite}>Forma: <code>{co.forma}</code>. Coeficientes descrevem associação no treino, não efeito causal.</p>}
+        </>}
+  </div>;
+}
+
 function Modelo({ serie }: { serie: SerieV2 }) {
   const m = serie.modelo; const e = serie.erros;
   if (!m) return null;
@@ -258,6 +279,7 @@ function Modelo({ serie }: { serie: SerieV2 }) {
     <h3>Modelo da trajetória moderada: {m.id ?? "N/D"}</h3>
     <p>{m.tipo === "baseline" ? "Baseline" : m.tipo === "reconciliacao" ? "Reconciliação hierárquica" : "Aprendizado de máquina / regressão"} · base: {m.base_da_projecao ?? "N/D"}. {m.justificativa}</p>
     {m.mecanismo && <p><code>{m.mecanismo}</code></p>}
+    <VariaveisModelo serie={serie} />
     <p>Erro retrospectivo (horizonte de 1 ano, {e?.origens ?? 0} origem(ns)): MAE {fmtV2(e?.mae, serie)} · RMSE {fmtV2(e?.rmse, serie)} · WAPE {pctV2(e?.wape)} · viés {fmtV2(e?.vies, serie)}
       {serie.melhor_baseline_medido ? ` · melhor baseline medido: ${serie.melhor_baseline_medido}` : ""}{serie.ganho_vs_melhor_baseline != null ? ` · ganho de MAE vs baseline ${pctV2(serie.ganho_vs_melhor_baseline, 1)}` : ""}.</p>
     {serie.cenarios_meta?.degenerados && <p className={s.estado}>Cenários degenerados: o histórico comparável não tem crescimento mais extremo que o moderado, então os três cenários coincidem.</p>}
