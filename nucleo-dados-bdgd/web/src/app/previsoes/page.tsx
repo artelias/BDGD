@@ -4,6 +4,7 @@ import Link from "next/link";
 import { MotorUniversal } from "@/components/pages/MotorUniversal";
 import { CenariosMotor } from "@/components/pages/CenariosMotor";
 import { MotorV2Previsoes } from "@/components/pages/MotorV2Previsoes";
+import { motorV2Habilitado } from "@/lib/motor-v2";
 import { Activity, ArrowUpRight, ChartSpline, CircleHelp, Database, GitBranch, Layers3, Wallet } from "lucide-react";
 
 export const metadata: Metadata = { title: "Previsões | Expansão elétrica" };
@@ -41,6 +42,9 @@ const entregas = [
 ] as const;
 
 export default function Page() {
+  // NUC-32: com o portão do Motor V2 aberto (homologação ou publicação autorizada) a experiência principal é a do Motor V2;
+  // fechado (produção atual), a página é idêntica à anterior. Decidido na build, como o próprio portão.
+  const v2 = motorV2Habilitado();
   return (
     <div style={{ maxWidth: 1180, margin: "0 auto", paddingBottom: 80 }}>
       <header style={{ maxWidth: 900, marginBottom: 18 }}>
@@ -50,14 +54,23 @@ export default function Page() {
           Motor de Expansão Elétrica
         </h1>
         <p className="lede" style={{ marginTop: 12 }}>
-          Compare, por ativo e métrica física, os cenários Conservador, Moderado e Agressivo de 2026 a 2030, gerados por modelos
-          executados e comparados retrospectivamente sobre 2022–2025 (comparação retrospectiva não é validação científica independente).
-          Resultados simulados não representam investimentos previstos ou obras necessárias.
+          {v2 ? "Escolha a família, o ativo e a métrica e a distribuidora ou o grupo econômico para comparar os cenários Conservador, Moderado e Agressivo de 2026 a 2030 do Motor V2, com o histórico observado de 2022 a 2025, o modelo usado e a cobertura. As projeções são experimentais e não homologadas; resultados simulados não representam investimentos previstos ou obras necessárias."
+            : "Compare, por ativo e métrica física, os cenários Conservador, Moderado e Agressivo de 2026 a 2030, gerados por modelos executados e comparados retrospectivamente sobre 2022–2025 (comparação retrospectiva não é validação científica independente). Resultados simulados não representam investimentos previstos ou obras necessárias."}
         </p>
       </header>
 
-      <CenariosMotor />
-      <MotorV2Previsoes />
+      {v2 ? (
+        <>
+          <MotorV2Previsoes />
+          <div className="eyebrow" data-testid="previsoes-motor-anterior" style={{ margin: "26px 0 8px" }}>Motor de cenários publicado anteriormente (V1) · números não comparáveis com o Motor V2</div>
+          <CenariosMotor />
+        </>
+      ) : (
+        <>
+          <CenariosMotor />
+          <MotorV2Previsoes />
+        </>
+      )}
       <MotorUniversal />
       <Patrimonio />
 

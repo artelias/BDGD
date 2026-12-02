@@ -10,8 +10,10 @@ export interface MultiPreset { id: string; label: string; values: string[] }
 const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Seleção múltipla com busca, grupos e conjuntos prontos. Vazio = todos (sem filtro). */
-export function MultiPick({ label, options, value, onChange, presets, icon, testId, allLabel = "Todos", width = 340, footer, disabled = false }: {
+export function MultiPick({ label, options, value, onChange, presets, icon, testId, allLabel = "Todos", width = 340, footer, disabled = false, maxShown }: {
   label: string; options: MultiOption[]; value: string[]; onChange: (v: string[]) => void; presets?: MultiPreset[]; icon?: ReactNode; testId?: string; allLabel?: string; width?: number; footer?: ReactNode; disabled?: boolean;
+  /** listas muito grandes (índices nacionais): renderiza no máximo N opções por vez (as escolhidas primeiro); a busca alcança todas */
+  maxShown?: number;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -29,8 +31,12 @@ export function MultiPick({ label, options, value, onChange, presets, icon, test
   const sel = new Set(value);
   const shown = useMemo(() => {
     const t = norm(q.trim());
-    return t ? options.filter((o) => norm(`${o.label} ${o.value} ${o.meta ?? ""} ${o.keywords ?? ""} ${o.group ?? ""}`).includes(t)) : options;
-  }, [q, options]);
+    const todas = t ? options.filter((o) => norm(`${o.label} ${o.value} ${o.meta ?? ""} ${o.keywords ?? ""} ${o.group ?? ""}`).includes(t)) : options;
+    if (!maxShown || todas.length <= maxShown) return todas;
+    const esc = new Set(value);
+    return [...todas.filter((o) => esc.has(o.value)), ...todas.filter((o) => !esc.has(o.value)).slice(0, maxShown)];
+  }, [q, options, maxShown, value]);
+  const totalBusca = useMemo(() => { const t = norm(q.trim()); return maxShown ? (t ? options.filter((o) => norm(`${o.label} ${o.value} ${o.meta ?? ""} ${o.keywords ?? ""} ${o.group ?? ""}`).includes(t)).length : options.length) : 0; }, [q, options, maxShown]);
   const groups = useMemo(() => {
     const m = new Map<string, MultiOption[]>();
     for (const o of shown) { const g = o.group ?? ""; if (!m.has(g)) m.set(g, []); m.get(g)!.push(o); }
@@ -67,6 +73,7 @@ export function MultiPick({ label, options, value, onChange, presets, icon, test
                 </div>
               ))}
               {shown.length === 0 && <div className={s.empty}>Nada encontrado.</div>}
+              {maxShown && totalBusca > shown.length && <div className={s.empty} data-testid={testId ? `${testId}-mais` : undefined}>Mostrando {shown.length.toLocaleString("pt-BR")} de {totalBusca.toLocaleString("pt-BR")}. Digite parte do nome, do código ou da distribuidora para encontrar os demais.</div>}
             </div>
             <div className={s.foot}>
               <button type="button" className={s.link} onClick={() => onChange([])}>Limpar ({allLabel.toLowerCase()})</button>

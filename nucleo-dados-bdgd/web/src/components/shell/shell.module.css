@@ -24,7 +24,7 @@
 .navIcon { flex: none; width: 18px; height: 18px; }
 .navItem[aria-current="page"] .navIcon { color: var(--accent); }
 .navLabel { transition: opacity var(--dur-2) var(--ease-out); }
-.navTag { margin-left: auto; font-size: 0.625rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3); border: 1px solid var(--hairline-strong); border-radius: 5px; padding: 1px 5px; }
+.navTag { flex: none; margin-left: auto; font-size: 0.625rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3); border: 1px solid var(--hairline-strong); border-radius: 5px; padding: 1px 5px; }
 .sectionLabel { padding: 16px 10px 6px; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); white-space: nowrap; }
 .app[data-collapsed="true"] .navLabel, .app[data-collapsed="true"] .navTag { display: none; }
 .app[data-collapsed="true"] .sectionLabel { font-size: 0; padding: 8px 0; }

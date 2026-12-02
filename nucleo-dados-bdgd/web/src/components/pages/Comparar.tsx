@@ -320,7 +320,7 @@ function Radar({ ds, linhas, dA, dB, nomeA, nomeB, refQ, setRef, recorteTxt, obs
         </div>
         <div className={s.radarCtl}>
           <Segmented label="Referência" size="sm" value={refQ} onChange={setRef} options={[
-            { value: "bench_grupos", label: "Maior grupo" }, { value: "bench_dists", label: "Maior distribuidora" }, { value: "brasil", label: "Brasil" }, { value: "lado", label: "Lado B" }]} />
+            { value: "bench_grupos", label: "Maior grupo" }, { value: "bench_dists", label: "Maior distribuidora" }, { value: "brasil", label: "Brasil" }, { value: "subtotal_nacional", label: "Subtotal nacional", title: "Soma das distribuidoras com BDGD 2025; não é o total Brasil" }, { value: "lado", label: "Lado B" }]} />
         </div>
       </div>
       <div className={s.radarBody}>
@@ -337,7 +337,7 @@ function Radar({ ds, linhas, dA, dB, nomeA, nomeB, refQ, setRef, recorteTxt, obs
                 <tr key={e.linha.id}>
                   <th scope="row">{e.linha.nome}<span className="faint"> · {UNIDADE[e.linha.medida]}</span></th>
                   <td>{e.a.v === null ? "N/D" : fmt(e.a.v, e.linha.medida)}</td>
-                  <td>{e.ref === null ? "N/D" : fmt(e.ref, e.linha.medida)}</td>
+                  <td title={e.ref === null ? e.nd ?? undefined : undefined}>{e.ref === null ? "N/D" : fmt(e.ref, e.linha.medida)}</td>
                   <td data-testid={`radar-pct-${e.linha.id}`}>{e.pctA === null ? <span className="faint" title={e.nd ?? ""}>N/D</span> : <b className={e.pctA > 1 ? s.over : undefined}>{pct(e.pctA)}</b>}</td>
                   <td className={s.lider}>{e.lider ? <><b>{e.lider.nome}</b><br /><span className="faint">{fmtCompact(e.lider.v, e.linha.medida)}</span></> : <span className="faint">N/D</span>}</td>
                 </tr>

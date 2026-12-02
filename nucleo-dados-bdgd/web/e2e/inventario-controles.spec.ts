@@ -17,7 +17,7 @@ async function controles(page: Page, state: string) {
 }
 
 const states = [
-  ["/", "kpi-uc"], ["/?dist=6600", "dist-title"], ["/explorar/?ativo=transformadores&c=565&tec=EQTRMT", "valor-recorte"], ["/explorar/?ativo=conjuntos&escopo=dists&dists=31", "inv-tabela"],
+  ["/", "kpi-uc"], ["/?dist=6600", "dist-title"], ["/explorar/?ativo=transformadores&c=565&tec=EQTRMT", "valor-recorte"], ["/explorar/?ativo=conjuntos&escopo=dists&dists=31&vis=equipamento", "inv-tabela"],
   ["/matriz/", "matriz-tabela"], ["/comparar/", "comparar-tabela"], ["/comparar/?ativo=transformadores&aba=radar", "radar-tabela"], ["/comparar/?aba=graficos", "chart-comparacao"],
   ["/evolucao/?ativo=consumidores&escopo=dists&dists=6600,5370", "evo-tabela"], ["/previsoes/", "cenarios-motor"], ["/metodologia/", "metodologia-por-empresa"], ["/auditoria-publicacoes/", "auditoria-publicacoes"],
 ];

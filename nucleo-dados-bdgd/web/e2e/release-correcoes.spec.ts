@@ -73,7 +73,7 @@ test.describe("Motor V2 (homologação): previsão parcial explícita e contagem
     const d = await (await request.get("/data/motor-v2/distribuidoras/5697.json")).json();
     const s = d.series.find((x: { objetivo: string; metrica: string }) => x.objetivo === "medidores" && x.metrica === "quantidade");
     expect(s.completude_cenarios).toMatchObject({ estado: "PARCIAL", publicados: ["Conservador", "Moderado"] });
-    await page.goto("/previsoes/");
+    await page.goto("/laboratorio-motor-v2/");
     const sec = vis(page, "motor-v2");
     await sec.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("dist:5697");
     await sec.getByLabel("Ativo e métrica do Motor V2").selectOption("medidores|quantidade");
@@ -86,10 +86,10 @@ test.describe("Motor V2 (homologação): previsão parcial explícita e contagem
     await expect(sec.getByRole("radio", { name: /Conservador/ })).toHaveAttribute("aria-checked", "true");
     const tabela = sec.getByTestId("motor-v2-tabela");
     await expect(tabela).toHaveAttribute("data-completude", "PARCIAL");
-    await expect(tabela.locator("thead th")).toHaveText(["Ano", "Natureza", "Conservador", "Moderado"]);
+    await expect(tabela.locator("thead th")).toHaveText(["Ano", "Natureza", "Observado", "Conservador", "Moderado"]);
     const linha = tabela.locator("tr", { has: page.locator('th:text-is("2030")') });
-    await expect(linha.locator("td").nth(1)).toHaveText(s.cenarios.Conservador[4].toLocaleString("pt-BR"));
-    await expect(linha.locator("td").nth(2)).toHaveText(s.cenarios.Moderado[4].toLocaleString("pt-BR"));
+    await expect(linha.locator("td").nth(2)).toHaveText(s.cenarios.Conservador[4].toLocaleString("pt-BR"));
+    await expect(linha.locator("td").nth(3)).toHaveText(s.cenarios.Moderado[4].toLocaleString("pt-BR"));
     await expect(sec.getByTestId("motor-v2-grafico")).toHaveAttribute("aria-label", /Previsão parcial/);
     const csv = await csvDe(sec.getByTestId("motor-v2-csv"));
     const linhas = csv.trim().split("\n").slice(1).map((l) => l.split(";"));
@@ -100,27 +100,28 @@ test.describe("Motor V2 (homologação): previsão parcial explícita e contagem
 
   test("cobertura nacional mostra quantas séries têm três cenários, quantas são parciais e quantas bloqueadas", async ({ page, request }) => {
     const ix = await (await request.get("/data/motor-v2/indice.json")).json();
-    const o = ix.objetivos.find((x: { objetivo: string; metrica: string }) => x.objetivo === "consumidores" && x.metrica === "quantidade");
-    await page.goto("/previsoes/");
+    const o = ix.objetivos.find((x: { objetivo: string; metrica: string }) => x.objetivo === "postes" && x.metrica === "quantidade");   // métrica inicial
+    await page.goto("/laboratorio-motor-v2/");
+    await vis(page, "motor-v2-contexto").locator("summary").first().click();   // NUC-35: cobertura nacional recolhida (conteúdo preservado)
     const c = vis(page, "motor-v2-completude-nacional");
     await expect(c).toContainText(`${o.completude_cenarios.COMPLETA} com os três cenários`);
     await expect(c).toContainText(`${o.completude_cenarios.PARCIAL} parciais`);
   });
 });
 
-test("Motor V2: total nacional mostra o Moderado; extremos rotulados como soma de extremos individuais, com alerta em geradores", async ({ page, request }) => {
+test("Motor V2: total nacional mostra só o Moderado; a soma dos extremos individuais não é apresentada como cenário nacional", async ({ page, request }) => {
   const ix = await (await request.get("/data/motor-v2/indice.json")).json();
   const o = ix.objetivos.find((x: { objetivo: string; metrica: string }) => x.objetivo === "geradores" && x.metrica === "quantidade");
-  expect(o.agregado_extremos.agressivo_acima_do_observado).toBe(true);
-  await page.goto("/previsoes/");
+  // os totais dos extremos e o diagnóstico ficam só no produto interno de auditoria: não são servidos
+  expect(o.total_2030).toBeUndefined();
+  expect(o.agregado_extremos).toBeUndefined();
+  await page.goto("/laboratorio-motor-v2/");
   const sec = vis(page, "motor-v2");
   await sec.getByLabel("Ativo e métrica do Motor V2").selectOption("geradores|quantidade");
-  const ag = sec.getByTestId("motor-v2-agregado-extremos");
-  await expect(ag).toHaveAttribute("data-alerta", "true");
-  await expect(ag).toContainText("Soma dos extremos individuais (não é cenário nacional)");
-  await expect(ag).toContainText(o.total_2030.Agressivo.toLocaleString("pt-BR"));
-  await expect(sec.getByTestId("motor-v2-agregado-alerta")).toContainText("supera o maior crescimento nacional observado");
-  await expect(sec.getByTestId("motor-v2-cobertura")).toContainText(`Moderado ${o.total_2030.Moderado.toLocaleString("pt-BR")}`);
+  const cob = sec.getByTestId("motor-v2-cobertura");
+  await expect(cob.getByTestId("motor-v2-total-moderado")).toHaveText(o.total_2030_moderado_todas.toLocaleString("pt-BR"));
+  await expect(cob.getByTestId("motor-v2-total-so-moderado")).toContainText("Somas de extremos individuais não formam um cenário nacional");
+  await expect(sec.getByTestId("motor-v2-agregado-extremos")).toHaveCount(0);
 });
 
 test.describe("contagens físicas sempre inteiras na interface", () => {

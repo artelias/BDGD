@@ -1,0 +1,110 @@
+{
+ "base": "https://nucleo-dados-bdgd-8trx0odgc-arthurhenriqueelias-6367.vercel.app",
+ "rotas": {
+  "desktop /": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "desktop /explorar/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "desktop /matriz/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "desktop /comparar/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "desktop /evolucao/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "desktop /previsoes/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "desktop /metodologia/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "desktop /confiabilidade/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "desktop /laboratorio-motor-v2/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "celular /": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "celular /explorar/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "celular /matriz/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "celular /comparar/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "celular /evolucao/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "celular /previsoes/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "celular /metodologia/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "celular /confiabilidade/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  },
+  "celular /laboratorio-motor-v2/": {
+   "status": 200,
+   "rolagem_horizontal_px": 0,
+   "erros_console": []
+  }
+ },
+ "laboratorio": {
+  "aviso": "Aviso. Os cenários apresentados são simulações condicionais produzidas a partir do histórico disponível. Não representam previsões cientificamente homologadas nem intervalos probabilísticos de confiança. A cobertura, as restrições e os erros retrospectivos são informados por métrica.",
+  "celulas_conferidas_6600_trafo_forca_kva": 15,
+  "nota_eq": true,
+  "escopo": "true",
+  "grupo_cabecalho": [
+   "Ano",
+   "Natureza",
+   "Observado (soma)",
+   "Moderado (soma)"
+  ],
+  "grupo_agressivo_desativado": true,
+  "indice_status": 200
+ },
+ "falhas": []
+}

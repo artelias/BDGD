@@ -21,6 +21,15 @@ export function load<T>(path: string): Promise<T> {
   return cache.get(path) as Promise<T>;
 }
 
+/** Leitura sem guardar o JSON em memória (NUC-38: arquivos por DIST reduzidos assim que chegam; o cache HTTP do navegador
+ *  continua valendo, só o objeto já interpretado não fica retido). */
+export function loadSemCache<T>(path: string): Promise<T> {
+  return fetch(`${DATA_ROOT}/${path}`, { cache: "force-cache" }).then((r) => {
+    if (!r.ok) throw new Error(`HTTP ${r.status} em ${path}`);
+    return r.json() as Promise<T>;
+  });
+}
+
 export function DataProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: "loading" });
   useEffect(() => {

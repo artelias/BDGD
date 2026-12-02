@@ -1,0 +1,289 @@
+dist,ativo,medida,recorte,portal_cubo_territorial,parquet_sql_independente,ok
+26,trafo_dist,quantidade,"{""ctmt"": ""26:17069206"", ""area"": ""NU"", ""carac"": [""fases"", ""A""]}",749.0,749,True
+26,trafo_dist,quantidade,"{""sub"": ""26:100784474"", ""area"": ""UB""}",255.0,255,True
+26,trafo_dist,quantidade,"{""conj"": ""26:12593"", ""sub"": ""26:26790267"", ""carac"": [""fases"", ""ABC""]}",42.0,42,True
+26,trafo_dist,quantidade,"{""area"": ""UB"", ""sub"": ""26:100535423""}",481.0,481,True
+26,trafo_dist,quantidade,"{""area"": ""UB"", ""conj"": ""26:12594"", ""carac"": [""fases"", ""A""]}",34.0,34,True
+26,trafo_dist,quantidade,"{""conj"": ""26:12594"", ""municipio"": ""1200054"", ""ctmt"": ""26:26639993"", ""sub"": ""26:26794560"", ""area"": ""UB""}",29.0,29,True
+26,trafo_dist,quantidade,"{""sub"": ""26:8862816"", ""conj"": ""26:17308"", ""ctmt"": ""26:19565649"", ""area"": ""UB"", ""carac"": [""fases"", ""C""]}",1.0,1,True
+26,trafo_dist,quantidade,"{""municipio"": ""1200609""}",1702.0,1702,True
+26,chaves,quantidade,"{""conj"": ""26:12593"", ""municipio"": ""1200500"", ""carac"": [""fases"", ""C""]}",120.0,120,True
+26,chaves,quantidade,"{""area"": ""NU"", ""municipio"": ""1200500""}",763.0,763,True
+26,chaves,quantidade,"{""ctmt"": ""26:17069206"", ""area"": ""NU"", ""conj"": ""26:12594"", ""sub"": ""26:6853224"", ""carac"": [""fases"", ""B""]}",29.0,29,True
+26,chaves,quantidade,"{""municipio"": ""1200401"", ""ctmt"": ""26:16648603"", ""conj"": ""26:17306"", ""sub"": ""26:5972954""}",396.0,396,True
+26,chaves,quantidade,"{""municipio"": ""1200401"", ""sub"": ""26:100535423"", ""area"": ""UB"", ""carac"": [""fases"", ""A""]}",154.0,154,True
+26,chaves,quantidade,"{""area"": ""NU""}",14350.0,14350,True
+26,chaves,quantidade,"{""area"": ""NU"", ""conj"": ""26:12594"", ""municipio"": ""1200252"", ""sub"": ""26:6853224"", ""ctmt"": ""26:17069206"", ""carac"": [""fases"", ""A""]}",3.0,3,True
+26,chaves,quantidade,"{""municipio"": ""1200450"", ""sub"": ""26:5972954"", ""ctmt"": ""26:14274959""}",151.0,151,True
+26,rede_mt,extensao_km,"{""area"": ""UB"", ""sub"": ""26:2192830"", ""ctmt"": ""26:6727904"", ""carac"": [""fases"", ""A""]}",2.200738,2.200738,True
+26,rede_mt,extensao_km,"{""sub"": ""26:5972954"", ""area"": ""UB"", ""conj"": ""26:17309""}",20.551643,20.551643,True
+26,rede_mt,extensao_km,"{""sub"": ""26:8862816"", ""conj"": ""26:17310"", ""area"": ""NU"", ""ctmt"": ""26:19565652"", ""carac"": [""fases"", ""A""]}",4.808513,4.808513,True
+26,rede_mt,extensao_km,"{""conj"": ""26:17307""}",2491.738931,2491.738931,True
+26,rede_mt,extensao_km,"{""conj"": ""26:12592"", ""area"": ""UB"", ""ctmt"": ""26:12246397"", ""carac"": [""fases"", ""ABC""]}",0.007906,0.007906,True
+26,rede_mt,extensao_km,"{""ctmt"": ""26:106873508"", ""sub"": ""26:4294000""}",869.244151,869.244151,True
+26,rede_mt,extensao_km,"{""sub"": ""26:100535423"", ""conj"": ""26:17309"", ""ctmt"": ""26:100535550"", ""carac"": [""fases"", ""B""]}",4.033388,4.033388,True
+26,rede_mt,extensao_km,"{""area"": ""NU""}",19197.479203000017,19197.479203,True
+26,iluminacao,quantidade,"{""municipio"": ""1200302"", ""area"": ""UB"", ""sub"": ""26:107105242"", ""ctmt"": ""26:113099712"", ""conj"": ""26:12591"", ""carac"": [""lampada"", ""9""]}",460.0,460,True
+26,iluminacao,quantidade,"{""ctmt"": ""26:19565659"", ""municipio"": ""1200401""}",673.0,673,True
+26,iluminacao,quantidade,"{""area"": ""UB"", ""conj"": ""26:17306"", ""carac"": [""lampada"", ""1""]}",9324.0,9324,True
+26,iluminacao,quantidade,"{""conj"": ""26:17306"", ""sub"": ""26:4525105"", ""municipio"": ""1200450""}",1647.0,1647,True
+26,iluminacao,quantidade,"{""conj"": ""26:17306"", ""carac"": [""lampada"", ""1""]}",10754.0,10754,True
+26,iluminacao,quantidade,"{""conj"": ""26:17307"", ""area"": ""UB"", ""ctmt"": ""26:13380117"", ""municipio"": ""1200401"", ""sub"": ""26:2192830""}",593.0,593,True
+26,iluminacao,quantidade,"{""municipio"": ""1200401"", ""sub"": ""26:6445960"", ""area"": ""NU"", ""carac"": [""lampada"", ""9""]}",12.0,12,True
+26,iluminacao,quantidade,"{""sub"": ""26:5972954"", ""conj"": ""26:17308"", ""municipio"": ""1200401"", ""ctmt"": ""26:14274959""}",10.0,10,True
+31,trafo_dist,quantidade,"{""area"": ""NU"", ""municipio"": ""1600535"", ""conj"": ""31:14565"", ""ctmt"": ""31:STN01S6"", ""carac"": [""fases"", ""B""]}",83.0,83,True
+31,trafo_dist,quantidade,"{""area"": ""UB"", ""municipio"": ""1600303"", ""ctmt"": ""31:EQT01Y6"", ""conj"": ""31:14572""}",243.0,243,True
+31,trafo_dist,quantidade,"{""sub"": ""31:SNV"", ""area"": ""NU"", ""carac"": [""fases"", ""ABC""]}",25.0,25,True
+31,trafo_dist,quantidade,"{""municipio"": ""1600303""}",7616.0,7616,True
+31,trafo_dist,quantidade,"{""sub"": ""31:STN"", ""municipio"": ""1600303"", ""area"": ""UB"", ""carac"": [""fases"", ""ABC""]}",341.0,341,True
+31,trafo_dist,quantidade,"{""area"": ""NU"", ""conj"": ""31:14565"", ""municipio"": ""1600303"", ""sub"": ""31:STN""}",1452.0,1452,True
+31,trafo_dist,quantidade,"{""conj"": ""31:14565"", ""sub"": ""31:STN"", ""carac"": [""fases"", ""A""]}",1497.0,1497,True
+31,trafo_dist,quantidade,"{""municipio"": ""1600303""}",7616.0,7616,True
+31,chaves,quantidade,"{""municipio"": ""1600501"", ""area"": ""UB"", ""ctmt"": ""31:OIP01Y4"", ""sub"": ""31:OIP"", ""conj"": ""31:14568"", ""carac"": [""fases"", ""C""]}",13.0,13,True
+31,chaves,quantidade,"{""area"": ""UB"", ""conj"": ""31:14565"", ""ctmt"": ""31:STN01S6""}",153.0,153,True
+31,chaves,quantidade,"{""sub"": ""31:INJ"", ""carac"": [""fases"", ""ABC""]}",9.0,9,True
+31,chaves,quantidade,"{""conj"": ""31:14563"", ""sub"": ""31:PTG""}",791.0,791,True
+31,chaves,quantidade,"{""conj"": ""31:14563"", ""sub"": ""31:CEN"", ""municipio"": ""1600535"", ""area"": ""UB"", ""carac"": [""fases"", ""A""]}",1.0,1,True
+31,chaves,quantidade,"{""municipio"": ""1600303"", ""sub"": ""31:EQT""}",2415.0,2415,True
+31,chaves,quantidade,"{""area"": ""UB"", ""conj"": ""31:14565"", ""sub"": ""31:STN"", ""ctmt"": ""31:STN01S6"", ""municipio"": ""1600600"", ""carac"": [""fases"", ""C""]}",2.0,2,True
+31,chaves,quantidade,"{""sub"": ""31:AMP"", ""area"": ""UB"", ""municipio"": ""1600105"", ""conj"": ""31:14570"", ""ctmt"": ""31:AMP01Y2""}",83.0,83,True
+31,rede_mt,extensao_km,"{""ctmt"": ""31:JAR01F1"", ""area"": ""NU"", ""carac"": [""fases"", ""B""]}",9.681246,9.681246,True
+31,rede_mt,extensao_km,"{""area"": ""NU"", ""conj"": ""31:14567"", ""sub"": ""31:FTC""}",30.605667999999998,30.605668,True
+31,rede_mt,extensao_km,"{""ctmt"": ""31:EQT01Y5"", ""sub"": ""31:EQT"", ""area"": ""NU"", ""carac"": [""fases"", ""B""]}",0.084457,0.084457,True
+31,rede_mt,extensao_km,"{""ctmt"": ""31:EQT01C2"", ""conj"": ""31:14572""}",11.488929999999998,11.488930,True
+31,rede_mt,extensao_km,"{""sub"": ""31:EQT"", ""area"": ""NU"", ""carac"": [""fases"", ""ABC""]}",18.536025,18.536025,True
+31,rede_mt,extensao_km,"{""area"": ""UB"", ""ctmt"": ""31:FTC01F3""}",14.125877000000001,14.125877,True
+31,rede_mt,extensao_km,"{""area"": ""UB"", ""carac"": [""fases"", ""A""]}",115.52123299999997,115.521233,True
+31,rede_mt,extensao_km,"{""conj"": ""31:14565"", ""area"": ""UB"", ""ctmt"": ""31:STN01S5"", ""sub"": ""31:STN""}",11.558124,11.558124,True
+31,iluminacao,quantidade,"{""area"": ""UB"", ""sub"": ""31:FTC"", ""ctmt"": ""31:FTC01F1"", ""conj"": ""31:14572"", ""carac"": [""lampada"", ""10""]}",131.0,131,True
+31,iluminacao,quantidade,"{""municipio"": ""1600154"", ""sub"": ""31:SNV"", ""area"": ""UB"", ""conj"": ""31:14562""}",1166.0,1166,True
+31,iluminacao,quantidade,"{""conj"": ""31:14565"", ""municipio"": ""1600600"", ""area"": ""NU"", ""carac"": [""lampada"", ""10""]}",112.0,112,True
+31,iluminacao,quantidade,"{""municipio"": ""1600303"", ""area"": ""NU""}",2843.0,2843,True
+31,iluminacao,quantidade,"{""area"": ""NU"", ""carac"": [""lampada"", ""1""]}",1143.0,1143,True
+31,iluminacao,quantidade,"{""sub"": ""31:SJO"", ""area"": ""NU""}",68.0,68,True
+31,iluminacao,quantidade,"{""municipio"": ""1600212"", ""carac"": [""lampada"", ""1""]}",103.0,103,True
+31,iluminacao,quantidade,"{""sub"": ""31:PTG"", ""municipio"": ""1600535"", ""conj"": ""31:14563""}",2143.0,2143,True
+6600,trafo_dist,quantidade,"{""municipio"": ""2510808"", ""ctmt"": ""6600:17067328"", ""conj"": ""6600:16845"", ""sub"": ""6600:12873438"", ""carac"": [""fases"", ""ABC""]}",20.0,20,True
+6600,trafo_dist,quantidade,"{""ctmt"": ""6600:17067330"", ""area"": ""UB""}",85.0,85,True
+6600,trafo_dist,quantidade,"{""area"": ""UB"", ""ctmt"": ""6600:613174639"", ""sub"": ""6600:613174619"", ""carac"": [""fases"", ""ABC""]}",85.0,85,True
+6600,trafo_dist,quantidade,"{""conj"": ""6600:13717"", ""sub"": ""6600:12873486""}",479.0,479,True
+6600,trafo_dist,quantidade,"{""sub"": ""6600:12873433"", ""municipio"": ""2507002"", ""area"": ""NU"", ""conj"": ""6600:13707"", ""ctmt"": ""6600:17067321"", ""carac"": [""fases"", ""A""]}",17.0,17,True
+6600,trafo_dist,quantidade,"{""municipio"": ""2513703"", ""ctmt"": ""6600:51696938"", ""area"": ""UB""}",74.0,74,True
+6600,trafo_dist,quantidade,"{""ctmt"": ""6600:670181848"", ""municipio"": ""2500403"", ""sub"": ""6600:12873458"", ""conj"": ""6600:16857"", ""carac"": [""fases"", ""ABC""]}",137.0,137,True
+6600,trafo_dist,quantidade,"{""conj"": ""6600:15801""}",785.0,785,True
+6600,chaves,quantidade,"{""municipio"": ""2500700"", ""carac"": [""fases"", ""B""]}",80.0,80,True
+6600,chaves,quantidade,"{""conj"": ""6600:16848"", ""area"": ""UB""}",450.0,450,True
+6600,chaves,quantidade,"{""sub"": ""6600:12873486"", ""conj"": ""6600:13717"", ""area"": ""NU"", ""ctmt"": ""6600:51696974"", ""carac"": [""fases"", ""C""]}",24.0,24,True
+6600,chaves,quantidade,"{""sub"": ""6600:12912331""}",477.0,477,True
+6600,chaves,quantidade,"{""ctmt"": ""6600:51696857"", ""carac"": [""fases"", ""A""]}",34.0,34,True
+6600,chaves,quantidade,"{""municipio"": ""2504009"", ""sub"": ""6600:613174618"", ""conj"": ""6600:17126"", ""ctmt"": ""6600:613174685"", ""area"": ""NU""}",6.0,6,True
+6600,chaves,quantidade,"{""sub"": ""6600:12873458"", ""conj"": ""6600:16857"", ""municipio"": ""2501104"", ""area"": ""NU"", ""ctmt"": ""6600:26260944"", ""carac"": [""fases"", ""C""]}",18.0,18,True
+6600,chaves,quantidade,"{""sub"": ""6600:12873482"", ""ctmt"": ""6600:51696831"", ""conj"": ""6600:16860"", ""municipio"": ""2504603""}",135.0,135,True
+6600,rede_mt,extensao_km,"{""sub"": ""6600:12873487"", ""area"": ""NU"", ""conj"": ""6600:16850"", ""carac"": [""fases"", ""AN""]}",29.751395000000002,29.751395,True
+6600,rede_mt,extensao_km,"{""ctmt"": ""6600:51696934"", ""area"": ""NU""}",99.79253800000002,99.792538,True
+6600,rede_mt,extensao_km,"{""conj"": ""6600:13744"", ""sub"": ""6600:12912328"", ""ctmt"": ""6600:17067462"", ""area"": ""NU"", ""carac"": [""fases"", ""A""]}",6.785182,6.785182,True
+6600,rede_mt,extensao_km,"{""area"": ""UB""}",5013.854403000002,5013.854403,True
+6600,rede_mt,extensao_km,"{""ctmt"": ""6600:613174695"", ""sub"": ""6600:613174629"", ""carac"": [""fases"", ""AN""]}",11.502182000000001,11.502182,True
+6600,rede_mt,extensao_km,"{""area"": ""UB"", ""ctmt"": ""6600:613174657"", ""sub"": ""6600:613174622"", ""conj"": ""6600:17121""}",7.093017,7.093017,True
+6600,rede_mt,extensao_km,"{""area"": ""NU"", ""conj"": ""6600:16857"", ""carac"": [""fases"", ""AN""]}",114.193953,114.193953,True
+6600,rede_mt,extensao_km,"{""area"": ""NU"", ""sub"": ""6600:12873419"", ""conj"": ""6600:13706"", ""ctmt"": ""6600:51696859""}",196.64615300000003,196.646153,True
+6600,iluminacao,quantidade,"{""conj"": ""6600:15801"", ""area"": ""NU"", ""carac"": [""lampada"", ""6""]}",800.0,800,True
+6600,iluminacao,quantidade,"{""municipio"": ""2516607""}",1867.0,1867,True
+6600,iluminacao,quantidade,"{""area"": ""NU"", ""conj"": ""6600:13685"", ""municipio"": ""2501005"", ""ctmt"": ""6600:26260933"", ""sub"": ""6600:12912332"", ""carac"": [""lampada"", ""9""]}",18.0,18,True
+6600,iluminacao,quantidade,"{""area"": ""UB"", ""municipio"": ""2507507""}",51815.0,51815,True
+6600,iluminacao,quantidade,"{""sub"": ""6600:12873446"", ""municipio"": ""2516300"", ""ctmt"": ""6600:26260962"", ""area"": ""NU"", ""conj"": ""6600:13735"", ""carac"": [""lampada"", ""6""]}",6.0,6,True
+6600,iluminacao,quantidade,"{""ctmt"": ""6600:26260940"", ""conj"": ""6600:13743"", ""area"": ""UB""}",297.0,297,True
+6600,iluminacao,quantidade,"{""ctmt"": ""6600:17067389"", ""carac"": [""lampada"", ""6""]}",64.0,64,True
+6600,iluminacao,quantidade,"{""sub"": ""6600:35863491"", ""area"": ""NU"", ""conj"": ""6600:17124""}",936.0,936,True
+4950,trafo_dist,quantidade,"{""conj"": ""4950:15165"", ""municipio"": ""3131208"", ""carac"": [""fases"", ""A""]}",504.0,504,True
+4950,trafo_dist,quantidade,"{""ctmt"": ""4950:SFIQ411"", ""municipio"": ""3161106"", ""conj"": ""4950:17065""}",2415.0,2415,True
+4950,trafo_dist,quantidade,"{""area"": ""NU"", ""municipio"": ""3102308"", ""sub"": ""4950:1726793"", ""ctmt"": ""4950:JMLT314"", ""carac"": [""fases"", ""B""]}",16.0,16,True
+4950,trafo_dist,quantidade,"{""municipio"": ""3117603"", ""area"": ""UB"", ""ctmt"": ""4950:PTID208"", ""sub"": ""4950:1726829""}",194.0,194,True
+4950,trafo_dist,quantidade,"{""municipio"": ""3133808"", ""conj"": ""4950:15651"", ""area"": ""NU"", ""sub"": ""4950:1726771"", ""ctmt"": ""4950:IANU08"", ""carac"": [""fases"", ""A""]}",22.0,22,True
+4950,trafo_dist,quantidade,"{""sub"": ""4950:1726629"", ""area"": ""NU"", ""conj"": ""4950:17065""}",1747.0,1747,True
+4950,trafo_dist,quantidade,"{""ctmt"": ""4950:MUZD09"", ""sub"": ""4950:1726617"", ""conj"": ""4950:17044"", ""carac"": [""fases"", ""ABC""]}",300.0,300,True
+4950,trafo_dist,quantidade,"{""area"": ""NU"", ""sub"": ""4950:1726853"", ""conj"": ""4950:15255""}",626.0,626,True
+4950,chaves,quantidade,"{""area"": ""UB"", ""carac"": [""fases"", ""C""]}",5320.0,5320,True
+4950,chaves,quantidade,"{""municipio"": ""3170107"", ""area"": ""UB"", ""conj"": ""4950:16338"", ""sub"": ""4950:1726732""}",1424.0,1424,True
+4950,chaves,quantidade,"{""area"": ""NU"", ""ctmt"": ""4950:IOM07"", ""conj"": ""4950:15315"", ""municipio"": ""3133303"", ""carac"": [""fases"", ""B""]}",16.0,16,True
+4950,chaves,quantidade,"{""municipio"": ""3136702"", ""ctmt"": ""4950:JFAU08"", ""sub"": ""4950:1726616""}",854.0,854,True
+4950,chaves,quantidade,"{""ctmt"": ""4950:ITMU05"", ""carac"": [""fases"", ""B""]}",19.0,19,True
+4950,chaves,quantidade,"{""area"": ""NU"", ""municipio"": ""3135100""}",1292.0,1292,True
+4950,chaves,quantidade,"{""area"": ""UB"", ""sub"": ""4950:1726670"", ""ctmt"": ""4950:CISL06"", ""conj"": ""4950:16282"", ""carac"": [""fases"", ""C""]}",13.0,13,True
+4950,chaves,quantidade,"{""conj"": ""4950:15651"", ""ctmt"": ""4950:IANU08""}",366.0,366,True
+4950,rede_mt,extensao_km,"{""ctmt"": ""4950:BDPD206"", ""conj"": ""4950:15114"", ""carac"": [""fases"", ""ABC""]}",283.4914403,283.4914403,True
+4950,rede_mt,extensao_km,"{""conj"": ""4950:15269"", ""sub"": ""4950:1726613"", ""ctmt"": ""4950:MSO07"", ""area"": ""UB""}",53.624999599999995,53.6249996,True
+4950,rede_mt,extensao_km,"{""sub"": ""4950:1726719"", ""ctmt"": ""4950:CRL06"", ""conj"": ""4950:15354"", ""carac"": [""fases"", ""C""]}",210.85548409999998,210.8554841,True
+4950,rede_mt,extensao_km,"{""sub"": ""4950:1726619"", ""ctmt"": ""4950:LAD06""}",222.09066520000005,222.0906652,True
+4950,rede_mt,extensao_km,"{""sub"": ""4950:1726639"", ""area"": ""NU"", ""ctmt"": ""4950:CCHU14"", ""conj"": ""4950:17072"", ""carac"": [""fases"", ""C""]}",0.2713642,0.2713642,True
+4950,rede_mt,extensao_km,"{""ctmt"": ""4950:ITMU09"", ""area"": ""UB""}",47.5653965,47.5653965,True
+4950,rede_mt,extensao_km,"{""sub"": ""4950:1726540"", ""carac"": [""fases"", ""ABC""]}",174.82698270000003,174.8269827,True
+4950,rede_mt,extensao_km,"{""sub"": ""4950:1726594""}",115.28092609700003,115.280926097,True
+4950,iluminacao,quantidade,"{""area"": ""UB"", ""carac"": [""lampada"", ""7""]}",6255.0,6255,True
+4950,iluminacao,quantidade,"{""area"": ""UB""}",2332811.0,2332811,True
+4950,iluminacao,quantidade,"{""municipio"": ""3151404"", ""conj"": ""4950:17052"", ""area"": ""UB"", ""carac"": [""lampada"", ""1""]}",1627.0,1627,True
+4950,iluminacao,quantidade,"{""conj"": ""4950:15354""}",11450.0,11450,True
+4950,iluminacao,quantidade,"{""conj"": ""4950:15272"", ""area"": ""UB"", ""carac"": [""lampada"", ""7""]}",1.0,1,True
+4950,iluminacao,quantidade,"{""sub"": ""4950:1726862"", ""ctmt"": ""4950:TOTU07"", ""area"": ""UB"", ""municipio"": ""3168606"", ""conj"": ""4950:17072""}",1701.0,1701,True
+4950,iluminacao,quantidade,"{""ctmt"": ""4950:SEG01"", ""area"": ""UB"", ""sub"": ""4950:1726842"", ""carac"": [""lampada"", ""9""]}",351.0,351,True
+4950,iluminacao,quantidade,"{""municipio"": ""3119203"", ""ctmt"": ""4950:UHTR03"", ""conj"": ""4950:17070"", ""area"": ""NU""}",11.0,11,True
+5370,trafo_dist,quantidade,"{""municipio"": ""4205456"", ""conj"": ""5370:12480"", ""area"": ""UB"", ""sub"": ""5370:FSC"", ""carac"": [""fases"", ""ABC""]}",418.0,418,True
+5370,trafo_dist,quantidade,"{""ctmt"": ""5370:3_FSC_1"", ""sub"": ""5370:FSC"", ""municipio"": ""4211603"", ""area"": ""UB"", ""conj"": ""5370:12480""}",35.0,35,True
+5370,trafo_dist,quantidade,"{""municipio"": ""4205456"", ""sub"": ""5370:FSC"", ""carac"": [""fases"", ""ABC""]}",732.0,732,True
+5370,trafo_dist,quantidade,"{""sub"": ""5370:FSC""}",1853.0,1853,True
+5370,trafo_dist,quantidade,"{""municipio"": ""4205456"", ""carac"": [""fases"", ""ABC""]}",732.0,732,True
+5370,trafo_dist,quantidade,"{""area"": ""UB""}",1092.0,1092,True
+5370,trafo_dist,quantidade,"{""municipio"": ""4210407"", ""carac"": [""fases"", ""ABC""]}",14.0,14,True
+5370,trafo_dist,quantidade,"{""sub"": ""5370:FSC"", ""ctmt"": ""5370:12_FSC_1""}",219.0,219,True
+5370,chaves,quantidade,"{""area"": ""UB"", ""carac"": [""fases"", ""B""]}",873.0,873,True
+5370,chaves,quantidade,"{""sub"": ""5370:FSC"", ""area"": ""NU"", ""conj"": ""5370:12480""}",1500.0,1500,True
+5370,chaves,quantidade,"{""sub"": ""5370:FSC"", ""area"": ""NU"", ""carac"": [""fases"", ""A""]}",528.0,528,True
+5370,chaves,quantidade,"{""ctmt"": ""5370:12_FSC_1"", ""sub"": ""5370:FSC""}",368.0,368,True
+5370,chaves,quantidade,"{""conj"": ""5370:12480"", ""ctmt"": ""5370:9_FSC_1"", ""sub"": ""5370:FSC"", ""area"": ""NU"", ""carac"": [""fases"", ""C""]}",24.0,24,True
+5370,chaves,quantidade,"{""municipio"": ""4205456"", ""conj"": ""5370:12480"", ""area"": ""NU""}",695.0,695,True
+5370,chaves,quantidade,"{""sub"": ""5370:FSC"", ""area"": ""NU"", ""carac"": [""fases"", ""A""]}",528.0,528,True
+5370,chaves,quantidade,"{""municipio"": ""4211603"", ""ctmt"": ""5370:3_FSC_1"", ""area"": ""UB"", ""conj"": ""5370:12480""}",111.0,111,True
+5370,rede_mt,extensao_km,"{""ctmt"": ""5370:10_FSC_1"", ""conj"": ""5370:12480"", ""carac"": [""fases"", ""ABC""]}",49.87863000000001,49.878630,True
+5370,rede_mt,extensao_km,"{""conj"": ""5370:12480"", ""sub"": ""5370:FSC"", ""area"": ""UB""}",338.27644000000004,338.276440,True
+5370,rede_mt,extensao_km,"{""ctmt"": ""5370:10_FSC_1"", ""sub"": ""5370:FSC"", ""conj"": ""5370:12480"", ""area"": ""UB"", ""carac"": [""fases"", ""A""]}",2.4089400000000003,2.408940,True
+5370,rede_mt,extensao_km,"{""area"": ""UB"", ""ctmt"": ""5370:4_FSC_1"", ""conj"": ""5370:12480""}",25.15272,25.152720,True
+5370,rede_mt,extensao_km,"{""area"": ""NU"", ""sub"": ""5370:FSC"", ""conj"": ""5370:12480"", ""ctmt"": ""5370:3_FSC_1"", ""carac"": [""fases"", ""C""]}",4.64541,4.645410,True
+5370,rede_mt,extensao_km,"{""ctmt"": ""5370:2_CVO_3""}",13.6107,13.610700,True
+5370,rede_mt,extensao_km,"{""area"": ""UB"", ""sub"": ""5370:CVO"", ""ctmt"": ""5370:4_CVO_3"", ""conj"": ""5370:12480"", ""carac"": [""fases"", ""ABC""]}",21.95822,21.958220,True
+5370,rede_mt,extensao_km,"{""ctmt"": ""5370:12_FSC_1"", ""area"": ""NU""}",3.22649,3.226490,True
+5370,iluminacao,quantidade,"{""municipio"": ""4204608"", ""sub"": ""5370:FSC"", ""ctmt"": ""5370:5_FSC_1"", ""conj"": ""5370:12480"", ""area"": ""UB"", ""carac"": [""lampada"", ""9""]}",15.0,15,True
+5370,iluminacao,quantidade,"{""ctmt"": ""5370:5_FSC_1"", ""area"": ""UB"", ""conj"": ""5370:12480"", ""sub"": ""5370:FSC""}",853.0,853,True
+5370,iluminacao,quantidade,"{""sub"": ""5370:FSC"", ""area"": ""UB"", ""conj"": ""5370:12480"", ""carac"": [""lampada"", ""1""]}",5871.0,5871,True
+5370,iluminacao,quantidade,"{""municipio"": ""4210407"", ""conj"": ""5370:12480"", ""area"": ""UB""}",80.0,80,True
+5370,iluminacao,quantidade,"{""conj"": ""5370:12480"", ""municipio"": ""4204608"", ""ctmt"": ""5370:5_FSC_1"", ""carac"": [""lampada"", ""9""]}",38.0,38,True
+5370,iluminacao,quantidade,"{""municipio"": ""4204608""}",7135.0,7135,True
+5370,iluminacao,quantidade,"{""ctmt"": ""5370:4_FSC_1"", ""carac"": [""lampada"", ""1""]}",72.0,72,True
+5370,iluminacao,quantidade,"{""sub"": ""5370:CVO""}",1380.0,1380,True
+390,trafo_dist,quantidade,"{""municipio"": ""3550308"", ""ctmt"": ""390:PPO0106"", ""conj"": ""390:12930"", ""carac"": [""fases"", ""ABC""]}",15.0,15,True
+390,trafo_dist,quantidade,"{""municipio"": ""3548708"", ""sub"": ""390:DSBC"", ""area"": ""UB"", ""conj"": ""390:16605"", ""ctmt"": ""390:SBC0104""}",225.0,225,True
+390,trafo_dist,quantidade,"{""sub"": ""390:DMPA"", ""municipio"": ""3550308"", ""carac"": [""fases"", ""A""]}",610.0,610,True
+390,trafo_dist,quantidade,"{""municipio"": ""3550308""}",161527.0,161527,True
+390,trafo_dist,quantidade,"{""sub"": ""390:DCVE"", ""ctmt"": ""390:CVE0102"", ""municipio"": ""3550308"", ""area"": ""UB"", ""conj"": ""390:12880"", ""carac"": [""fases"", ""A""]}",72.0,72,True
+390,trafo_dist,quantidade,"{""ctmt"": ""390:CPI0113"", ""area"": ""UB""}",243.0,243,True
+390,trafo_dist,quantidade,"{""area"": ""UB"", ""ctmt"": ""390:MON0113"", ""conj"": ""390:16586"", ""carac"": [""fases"", ""B""]}",75.0,75,True
+390,trafo_dist,quantidade,"{""municipio"": ""3548708"", ""sub"": ""390:DVIT""}",488.0,488,True
+390,chaves,quantidade,"{""ctmt"": ""390:COG0104"", ""municipio"": ""3550308"", ""conj"": ""390:12895"", ""carac"": [""fases"", ""A""]}",12.0,12,True
+390,chaves,quantidade,"{""ctmt"": ""390:LUB0113"", ""area"": ""UB"", ""conj"": ""390:15831"", ""municipio"": ""3550308""}",94.0,94,True
+390,chaves,quantidade,"{""ctmt"": ""390:LIM0108"", ""carac"": [""fases"", ""A""]}",20.0,20,True
+390,chaves,quantidade,"{""ctmt"": ""390:GUA0109"", ""conj"": ""390:12913"", ""sub"": ""390:DGUA"", ""area"": ""UB""}",120.0,120,True
+390,chaves,quantidade,"{""sub"": ""390:DVPA"", ""carac"": [""fases"", ""A""]}",133.0,133,True
+390,chaves,quantidade,"{""area"": ""UB""}",116503.0,116503,True
+390,chaves,quantidade,"{""sub"": ""390:DMPA"", ""ctmt"": ""390:MPA0105"", ""municipio"": ""3550308"", ""area"": ""UB"", ""conj"": ""390:15829"", ""carac"": [""fases"", ""B""]}",14.0,14,True
+390,chaves,quantidade,"{""sub"": ""390:DMSA"", ""conj"": ""390:15826"", ""municipio"": ""3550308""}",962.0,962,True
+390,rede_mt,extensao_km,"{""area"": ""UB"", ""conj"": ""390:13000"", ""sub"": ""390:DVIT"", ""carac"": [""fases"", ""BC""]}",0.9877900000000001,0.987790,True
+390,rede_mt,extensao_km,"{""ctmt"": ""390:BAT0102"", ""area"": ""UB"", ""sub"": ""390:DBAT"", ""conj"": ""390:16597""}",18.63133,18.631330,True
+390,rede_mt,extensao_km,"{""ctmt"": ""390:AUT0109"", ""area"": ""UB"", ""sub"": ""390:DAUT"", ""conj"": ""390:12838"", ""carac"": [""fases"", ""AN""]}",0.7363,0.736300,True
+390,rede_mt,extensao_km,"{""conj"": ""390:16589"", ""sub"": ""390:DSAC"", ""area"": ""UB"", ""ctmt"": ""390:SAC0105""}",8.02117,8.021170,True
+390,rede_mt,extensao_km,"{""ctmt"": ""390:JAG0102"", ""area"": ""UB"", ""carac"": [""fases"", ""BCN""]}",0.39397,0.393970,True
+390,rede_mt,extensao_km,"{""ctmt"": ""390:MAU0106""}",26.322459999999996,26.322460,True
+390,rede_mt,extensao_km,"{""conj"": ""390:12821"", ""sub"": ""390:DABR"", ""area"": ""UB"", ""carac"": [""fases"", ""AB""]}",0.04156,0.041560,True
+390,rede_mt,extensao_km,"{""ctmt"": ""390:JGL0102"", ""area"": ""UB""}",6.196999999999999,6.197000,True
+390,iluminacao,quantidade,"{""municipio"": ""3550308"", ""conj"": ""390:12880"", ""ctmt"": ""390:LIM0106"", ""carac"": [""lampada"", ""8""]}",19.0,19,True
+390,iluminacao,quantidade,"{""sub"": ""390:DPNH"", ""municipio"": ""3550308"", ""conj"": ""390:12958"", ""area"": ""UB""}",3391.0,3391,True
+390,iluminacao,quantidade,"{""area"": ""UB"", ""conj"": ""390:12959"", ""ctmt"": ""390:SBC0114"", ""carac"": [""lampada"", ""9""]}",31.0,31,True
+390,iluminacao,quantidade,"{""municipio"": ""3550308""}",274341.0,274341,True
+390,iluminacao,quantidade,"{""ctmt"": ""390:VAL0109"", ""municipio"": ""3550308"", ""sub"": ""390:DVAL"", ""carac"": [""lampada"", ""8""]}",47.0,47,True
+390,iluminacao,quantidade,"{""sub"": ""390:DBAL"", ""municipio"": ""3550308"", ""ctmt"": ""390:BAL0110"", ""conj"": ""390:12853""}",493.0,493,True
+390,iluminacao,quantidade,"{""sub"": ""390:DVME"", ""conj"": ""390:16594"", ""area"": ""UB"", ""carac"": [""lampada"", ""9""]}",900.0,900,True
+390,iluminacao,quantidade,"{""sub"": ""390:DCPE""}",2655.0,2655,True
+47,trafo_dist,quantidade,"{""ctmt"": ""47:592"", ""area"": ""NU"", ""municipio"": ""2928109"", ""sub"": ""47:CRR"", ""carac"": [""fases"", ""ABC""]}",18.0,18,True
+47,trafo_dist,quantidade,"{""conj"": ""47:17175"", ""sub"": ""47:GUA"", ""municipio"": ""2906600"", ""area"": ""NU"", ""ctmt"": ""47:726""}",121.0,121,True
+47,trafo_dist,quantidade,"{""conj"": ""47:14387"", ""sub"": ""47:RMN"", ""municipio"": ""2924405"", ""area"": ""NU"", ""ctmt"": ""47:1011"", ""carac"": [""fases"", ""BC""]}",20.0,20,True
+47,trafo_dist,quantidade,"{""area"": ""NU"", ""sub"": ""47:CCT"", ""conj"": ""47:14285"", ""municipio"": ""2903276""}",107.0,107,True
+47,trafo_dist,quantidade,"{""ctmt"": ""47:3098"", ""sub"": ""47:JGQ"", ""conj"": ""47:14331"", ""area"": ""NU"", ""carac"": [""fases"", ""AB""]}",185.0,185,True
+47,trafo_dist,quantidade,"{""area"": ""UB""}",69430.0,69430,True
+47,trafo_dist,quantidade,"{""sub"": ""47:SAM"", ""area"": ""NU"", ""ctmt"": ""47:1282"", ""conj"": ""47:14411"", ""carac"": [""fases"", ""AB""]}",216.0,216,True
+47,trafo_dist,quantidade,"{""area"": ""UB"", ""conj"": ""47:14292"", ""sub"": ""47:NCU"", ""municipio"": ""2909901""}",55.0,55,True
+47,chaves,quantidade,"{""area"": ""NU"", ""ctmt"": ""47:718"", ""municipio"": ""2918407"", ""sub"": ""47:JNC"", ""carac"": [""fases"", ""B""]}",53.0,53,True
+47,chaves,quantidade,"{""area"": ""UB""}",68079.0,68079,True
+47,chaves,quantidade,"{""municipio"": ""2927408"", ""sub"": ""47:PUD"", ""area"": ""UB"", ""carac"": [""fases"", ""A""]}",304.0,304,True
+47,chaves,quantidade,"{""sub"": ""47:ITN"", ""conj"": ""47:17166"", ""municipio"": ""2913606""}",196.0,196,True
+47,chaves,quantidade,"{""ctmt"": ""47:2951"", ""municipio"": ""2919405"", ""conj"": ""47:14342"", ""sub"": ""47:LDA"", ""carac"": [""fases"", ""A""]}",9.0,9,True
+47,chaves,quantidade,"{""conj"": ""47:14244"", ""municipio"": ""2929404"", ""area"": ""NU"", ""ctmt"": ""47:419"", ""sub"": ""47:AMG""}",38.0,38,True
+47,chaves,quantidade,"{""area"": ""NU"", ""ctmt"": ""47:3104"", ""municipio"": ""2901155"", ""carac"": [""fases"", ""A""]}",24.0,24,True
+47,chaves,quantidade,"{""sub"": ""47:JGQ"", ""ctmt"": ""47:989""}",86.0,86,True
+47,rede_mt,extensao_km,"{""conj"": ""47:17164"", ""carac"": [""fases"", ""ABC""]}",1198.1559315749998,1198.155931575,True
+47,rede_mt,extensao_km,"{""ctmt"": ""47:3043"", ""sub"": ""47:PJQ"", ""area"": ""UB""}",10.512222413,10.512222413,True
+47,rede_mt,extensao_km,"{""conj"": ""47:14331"", ""area"": ""UB"", ""sub"": ""47:JGQ"", ""carac"": [""fases"", ""ABC""]}",147.41469029900003,147.414690299,True
+47,rede_mt,extensao_km,"{""conj"": ""47:14270"", ""sub"": ""47:CPC"", ""area"": ""NU"", ""ctmt"": ""47:2859""}",75.570967655,75.570967655,True
+47,rede_mt,extensao_km,"{""conj"": ""47:17153"", ""carac"": [""fases"", ""AB""]}",173.599125437,173.599125437,True
+47,rede_mt,extensao_km,"{""sub"": ""47:FSD""}",6400.2737575910005,6400.273757591,True
+47,rede_mt,extensao_km,"{""ctmt"": ""47:803"", ""carac"": [""fases"", ""AB""]}",102.849750792,102.849750792,True
+47,rede_mt,extensao_km,"{""ctmt"": ""47:387"", ""conj"": ""47:16361"", ""sub"": ""47:AGC""}",145.207254775,145.207254775,True
+47,iluminacao,quantidade,"{""area"": ""NU"", ""municipio"": ""2932408"", ""ctmt"": ""47:589"", ""conj"": ""47:16353"", ""sub"": ""47:IRC"", ""carac"": [""lampada"", ""3""]}",8.0,8,True
+47,iluminacao,quantidade,"{""conj"": ""47:17177""}",3437.0,3437,True
+47,iluminacao,quantidade,"{""area"": ""NU"", ""municipio"": ""2904100"", ""carac"": [""lampada"", ""1""]}",2222.0,2222,True
+47,iluminacao,quantidade,"{""ctmt"": ""47:681"", ""area"": ""NU"", ""municipio"": ""2901908"", ""sub"": ""47:ETR"", ""conj"": ""47:14295""}",80.0,80,True
+47,iluminacao,quantidade,"{""area"": ""NU"", ""conj"": ""47:14388"", ""carac"": [""lampada"", ""6""]}",39.0,39,True
+47,iluminacao,quantidade,"{""area"": ""UB"", ""ctmt"": ""47:2869"", ""sub"": ""47:DIJ"", ""conj"": ""47:15710"", ""municipio"": ""2918407""}",943.0,943,True
+47,iluminacao,quantidade,"{""sub"": ""47:PON"", ""municipio"": ""2906873"", ""carac"": [""lampada"", ""8""]}",1.0,1,True
+47,iluminacao,quantidade,"{""municipio"": ""2914505"", ""area"": ""NU"", ""conj"": ""47:16352"", ""sub"": ""47:IRR""}",1219.0,1219,True
+2866,trafo_dist,quantidade,"{""municipio"": ""4125605"", ""sub"": ""2866:71830"", ""ctmt"": ""2866:884360005"", ""carac"": [""fases"", ""BC""]}",211.0,211,True
+2866,trafo_dist,quantidade,"{""sub"": ""2866:72573"", ""conj"": ""2866:14658""}",7864.0,7864,True
+2866,trafo_dist,quantidade,"{""sub"": ""2866:72826"", ""conj"": ""2866:15959"", ""area"": ""NU"", ""ctmt"": ""2866:894320031"", ""municipio"": ""4106803"", ""carac"": [""fases"", ""C""]}",187.0,187,True
+2866,trafo_dist,quantidade,"{""area"": ""NU"", ""municipio"": ""4115358""}",632.0,632,True
+2866,trafo_dist,quantidade,"{""area"": ""UB"", ""carac"": [""fases"", ""ABC""]}",143769.0,143769,True
+2866,trafo_dist,quantidade,"{""sub"": ""2866:72994"", ""municipio"": ""4110102"", ""ctmt"": ""2866:869720001"", ""area"": ""NU"", ""conj"": ""2866:15947""}",11.0,11,True
+2866,trafo_dist,quantidade,"{""area"": ""NU"", ""sub"": ""2866:72686"", ""municipio"": ""4116901"", ""carac"": [""fases"", ""CA""]}",192.0,192,True
+2866,trafo_dist,quantidade,"{""sub"": ""2866:74200"", ""area"": ""UB"", ""ctmt"": ""2866:823620014"", ""municipio"": ""4106902"", ""conj"": ""2866:15974""}",54.0,54,True
+2866,chaves,quantidade,"{""conj"": ""2866:16763"", ""municipio"": ""4113700"", ""carac"": [""fases"", ""ABC""]}",403.0,403,True
+2866,chaves,quantidade,"{""sub"": ""2866:72850""}",10577.0,10577,True
+2866,chaves,quantidade,"{""conj"": ""2866:14586"", ""area"": ""UB"", ""municipio"": ""4105805"", ""sub"": ""2866:74343"", ""ctmt"": ""2866:881160008"", ""carac"": [""fases"", ""ABC""]}",33.0,33,True
+2866,chaves,quantidade,"{""area"": ""UB"", ""ctmt"": ""2866:823620215"", ""municipio"": ""4106902"", ""sub"": ""2866:74743""}",39.0,39,True
+2866,chaves,quantidade,"{""municipio"": ""4119152"", ""carac"": [""fases"", ""ABC""]}",1075.0,1075,True
+2866,chaves,quantidade,"{""area"": ""NU"", ""municipio"": ""4116109""}",589.0,589,True
+2866,chaves,quantidade,"{""ctmt"": ""2866:848000070"", ""municipio"": ""4113700"", ""sub"": ""2866:72890"", ""conj"": ""2866:15930"", ""area"": ""UB"", ""carac"": [""fases"", ""ABC""]}",81.0,81,True
+2866,chaves,quantidade,"{""municipio"": ""4104907"", ""area"": ""NU"", ""conj"": ""2866:14678"", ""ctmt"": ""2866:818000008"", ""sub"": ""2866:72240""}",2688.0,2688,True
+2866,rede_mt,extensao_km,"{""sub"": ""2866:72995"", ""carac"": [""fases"", ""ABC""]}",276.9879140709999,276.987914071,True
+2866,rede_mt,extensao_km,"{""sub"": ""2866:72582""}",3411.944964224,3411.944964224,True
+2866,rede_mt,extensao_km,"{""ctmt"": ""2866:823620301"", ""carac"": [""fases"", ""ABC""]}",14.408382944,14.408382944,True
+2866,rede_mt,extensao_km,"{""sub"": ""2866:74346"", ""ctmt"": ""2866:836320021"", ""conj"": ""2866:15972"", ""area"": ""UB""}",13.366369788,13.366369788,True
+2866,rede_mt,extensao_km,"{""conj"": ""2866:15925"", ""area"": ""UB"", ""carac"": [""fases"", ""ABC""]}",98.47316355299998,98.473163553,True
+2866,rede_mt,extensao_km,"{""ctmt"": ""2866:806360005"", ""sub"": ""2866:72190""}",365.9100472370002,365.910047237,True
+2866,rede_mt,extensao_km,"{""conj"": ""2866:14588"", ""ctmt"": ""2866:814600012"", ""sub"": ""2866:71105"", ""area"": ""UB"", ""carac"": [""fases"", ""ABC""]}",2.731930975,2.731930975,True
+2866,rede_mt,extensao_km,"{""area"": ""NU"", ""conj"": ""2866:14582""}",1363.1629781259999,1363.162978126,True
+2866,iluminacao,quantidade,"{""sub"": ""2866:72890"", ""area"": ""UB"", ""conj"": ""2866:15930"", ""municipio"": ""4113700"", ""ctmt"": ""2866:848000068"", ""carac"": [""lampada"", ""1""]}",1393.0,1393,True
+2866,iluminacao,quantidade,"{""ctmt"": ""2866:826640009"", ""conj"": ""2866:15939""}",948.0,948,True
+2866,iluminacao,quantidade,"{""area"": ""NU"", ""carac"": [""lampada"", ""9""]}",39628.0,39628,True
+2866,iluminacao,quantidade,"{""sub"": ""2866:72560"", ""area"": ""NU""}",6335.0,6335,True
+2866,iluminacao,quantidade,"{""area"": ""UB"", ""sub"": ""2866:75875"", ""municipio"": ""4100400"", ""carac"": [""lampada"", ""9""]}",415.0,415,True
+2866,iluminacao,quantidade,"{""area"": ""UB"", ""ctmt"": ""2866:891800031"", ""conj"": ""2866:15968"", ""sub"": ""2866:72211"", ""municipio"": ""4115358""}",302.0,302,True
+2866,iluminacao,quantidade,"{""municipio"": ""4103107"", ""sub"": ""2866:74699"", ""carac"": [""lampada"", ""8""]}",33.0,33,True
+2866,iluminacao,quantidade,"{""sub"": ""2866:72868"", ""area"": ""UB"", ""municipio"": ""4126603"", ""conj"": ""2866:16780""}",3292.0,3292,True
+39,trafo_dist,quantidade,"{""area"": ""NU"", ""conj"": ""39:13355"", ""municipio"": ""2303956"", ""ctmt"": ""39:PCJ01P5"", ""sub"": ""39:PCJ"", ""carac"": [""fases"", ""ABC""]}",65.0,65,True
+39,trafo_dist,quantidade,"{""ctmt"": ""39:CRU01C3"", ""conj"": ""39:15503"", ""sub"": ""39:CRU"", ""area"": ""UB"", ""municipio"": ""2308203""}",1.0,1,True
+39,trafo_dist,quantidade,"{""conj"": ""39:15849"", ""sub"": ""39:IGT"", ""carac"": [""fases"", ""ABC""]}",2176.0,2176,True
+39,trafo_dist,quantidade,"{""municipio"": ""2307700"", ""ctmt"": ""39:MRG01C5""}",233.0,233,True
+39,trafo_dist,quantidade,"{""area"": ""NU"", ""municipio"": ""2307304"", ""sub"": ""39:JZN"", ""conj"": ""39:16565"", ""ctmt"": ""39:JZN01M6"", ""carac"": [""fases"", ""ABC""]}",199.0,199,True
+39,trafo_dist,quantidade,"{""conj"": ""39:13315"", ""area"": ""NU"", ""municipio"": ""2307007""}",790.0,790,True
+39,trafo_dist,quantidade,"{""ctmt"": ""39:ART01N6"", ""area"": ""NU"", ""conj"": ""39:13242"", ""sub"": ""39:ART"", ""municipio"": ""2301109"", ""carac"": [""fases"", ""ABC""]}",31.0,31,True
+39,trafo_dist,quantidade,"{""conj"": ""39:13270"", ""municipio"": ""2304103""}",2195.0,2195,True
+39,chaves,quantidade,"{""area"": ""NU"", ""municipio"": ""2300705"", ""ctmt"": ""39:JGR01L2"", ""sub"": ""39:JGR"", ""carac"": [""fases"", ""ABC""]}",5.0,5,True
+39,chaves,quantidade,"{""conj"": ""39:13322"", ""ctmt"": ""39:LMN01N3"", ""area"": ""UB""}",86.0,86,True
+39,chaves,quantidade,"{""municipio"": ""2303709"", ""carac"": [""fases"", ""ABC""]}",277.0,277,True
+39,chaves,quantidade,"{""conj"": ""39:13312""}",2315.0,2315,True
+39,chaves,quantidade,"{""municipio"": ""2309409"", ""area"": ""NU"", ""ctmt"": ""39:CAT01C3"", ""sub"": ""39:CAT"", ""conj"": ""39:13270"", ""carac"": [""fases"", ""B""]}",1.0,1,True
+39,chaves,quantidade,"{""conj"": ""39:16947"", ""sub"": ""39:ITR"", ""ctmt"": ""39:ITR01I5""}",211.0,211,True
+39,chaves,quantidade,"{""ctmt"": ""39:CSL01C5"", ""municipio"": ""2303501"", ""carac"": [""fases"", ""ABC""]}",17.0,17,True
+39,chaves,quantidade,"{""area"": ""NU"", ""conj"": ""39:15849""}",821.0,821,True
+39,rede_mt,extensao_km,"{""area"": ""NU"", ""ctmt"": ""39:IGT01M8"", ""sub"": ""39:IGT"", ""carac"": [""fases"", ""C""]}",9.00803,9.008030,True
+39,rede_mt,extensao_km,"{""conj"": ""39:13282"", ""ctmt"": ""39:DID01F6"", ""sub"": ""39:DID""}",6.78777,6.787770,True
+39,rede_mt,extensao_km,"{""area"": ""UB"", ""carac"": [""fases"", ""ABC""]}",8316.794440000005,8316.794440,True
+39,rede_mt,extensao_km,"{""area"": ""NU"", ""conj"": ""39:15501"", ""sub"": ""39:PBU"", ""ctmt"": ""39:PBU01P2""}",411.87001000000004,411.870010,True
+39,rede_mt,extensao_km,"{""area"": ""NU"", ""carac"": [""fases"", ""AB""]}",9416.872799999996,9416.872800,True
+39,rede_mt,extensao_km,"{""ctmt"": ""39:CPS01L2"", ""sub"": ""39:CPS"", ""area"": ""NU"", ""conj"": ""39:13258""}",237.95461,237.954610,True
+39,rede_mt,extensao_km,"{""area"": ""NU"", ""conj"": ""39:15848"", ""sub"": ""39:JCS"", ""carac"": [""fases"", ""AB""]}",73.92573,73.925730,True
+39,rede_mt,extensao_km,"{""area"": ""UB""}",8601.83238999999,8601.832390,True
+39,iluminacao,quantidade,"{""conj"": ""39:13240"", ""carac"": [""lampada"", ""9""]}",1624.0,1624,True
+39,iluminacao,quantidade,"{""sub"": ""39:PEB"", ""municipio"": ""2310506"", ""ctmt"": ""39:PEB01L2"", ""conj"": ""39:15851"", ""area"": ""UB""}",575.0,575,True
+39,iluminacao,quantidade,"{""municipio"": ""2305266"", ""carac"": [""lampada"", ""8""]}",5.0,5,True
+39,iluminacao,quantidade,"{""area"": ""UB"", ""municipio"": ""2304954"", ""conj"": ""39:16563"", ""sub"": ""39:GBA""}",381.0,381,True
+39,iluminacao,quantidade,"{""area"": ""NU"", ""conj"": ""39:16570"", ""sub"": ""39:NVR"", ""municipio"": ""2301257"", ""ctmt"": ""39:NVR01N2"", ""carac"": [""lampada"", ""9""]}",58.0,58,True
+39,iluminacao,quantidade,"{""ctmt"": ""39:NVR01N5"", ""area"": ""NU"", ""conj"": ""39:16570"", ""municipio"": ""2313203""}",242.0,242,True
+39,iluminacao,quantidade,"{""ctmt"": ""39:JZN01M9"", ""carac"": [""lampada"", ""7""]}",21.0,21,True
+39,iluminacao,quantidade,"{""conj"": ""39:13239""}",2507.0,2507,True

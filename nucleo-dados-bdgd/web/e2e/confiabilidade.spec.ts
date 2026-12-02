@@ -135,7 +135,7 @@ test.describe("Confiabilidade", () => {
 
   test("fatores associados e metodologia exibem resultados e limitações reais", async ({ page }) => {
     await page.goto("/confiabilidade/?aba=fatores");
-    await expect(page.getByTestId("conf-hipoteses").locator("tbody tr")).not.toHaveCount(0);
+    await expect(page.getByTestId("conf-hipoteses").getByTestId("conf-hipotese")).toHaveCount(9);
     await expect(page.getByTestId("conf-associacoes")).toBeVisible();
     await expect(page.getByTestId("conf-fat-n")).not.toHaveText("0");
     await page.goto("/confiabilidade/?aba=metodologia");

@@ -56,16 +56,28 @@ for (const item of catalog.menu.flatMap((group: { itens: Menu[] }) => group.iten
       const label = await options.nth(optionIndex).innerText();
       await options.nth(optionIndex).click();
       await page.keyboard.press("Escape");
-      await expect.poll(() => new URL(page.url()).searchParams.get("f")).toContain(`${dim}:`);
-      const f = new URL(page.url()).searchParams.get("f")!;
-      const code = f.split(";").find((v) => v.startsWith(`${dim}:`))!.slice(dim.length + 1);
-      const expected = total(cd, dim, code, item);
+      // NUC-38: município e localização gravam o estado do recorte universal (u_mun/u_area), o mesmo da barra
+      const pu = dim === "municipio" ? "u_mun" : dim === "area" ? "u_area" : null;
+      // códigos territoriais válidos (UB/NU, IBGE) vão ao recorte universal; categorias técnicas (sem vínculo, não informado…) ficam em f
+      const doF = () => (new URL(page.url()).searchParams.get("f") ?? "").split(";").find((v) => v.startsWith(`${dim}:`))?.slice(dim.length + 1) ?? "";
+      const lido = () => (pu ? new URL(page.url()).searchParams.get(pu) ?? "" : "") || doF();
+      await expect.poll(lido).not.toBe("");
+      const code = lido();
+      let expected = total(cd, dim, code, item);
+      // NUC-38: recorte universal (Urbano/Não urbano, município IBGE) numa DIST cuja população inteira não tem esse vínculo
+      // identificável (só códigos técnicos) é N/D com motivo, nunca zero (mesma guarda da Matriz)
+      const TEC = ["NA", "SEM_CODIGO", "SEM_VINCULO", "AMBIGUO"];
+      if (pu && code === new URL(page.url()).searchParams.get(pu)) {
+        const ident = cd.valores[dim].filter((c) => !TEC.includes(c)).reduce((x, c) => x + (total(cd, dim, c, item) ?? 0), 0);
+        const semVinculo = TEC.filter((c) => cd.valores[dim].includes(c)).reduce((x, c) => x + (total(cd, dim, c, item) ?? 0), 0);
+        if (ident === 0 && semVinculo > 0) expected = null;
+      }
       await expect(page.getByTestId("valor-recorte")).toHaveText(formatted(expected, cd.medidas[0]));
       evidence.push({ concept, dim, label, code, expected, medida: cd.medidas[0], source: `conceitos/${concept}.json` });
       await page.reload();
       await expect(page.getByTestId("valor-recorte")).toHaveText(formatted(expected, cd.medidas[0]));
       await page.getByTestId("chips-recorte").getByRole("button", { name: "Limpar", exact: true }).click();
-      await expect.poll(() => new URL(page.url()).searchParams.has("f")).toBe(false);
+      await expect.poll(() => ["f", "u_mun", "u_area"].some((k) => new URL(page.url()).searchParams.has(k))).toBe(false);
       if (await page.getByTestId("mais-caracteristicas").count()) await page.getByTestId("mais-caracteristicas").click();
     }
     expect(evidence.length).toBeGreaterThan(0);
@@ -74,7 +86,7 @@ for (const item of catalog.menu.flatMap((group: { itens: Menu[] }) => group.iten
 }
 
 test("filtros incompatíveis não podem ser ativados pelo teclado; Escape devolve foco", async ({ page }) => {
-  await page.goto("/explorar/?ativo=consumidores&f=municipio:3550308");
+  await page.goto("/explorar/?ativo=consumidores&u_mun=3550308");
   await expect(page.getByTestId("filtro-fases")).toBeDisabled();
   await page.goto("/matriz/?ativos=consumidores&cf=consumidores~municipio:3550308");
   await page.getByTestId("filtro-col-consumidores").click();

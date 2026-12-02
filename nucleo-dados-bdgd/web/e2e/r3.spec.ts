@@ -25,12 +25,12 @@ test.describe("R3 — Explorar ativos por conceito", () => {
     await expect(page.getByTestId("valor-recorte")).toContainText("kVA");
   });
 
-  test("participação interna mantém denominador próprio; nacional incompleto fica N/D", async ({ page }) => {
+  test("participação interna mantém denominador próprio; nacional incompleto usa a base observada rotulada", async ({ page }) => {
     await page.goto("/explorar/?ativo=religadores&escopo=grupo:energisa&f=area:NU");
     const pe = num(await page.getByTestId("part-escopo").innerText());
     expect(pe).toBeGreaterThan(0); expect(pe).toBeLessThanOrEqual(100);
-    await expect(page.getByTestId("part-brasil")).toHaveText("N/D");
-    await expect(page.getByText(/Cobertura nacional incompleta:/)).toBeVisible();
+    await expect(page.getByText(/Participação no Brasil\*/)).toBeVisible();
+    await expect(page.getByTestId("part-subtotal")).toContainText("Não representa a cobertura integral do Brasil");
   });
 
   test("mesmo recorte: valor do Explorar = soma dos totais por distribuidora do grupo", async ({ page }) => {
@@ -53,7 +53,7 @@ test.describe("R3 — Explorar ativos por conceito", () => {
   });
 
   test("inventário: subestação com ativos associados e CSV", async ({ page }) => {
-    await page.goto("/explorar/?ativo=subestacoes&escopo=dists&dists=31");
+    await page.goto("/explorar/?ativo=subestacoes&escopo=dists&dists=31&vis=equipamento");
     await expect(page.getByTestId("inv-tabela")).toBeVisible();
     await page.getByTestId("inv-tabela").locator("tbody tr").first().click();
     await expect(page.getByTestId("inv-detalhe")).toContainText("Alimentadores");

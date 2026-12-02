@@ -27,8 +27,10 @@ export function FiltroAtivo({ ds, ativo, filtro, medida, onChange, testId }: {
     if (!open) return;
     const away = (e: MouseEvent) => { const t = e.target as Node; if (!pop.current?.contains(t) && !btn.current?.contains(t) && !(t as Element).closest?.("[data-multipick-pop]")) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", away); document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+    // o popover é fixo na tela: se a página (ou a tabela) rola, ele se descola da coluna e cobre outro conteúdo -> fecha
+    const rolar = (e: Event) => { const t = e.target; if (t instanceof Node && (pop.current?.contains(t) || (t instanceof Element && t.closest("[data-multipick-pop]")))) return; setOpen(false); };
+    document.addEventListener("mousedown", away); document.addEventListener("keydown", esc); window.addEventListener("scroll", rolar, true);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); window.removeEventListener("scroll", rolar, true); };
   }, [open]);
   const abrir = (e: React.MouseEvent) => {
     e.stopPropagation();

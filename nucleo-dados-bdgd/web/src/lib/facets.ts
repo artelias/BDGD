@@ -131,3 +131,81 @@ export function availableCodes(data: FacetData, attr: string, dists: Set<number>
   for (const [dist, codes] of data.rows[facet.id] ?? []) if (dists.has(dist) && rowMatches(codes, facet.dims, given ?? {})) out.add(codes[i]);
   return [...out];
 }
+
+/* ---------- recorte universal (NUC-26): filtros com vários códigos por dimensão ---------- */
+
+export type FacetFilterMulti = Record<string, string[]>;
+export type StatusMulti = Distribution["status"] | "metrica_nao_aditiva";
+
+const ativos = (f: FacetFilterMulti) => Object.entries(f).filter(([, v]) => v.length);
+function casaMulti(codes: string[], dims: string[], f: FacetFilterMulti) {
+  return dims.every((dim, i) => !f[dim]?.length || f[dim].includes(codes[i]));
+}
+/** Somar linhas de códigos diferentes de uma mesma dimensão (ex.: dois municípios) só é válido em medidas aditivas
+ *  (rollup e partição disjunta). Contagens distintas (ex.: COD_ID distinto de UC) não somam entre categorias. */
+function exigeAditiva(f: FacetFilterMulti, exceto?: string) {
+  return ativos(f).some(([d, v]) => d !== exceto && v.length > 1);
+}
+
+/** Distribuição de `attr` dentro de um recorte com vários códigos por dimensão, num único cubo com TODAS as dimensões. */
+export type DistributionMulti = Omit<Distribution, "status"> & { status: StatusMulti };
+export function distributionMulti(data: FacetData, attr: string, metric: Metric, dists: Set<number>, filtro: FacetFilterMulti): DistributionMulti {
+  const dims = [...new Set([attr, ...ativos(filtro).map(([d]) => d)])];
+  const facet = findFacet(data, dims);
+  if (!facet) return { status: "combinacao_nao_suportada", categories: [], additive: false, covered: 0 };
+  const spec = facet.metricas[metric];
+  if (!spec) return { status: "metrica_indisponivel", facet, categories: [], additive: false, covered: 0 };
+  if (exigeAditiva(filtro, attr) && !(spec.rollup && spec.disjunta)) return { status: "metrica_nao_aditiva", facet, categories: [], additive: false, covered: 0 };
+  const i = facet.dims.indexOf(attr);
+  const present = new Set<number>();
+  const acc = new Map<string, { c: Category; ok: Set<number>; nd: Set<number>; al: Set<number> }>();
+  for (const [dist, codes, vals, sts] of data.rows[facet.id] ?? []) {
+    if (!dists.has(dist)) continue;
+    present.add(dist);
+    if (!casaMulti(codes, facet.dims, filtro)) continue;
+    const code = codes[i];
+    let e = acc.get(code);
+    if (!e) { e = { c: { code, label: describe(data, attr, code), v: null, n: 0, nd: 0, alerta: 0 }, ok: new Set(), nd: new Set(), al: new Set() }; acc.set(code, e); }
+    const st = sts[metric]; const val = vals[metric];
+    if (st === "b" || val === null || val === undefined) e.nd.add(dist);
+    else { e.c.v = (e.c.v ?? 0) + val; e.ok.add(dist); if (st === "l") e.al.add(dist); }
+  }
+  const categories = [...acc.values()].map(({ c, ok, nd, al }) => {
+    // DIST com parte das linhas bloqueadas sai da soma da categoria (nunca parcial)
+    if (nd.size) {
+      let v = 0;
+      for (const [dist, codes, vals] of data.rows[facet.id] ?? []) if (dists.has(dist) && ok.has(dist) && !nd.has(dist) && casaMulti(codes, facet.dims, filtro) && codes[i] === c.code) v += vals[metric] ?? 0;
+      c.v = [...ok].some((d) => !nd.has(d)) ? v : null;
+    }
+    return { ...c, n: [...ok].filter((d) => !nd.has(d)).length, nd: nd.size, alerta: al.size };
+  }).sort((a, b) => (b.v ?? -1) - (a.v ?? -1));
+  const seen = new Map<string, number>();
+  for (const c of categories) seen.set(c.label, (seen.get(c.label) ?? 0) + 1);
+  for (const c of categories) if ((seen.get(c.label) ?? 0) > 1) c.label = `${c.label} · ${c.code}`;
+  return { status: categories.length ? "ok" : "sem_dados", facet, categories, additive: spec.rollup && spec.disjunta, covered: present.size };
+}
+
+/** Valor de um recorte com vários códigos por dimensão, somado sobre os DISTs do escopo (mesmas regras de facetValue). */
+export function facetValueMulti(data: FacetData, filtro: FacetFilterMulti, metric: Metric, dists: Set<number>): FacetResult | { status: "metrica_nao_aditiva"; v: null; n: 0; nd: 0; alerta: 0; motivos: string[] } {
+  const dims = ativos(filtro).map(([d]) => d);
+  const facet = findFacet(data, dims);
+  if (!facet) return { status: "combinacao_nao_suportada", v: null, n: 0, nd: 0, alerta: 0, motivos: [] };
+  const spec = facet.metricas[metric];
+  if (!spec) return { status: "metrica_indisponivel", v: null, n: 0, nd: 0, alerta: 0, facet, motivos: [] };
+  if (exigeAditiva(filtro) && !(spec.rollup && spec.disjunta)) return { status: "metrica_nao_aditiva", v: null, n: 0, nd: 0, alerta: 0, motivos: [] };
+  const rows = (data.rows[facet.id] ?? []).filter(([dist, codes]) => dists.has(dist) && casaMulti(codes, facet.dims, filtro));
+  const ok = new Set<number>(), blocked = new Set<number>(), warned = new Set<number>(), motivos = new Set<string>();
+  for (const [dist, , vals, sts] of rows) {
+    const st = sts[metric]; const val = vals[metric]; const m = data.motivos[`${dist}|${metric}`];
+    if (st === "b" || val === null || val === undefined) { blocked.add(dist); if (m) motivos.add(m); continue; }
+    ok.add(dist); if (st === "l") { warned.add(dist); if (m) motivos.add(m); }
+  }
+  for (const d of blocked) ok.delete(d);
+  if (!ok.size && !blocked.size) return { status: "sem_dados", v: null, n: 0, nd: 0, alerta: 0, facet, motivos: [] };
+  let v = 0;
+  for (const [dist, , vals] of rows) if (ok.has(dist)) v += vals[metric] ?? 0;
+  return { status: "ok", v: ok.size ? v : null, n: ok.size, nd: blocked.size, alerta: warned.size, facet, motivos: [...motivos] };
+}
+
+/** Recorte universal traduzido para os atributos DDA das facetas (ARE_LOC, MUN). Infraestrutura não existe nas facetas. */
+export const ATRIBUTO_UNIVERSAL: Record<"area" | "municipio", string> = { area: "ARE_LOC", municipio: "MUN" };

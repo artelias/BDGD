@@ -6,6 +6,7 @@ on:
       - "feat/dashboard-bdgd-2025"
       - "integracao/produto-final-*"
       - "rc/1.0-*"
+      - "rc/1.1-*"
     paths:
       - "nucleo-dados-bdgd/web/**"
       - "nucleo-dados-bdgd/motor_universal/**"
@@ -51,6 +52,10 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Node 22 (mesma versão declarada em engines e no projeto da Vercel)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22.x"
       - name: Node
         run: node --version && npm --version
       - name: Dependências
@@ -104,10 +109,39 @@ jobs:
           npm run build
           test ! -e out/data/motor-v2 || { echo "::error::build de produção expôs o produto experimental do Motor V2"; exit 1; }
           ! grep -rl "PROJETADA_EXPERIMENTAL" out --include=*.json --include=*.html > /dev/null || { echo "::error::estado do Motor V2 encontrado na build de produção"; exit 1; }
+          # rota do laboratório: em produção só o portão, sem aviso de homologação nem item de navegação
+          grep -q 'data-testid="motor-v2-portao"' out/laboratorio-motor-v2/index.html || { echo "::error::laboratório sem o portão na build de produção"; exit 1; }
+          ! grep -q 'motor-v2-aviso\|motor-v2-chamada' out/laboratorio-motor-v2/index.html out/previsoes/index.html || { echo "::error::conteúdo de homologação do Motor V2 na build de produção"; exit 1; }
+          ! grep -rl 'href="/laboratorio-motor-v2/"' out --include=*.html > /dev/null || { echo "::error::navegação para o laboratório na build de produção"; exit 1; }
+      - name: E2E da build de produção (portão do Motor V2 hidratado no navegador)
+        env:
+          PW_PRODUCAO: "1"
+        run: npx playwright test --reporter=list,github
       - name: Build de homologação para o E2E (Motor V2 visível, nunca publicada por este workflow)
         env:
           NEXT_PUBLIC_MOTOR_V2: homologacao
-        run: npm run build && test -f out/data/motor-v2/indice.json
+        run: |
+          npm run build && test -f out/data/motor-v2/indice.json
+          # portão aberto serve SÓ o perfil público do termo 08 (scripts/motor-v2-publico.mjs), nunca o produto interno
+          grep -q '"perfil":"publicacao-experimental-termo-08/1"' out/data/motor-v2/indice.json || { echo "::error::índice servido fora do perfil público"; exit 1; }
+          test "$(ls out/data/motor-v2/distribuidoras | wc -l)" -eq 114 || { echo "::error::número de distribuidoras servidas diferente de 114"; exit 1; }
+          ! grep -l 'potencia_kva\|consumidores_reconciliado\|"objetivo":"consumidores"' out/data/motor-v2/distribuidoras/*.json > /dev/null || { echo "::error::combinação fora do escopo público servida"; exit 1; }
+          ! grep -lE -- '-?[0-9]+([.,][0-9]+)? *a\.a\.' out/data/motor-v2/indice.json out/data/motor-v2/distribuidoras/*.json > /dev/null || { echo "::error::taxa de cenário bloqueado ou corrigido servida"; exit 1; }
+          ! grep -qE '"total_2030"|agregado_extremos' out/data/motor-v2/indice.json || { echo "::error::total de cenários extremos servido"; exit 1; }
+          ! grep -lE '"transicao"|"janela_recente"|"valor_na_ancora":-?[0-9]' out/data/motor-v2/distribuidoras/*.json > /dev/null || { echo "::error::evidência quantitativa do portão ou covariável na âncora servida"; exit 1; }
+      - name: Build de publicação autorizada simulada (só inspeção; nada é publicado) e E2E do perfil e dos rótulos
+        env:
+          VERCEL_ENV: production
+          MOTOR_V2_PUBLICACAO: experimental-termo-08
+        run: |
+          rm -rf out .next
+          npm run build
+          grep -q '"perfil":"publicacao-experimental-termo-08/1"' out/data/motor-v2/indice.json || { echo "::error::publicação sem o perfil público"; exit 1; }
+          PW_PUBLICACAO=1 npx playwright test e2e/publicacao-autorizada.spec.ts e2e/motor-v2-publico.spec.ts --project=desktop --reporter=list,github
+      - name: Build de homologação de novo para o E2E completo
+        env:
+          NEXT_PUBLIC_MOTOR_V2: homologacao
+        run: rm -rf out .next && npm run build && test -f out/data/motor-v2/indice.json
       - name: Cenários e estados correspondem ao contrato versionado
         run: node ../etl/bdgd2025/88_cenarios_exploratorios.mjs --source-commit e5115f49b67e18d6939f6559990341fefebece9c --check
       - name: Auditoria independente de publicações, estados, OLS e backtests

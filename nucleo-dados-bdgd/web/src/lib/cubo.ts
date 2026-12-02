@@ -100,10 +100,11 @@ export function agregar(cd: ConceitoData, r: Recorte, m: MedidaConceito, dists: 
   return { v: n ? v : null, n, nd, dists: new Set(porDist.keys()) };
 }
 
-/** Valor por DIST numa única passada (mesma regra de agregar): null = N/D na medida; ausente do mapa = ativo inexistente. */
-export function agregarPorDist(cd: ConceitoData, r: Recorte, m: MedidaConceito): Map<number, number | null> | null {
-  const cid = escolherCubo(cd, dimsDoRecorte(r));
-  if (!cid) return null;
+/** Valor por DIST numa única passada (mesma regra de agregar): null = N/D na medida; ausente do mapa = ativo inexistente.
+ *  `cubo` força um cubo específico (guardas de cobertura dos filtros universais); sem ele, usa escolherCubo. */
+export function agregarPorDist(cd: ConceitoData, r: Recorte, m: MedidaConceito, cubo?: string | null): Map<number, number | null> | null {
+  const cid = cubo ?? escolherCubo(cd, dimsDoRecorte(r));
+  if (!cid || !cd.cubos[cid]) return null;
   const match = matcher(cd, cid, r), pm = posMedida(cd, cid, m);
   if (!match || pm < 0) return null;
   const porDist = new Map<number, number | null>();
