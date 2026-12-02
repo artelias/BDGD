@@ -1,5 +1,7 @@
 # NUC-25 / NUC-26 / NUC-27 — pendências que exigem a base local (D:)
 
+> **Atualização 01/12/2026: executadas na máquina local.** Resultados, correções e evidências em [EXECUCAO-LOCAL.md](EXECUCAO-LOCAL.md). Em resumo: itens 1–4 e 6 concluídos com 0 divergências reais; o item 5 confirmou que nenhuma das 15 DIST tem insumo 2025 local. O texto abaixo é o registro original da pendência.
+
 Nada abaixo foi executado. Os scripts estão em [scripts-locais/](scripts-locais/) e rodam com `executar_local.ps1` (somente leitura de `D:\NUCLEO_BDGD_2025`; saída em `D:\NUCLEO_BDGD_2025\saida_nuc25`). Sintaxe Python verificada na nuvem (`py_compile`); **nenhum resultado foi validado**. A revisão independente do Codex continua pendente.
 
 | # | Arquivo / tabela necessária | Coluna e relação | Operação | Teste de reconciliação pendente | Por que o GitHub não basta |
