@@ -1,0 +1,57 @@
+ativo,medida,dimensao,cubo,dists_iguais,dists_divergentes,dists_nd_oficial,observacao,"exemplos(dist,soma_cubo,total_oficial)"
+consumidores,quantidade,municipio,municipio,98,0,1,reproduz o total oficial,[]
+consumidores,quantidade,area,principal,98,0,1,reproduz o total oficial,[]
+geradores,quantidade,municipio,municipio,99,0,0,reproduz o total oficial,[]
+geradores,quantidade,area,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+iluminacao,quantidade,municipio,municipio,99,0,0,reproduz o total oficial,[]
+iluminacao,quantidade,area,principal,99,0,0,reproduz o total oficial,[]
+rede_bt,extensao_km,municipio,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+rede_bt,extensao_km,area,principal,99,0,0,reproduz o total oficial,[]
+rede_mt,extensao_km,municipio,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+rede_mt,extensao_km,area,principal,99,0,0,reproduz o total oficial,[]
+rede_at,extensao_km,municipio,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+rede_at,extensao_km,area,principal,53,0,0,reproduz o total oficial,[]
+ramais,extensao_km,municipio,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+ramais,extensao_km,area,principal,99,0,0,reproduz o total oficial,[]
+trafo_dist,quantidade,municipio,municipio,99,0,0,reproduz o total oficial,[]
+trafo_dist,quantidade,area,principal,99,0,0,reproduz o total oficial,[]
+trafo_dist,potencia_kva,municipio,municipio,99,0,0,reproduz o total oficial,[]
+trafo_dist,potencia_kva,area,principal,99,0,0,reproduz o total oficial,[]
+trafo_forca,quantidade,municipio,municipio,71,28,0,divergências só onde o total oficial é zero (DIST sem linhas no cubo): equivalente,"[[83, null, 0], [86, null, 0], [87, null, 0], [88, null, 0]]"
+trafo_forca,quantidade,area,principal,71,28,0,divergências só onde o total oficial é zero (DIST sem linhas no cubo): equivalente,"[[83, null, 0], [86, null, 0], [87, null, 0], [88, null, 0]]"
+trafo_forca,potencia_kva,municipio,municipio,71,0,28,reproduz o total oficial,[]
+trafo_forca,potencia_kva,area,principal,71,0,28,reproduz o total oficial,[]
+trafo_medida,quantidade,municipio,municipio,0,98,1,cubo não cobre a população: guarda deixa N/D,"[[26, null, 1956], [31, null, 4705], [32, null, 5275], [37, null, 28622]]"
+trafo_medida,quantidade,area,principal,90,8,1,divergências só onde o total oficial é zero (DIST sem linhas no cubo): equivalente,"[[598, null, 0], [5351, null, 0], [5352, null, 0], [5363, null, 0]]"
+chaves,quantidade,municipio,municipio,99,0,0,reproduz o total oficial,[]
+chaves,quantidade,area,principal,99,0,0,reproduz o total oficial,[]
+seccionalizadores,quantidade,municipio,,0,0,0,cubo sem as dimensões do recorte-base: indisponível,
+seccionalizadores,quantidade,area,principal,32,67,0,divergências só onde o total oficial é zero (DIST sem linhas no cubo): equivalente,"[[26, null, 0], [31, null, 0], [32, null, 0], [37, null, 0]]"
+disjuntores,quantidade,municipio,municipio,63,36,0,divergências só onde o total oficial é zero (DIST sem linhas no cubo): equivalente,"[[82, null, 0], [83, null, 0], [86, null, 0], [87, null, 0]]"
+disjuntores,quantidade,area,principal,63,36,0,divergências só onde o total oficial é zero (DIST sem linhas no cubo): equivalente,"[[82, null, 0], [83, null, 0], [86, null, 0], [87, null, 0]]"
+religadores,quantidade,municipio,municipio,99,0,0,reproduz o total oficial,[]
+religadores,quantidade,area,principal,99,0,0,reproduz o total oficial,[]
+reguladores,quantidade,municipio,municipio,91,0,0,reproduz o total oficial,[]
+reguladores,quantidade,area,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+reguladores,potencia_kva,municipio,municipio,91,0,0,reproduz o total oficial,[]
+reguladores,potencia_kva,area,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+bancos_capacitores,quantidade,municipio,municipio,98,0,0,reproduz o total oficial,[]
+bancos_capacitores,quantidade,area,principal,98,0,0,reproduz o total oficial,[]
+reatores,quantidade,municipio,municipio,13,85,0,divergências só onde o total oficial é zero (DIST sem linhas no cubo): equivalente,"[[39, null, 0], [40, null, 0], [43, null, 0], [44, null, 0]]"
+reatores,quantidade,area,principal,13,85,0,divergências só onde o total oficial é zero (DIST sem linhas no cubo): equivalente,"[[39, null, 0], [40, null, 0], [43, null, 0], [44, null, 0]]"
+medidores,quantidade,municipio,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+medidores,quantidade,area,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+postes,quantidade,municipio,municipio,99,0,0,reproduz o total oficial,[]
+postes,quantidade,area,principal,99,0,0,reproduz o total oficial,[]
+torres,quantidade,municipio,municipio,58,41,0,divergências só onde o total oficial é zero (DIST sem linhas no cubo): equivalente,"[[39, null, 0], [83, null, 0], [87, null, 0], [88, null, 0]]"
+torres,quantidade,area,principal,58,41,0,divergências só onde o total oficial é zero (DIST sem linhas no cubo): equivalente,"[[39, null, 0], [83, null, 0], [87, null, 0], [88, null, 0]]"
+subestacoes,quantidade,municipio,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+subestacoes,quantidade,area,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+alimentadores,quantidade,municipio,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+alimentadores,quantidade,area,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+circuitos_at,quantidade,municipio,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+circuitos_at,quantidade,area,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+conjuntos,quantidade,municipio,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+conjuntos,quantidade,area,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+barramentos,quantidade,municipio,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
+barramentos,quantidade,area,,0,0,0,sem cubo com a dimensão: indisponível (motivo exibido),
