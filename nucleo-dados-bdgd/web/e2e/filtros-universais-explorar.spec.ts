@@ -126,6 +126,40 @@ test.describe("NUC-26 — recorte universal no Explorar", () => {
     await expect(page.getByTestId("valor-recorte")).toHaveText("N/D");
   });
 
+  // Regressões da revisão Codex (rodada 1): cartão preservado, bloqueio oficial e guarda por medida
+  test("cartão de categoria ausente nas DISTs do recorte continua escolhido: zero, nunca a população inteira", async ({ page }) => {
+    await page.goto(`/explorar/?ativo=reguladores&escopo=dists&dists=26&u_sub=${SUB}&c=AT`);
+    const v = somaTerr("reguladores", 26, { sub: [SUB], nivel: ["AT"] });
+    expect(v).toBe(0);
+    await expect.poll(() => valor(page)).toBe(v);
+    expect(decodeURIComponent(page.url())).toContain("c=AT");
+    // sem categoria AT nas DISTs carregadas o cartão não é desenhado, mas a seleção continua visível e removível no chip do recorte
+    await expect(page.getByTestId("chips-recorte")).toContainText("AT");
+  });
+
+  test("potência oficialmente bloqueada continua N/D no recorte territorial (igual à Matriz), nunca 0 kVA", async ({ page }) => {
+    await page.goto("/explorar/?ativo=transformadores&escopo=dists&dists=83&u_sub=83:SFOR&f=tipo:570&m=potencia_kva");
+    await expect(page.getByTestId("valor-recorte")).toHaveText("N/D");
+    await expect(page.getByTestId("guarda-vinculo")).toContainText(/TPOTAPRT|sem valor homologado/);
+  });
+
+  test("guarda de vínculo vale para cada medida: sem localização identificável, quantidade e potência ficam N/D", async ({ page }) => {
+    await page.goto(`/explorar/?ativo=reguladores&escopo=dists&dists=26&u_sub=${SUB}&u_area=UB`);
+    await expect(page.getByTestId("valor-recorte")).toHaveText("N/D");
+    await expect(page.getByTestId("valor-potencia")).toHaveText("N/D");
+    await expect(page.getByTestId("guarda-vinculo")).toContainText("não identifica localização");
+  });
+
+  test("CSV com recorte universal declara status e motivo do resumo quando a cobertura é parcial", async ({ page }) => {
+    await page.goto("/explorar/?ativo=transformadores&escopo=dists&dists=26&u_mun=1200401");
+    await expect(page.getByTestId("valor-recorte")).toHaveText("N/D");
+    const ls = linhasCsv((await csv(page)).txt);
+    expect(ls.length).toBeGreaterThan(0);
+    expect(ls.every((l) => l.status_resumo === "parcial_total_nd")).toBe(true);
+    expect(ls[0].distribuidoras_excluidas).toBe("26");
+    expect(ls[0].motivo_resumo).toMatch(/DIST 26/);
+  });
+
   test("A1/A2 com subestação: sem fonte declarada e sem números sem recorte", async ({ page }) => {
     await page.goto(`/explorar/?ent=UCBT&tec=UCBT&escopo=dists&dists=26&u_sub=${SUB}`);
     const tec = page.getByTestId("visao-tecnica");
