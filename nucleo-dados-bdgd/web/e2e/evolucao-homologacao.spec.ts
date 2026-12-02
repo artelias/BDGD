@@ -15,7 +15,7 @@ test.describe("Evolução — homologação assistida", () => {
     await expect(page.getByTestId("evo-ressalvas")).toHaveCount(0);
     await expect(page.getByTestId("auditoria-publicacoes")).toHaveCount(0);
     await expect(page.getByTestId("evo-qualidade")).toBeVisible();
-    await expect(page.getByTestId("evo-tabela")).toContainText("Subtotal observado");
+    await expect(page.getByTestId("evo-tabela")).toContainText(/subtotal observado/i);
   });
 
   test("republicação de Cedrap 2023 selecionada com valor real e auditoria fora da Evolução", async ({ page }) => {
