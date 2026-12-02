@@ -9,7 +9,11 @@ test("Panorama: cada grupo da legenda filtra o ranking pelos vínculos verificad
   const legend = page.getByRole("group", { name: "Grupos econômicos (filtra o mapa)" });
   const values = new Map((raw.ativosTotais.consumidores.quantidade as Value[]).map(([dist, v]) => [dist, v]));
   await page.goto("/");
-  await page.getByTestId("kpi-uc").click();
+  // CI do PR #36: o clique antes da hidratação não trocava o indicador (ranking seguia em km); repete até o botão ficar ativo
+  await expect(async () => {
+    await page.getByTestId("kpi-uc").click();
+    await expect(page.getByTestId("kpi-uc")).toHaveAttribute("aria-pressed", "true", { timeout: 2000 });
+  }).toPass({ timeout: 20000 });
   const rank = page.getByTestId("ranking-list").getByRole("button");
   for (const group of raw.grupos as Group[]) {
     await legend.getByRole("button", { name: group.nome, exact: true }).click();

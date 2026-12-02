@@ -7,10 +7,10 @@ import { downloadText, EmptyState, LoadingBlock, useToast } from "@/components/u
 import { NOTA_BRASIL_OBSERVADO } from "@/lib/cobertura-nacional";
 import type { Dataset } from "@/lib/dataset";
 import { fmt, fmtCompact, toCSV } from "@/lib/format";
-import { useInventarios } from "@/lib/filtros-universais-hooks";
+import { useInventarioNacional, type InventarioNacional } from "@/lib/filtros-universais-hooks";
 import type { FiltroUniversal } from "@/lib/filtros-universais";
 import type { InventarioData } from "@/lib/types";
-import { ESPECIAL, METRICAS, recorteLista, TITULO, type Tipo } from "./InventarioObjetos";
+import { ESPECIAL, METRICAS, NAO_ADITIVAS, recorteLista, TITULO, type Tipo } from "./InventarioObjetos";
 import s from "./explorar.module.css";
 
 /** Campo do inventário que corresponde à categoria dos cartões (Propriedade da SUB, tensão nominal de CTMT/CTAT). */
@@ -25,6 +25,9 @@ export interface LinhaPorAtivo {
   semVinculo: number | null;
   /** mesmo ativo, mesmos filtros, nas DISTs da base nacional */
   nacional: number | null;
+  /** NUC-38: mesmo ativo no escopo inteiro, SEM o filtro de categoria/objeto, com e sem vínculo (denominador do "No recorte");
+   *  null sem filtro (o recorte seria a própria população: não há parte a medir) */
+  totalEscopo: number | null;
   dists: number; distsNacional: number;
 }
 
@@ -61,11 +64,32 @@ export function agregarPorAtivo(tipo: Tipo, invs: Record<number, InventarioData 
     return out;
   };
   const vin = soma(escopo, false), sem = soma(escopo, true), nac = soma(nacional, false);
-  return METRICAS.filter(([m]) => vin.has(m)).map(([m, rotulo, un]) => {
+  // denominador do "No recorte": o mesmo ativo em todo o escopo, sem filtro (objetos com vínculo + registros sem vínculo)
+  const semFiltro = filtro.categoria || filtro.chaves || filtro.subs ? agregarPorAtivo(tipo, invs, escopo, [], {}) : null;
+  const naoAd = NAO_ADITIVAS[tipo] ?? new Set<string>();
+  return METRICAS.filter(([m]) => vin.has(m) && !naoAd.has(m)).map(([m, rotulo, un]) => {
     const a = vin.get(m)!, b = sem.get(m), c = nac.get(m);
-    return { id: m, ativo: rotulo, unidade: un, vinculado: a.d.size ? a.v : null, semVinculo: b && b.d.size ? b.v : null,
-      nacional: c && c.d.size ? c.v : null, dists: a.d.size, distsNacional: c?.d.size ?? 0 };
+    const vinculado = a.d.size ? a.v : null, semVinculo = b && b.d.size ? b.v : null;
+    const sf = semFiltro?.find((x) => x.id === m);
+    // sem filtro o recorte É a população inteira: o "No recorte" seria a própria população sobre si mesma (100% ou a cobertura de
+    // vínculo, já mostrada à parte) e fica indisponível; só com categoria/objetos filtrados há uma parte a medir
+    const totalEscopo = sf ? (sf.vinculado === null && sf.semVinculo === null ? null : (sf.vinculado ?? 0) + (sf.semVinculo ?? 0)) : null;
+    return { id: m, ativo: rotulo, unidade: un, vinculado, semVinculo, nacional: c && c.d.size ? c.v : null, totalEscopo, dists: a.d.size, distsNacional: c?.d.size ?? 0 };
   });
+}
+
+/** Inventário nacional de um tipo -> mapa por DIST no formato do inventário por distribuidora (só a tabela do tipo). */
+export function porDistDoNacional(nac: InventarioNacional | undefined, tipo: Tipo): Record<number, InventarioData | undefined> {
+  if (!nac) return {};
+  const cols = nac.cols.slice(1);
+  const out: Record<number, InventarioData> = {};
+  for (const r of nac.rows) {
+    const d = r[0] as number;
+    const inv = (out[d] ??= {} as InventarioData);
+    const t = (inv[tipo] ??= { cols, rows: [] });
+    t.rows.push(r.slice(1));
+  }
+  return out;
 }
 
 export function PorAtivoInfra({ ds, tipo, escopo, base, u, categoria, rotuloCategoria, nacionalIncompleto, escopoNome, brasil, bloqueioCaracteristica }: {
@@ -73,10 +97,15 @@ export function PorAtivoInfra({ ds, tipo, escopo, base, u, categoria, rotuloCate
   nacionalIncompleto: boolean; escopoNome: string; brasil: boolean; bloqueioCaracteristica?: string;
 }) {
   const toast = useToast();
-  const invs = useInventarios(brasil ? escopo : [...escopo, ...base]);
+  // NUC-38: um único arquivo nacional do tipo (Brasil, grupo ou distribuidora), em vez de um inventário por DIST
+  const nac = useInventarioNacional(tipo);
+  const invs = useMemo(() => porDistDoNacional(nac.data, tipo), [nac.data, tipo]);
   const rl = recorteLista(tipo, u);
-  const linhas = useMemo(() => (invs.loading || rl?.bloqueio || bloqueioCaracteristica ? [] :
-    agregarPorAtivo(tipo, invs.data, escopo, base, { categoria, chaves: rl?.chaves, subs: rl?.subs })), [invs, tipo, escopo, base, categoria, rl, bloqueioCaracteristica]);
+  const linhas = useMemo(() => (nac.loading || rl?.bloqueio || bloqueioCaracteristica ? [] :
+    agregarPorAtivo(tipo, invs, escopo, base, { categoria, chaves: rl?.chaves, subs: rl?.subs })), [nac.loading, invs, tipo, escopo, base, categoria, rl, bloqueioCaracteristica]);
+  const noRecorte = (l: LinhaPorAtivo) => (l.vinculado !== null && l.totalEscopo ? l.vinculado / l.totalEscopo : null);
+  const temFiltro = !!(categoria || rl?.chaves || rl?.subs);
+  const motivoRecorte = temFiltro ? "denominador do mesmo ativo no escopo indisponível ou zero" : "sem recorte: a população analisada é o próprio total (a parte seria a população sobre si mesma); escolha uma categoria ou um elemento de infraestrutura";
   const ast = nacionalIncompleto ? "*" : "";
   const itens = linhas.filter((l) => l.unidade === "itens" && l.vinculado !== null);
   const build = (t: ChartTokens) => ({
@@ -96,14 +125,14 @@ export function PorAtivoInfra({ ds, tipo, escopo, base, u, categoria, rotuloCate
     downloadText(nome, toCSV(["data_base", "versao", "objeto", "escopo", "distribuidoras", "categoria", "ativo", "unidade", "quantidade_vinculada", "sem_vinculo_identificavel", "cobertura_vinculo",
       "participacao_no_recorte", "motivo_participacao_no_recorte", "participacao_brasil", "base_participacao_brasil", "denominador_brasil", "distribuidoras_com_campo", "fonte"],
       linhas.map((l) => ["2025-12-31", ds.raw.release.release_id, TITULO[tipo], escopoNome, escopo.join(" "), categoria ?? "(todas)", l.ativo, l.unidade, l.vinculado, l.semVinculo, cobertura(l),
-        null, "tipos de ativos distintos (unidades e objetos diferentes) não formam um total comum", brasil ? null : doBr(l), brasil ? "" : nacionalIncompleto ? "subtotal_nacional_observado" : "brasil_completo",
+        noRecorte(l), noRecorte(l) === null ? motivoRecorte : "", brasil ? null : doBr(l), brasil ? "" : nacionalIncompleto ? "subtotal_nacional_observado" : "brasil_completo",
         brasil ? null : l.nacional, l.dists, `inventário oficial BDGD 2025 por ${TITULO[tipo].toLowerCase()} (vínculos deduplicados)`])));
     toast(`${nome} exportado`);
   };
   if (rl?.bloqueio) return <EmptyState title="Por ativo indisponível neste recorte" tone="warn">{rl.bloqueio}</EmptyState>;
   if (bloqueioCaracteristica) return <EmptyState title="Por ativo indisponível neste recorte" tone="warn">{bloqueioCaracteristica}</EmptyState>;
-  if (invs.loading) return <LoadingBlock lines={4} label="Carregando o inventário das distribuidoras" />;
-  if (invs.error) return <EmptyState title="Inventário indisponível" tone="warn">{invs.error}</EmptyState>;
+  if (nac.loading) return <LoadingBlock lines={4} label="Carregando o inventário das distribuidoras" />;
+  if (nac.error) return <EmptyState title="Inventário indisponível" tone="warn">{nac.error}</EmptyState>;
   if (!linhas.length) return <EmptyState title="Sem ativos associados">Nenhuma distribuidora do escopo tem {TITULO[tipo].toLowerCase()} com ativos associados no inventário.</EmptyState>;
   return (
     <div data-testid="por-ativo">
@@ -120,7 +149,7 @@ export function PorAtivoInfra({ ds, tipo, escopo, base, u, categoria, rotuloCate
               <tr key={l.id} data-testid={`por-ativo-${l.id}`}>
                 <td>{l.ativo}</td>
                 <td>{l.vinculado === null ? "N/D" : `${fmt(l.vinculado, medidaDe(l.unidade))}${l.unidade === "itens" ? "" : ` ${l.unidade}`}`}</td>
-                <td title="Tipos de ativos distintos (unidades e objetos diferentes) não formam um total comum">N/D<span className="sr-only">: sem denominador comum entre tipos de ativos</span></td>
+                <td data-testid={`por-ativo-recorte-${l.id}`} title={noRecorte(l) !== null ? `${fmt(l.vinculado, medidaDe(l.unidade))} ÷ ${fmt(l.totalEscopo, medidaDe(l.unidade))} (mesmo ativo em todo o escopo, com e sem vínculo)` : motivoRecorte}>{noRecorte(l) !== null ? pct(noRecorte(l)) : <>N/D<span className="sr-only">: {motivoRecorte}</span></>}</td>
                 {!brasil && <td title={doBr(l) !== null ? `${fmt(l.vinculado, medidaDe(l.unidade))} ÷ ${fmt(l.nacional, medidaDe(l.unidade))} (${l.distsNacional} distribuidoras)` : "denominador nacional indisponível ou zero"}>{pct(doBr(l))}</td>}
                 <td title={l.semVinculo !== null ? `${fmt(l.semVinculo, medidaDe(l.unidade))} ${l.unidade} sem ${TITULO[tipo].toLowerCase().replace(/s$/, "")} identificável` : "sem registros sem vínculo no inventário deste recorte"}>{pct(cobertura(l))}</td>
                 <td className="faint">{l.dists}</td>
@@ -130,8 +159,8 @@ export function PorAtivoInfra({ ds, tipo, escopo, base, u, categoria, rotuloCate
         </table>
       </div>
       <p className={s.note} data-testid="por-ativo-nota"><Info size={13} aria-hidden /><span>
-        “Por ativo” agrega o inventário: soma, por tipo, dos ativos ligados {tipo === "sub" ? "às subestações" : tipo === "ctmt" ? "aos alimentadores" : "aos circuitos de alta tensão"} pelos vínculos oficiais da BDGD, contados uma única vez. Não é um atributo da base.
-        Cada tipo mantém a sua unidade e nada é somado entre tipos; por isso “No recorte” fica N/D (não há total comum). O gráfico mostra só contagens (itens).
+        “Por ativo” agrega o inventário: soma, por tipo, dos ativos ligados {tipo === "sub" ? "às subestações" : tipo === "ctmt" ? "aos alimentadores" : tipo === "conj" ? "aos conjuntos" : "aos circuitos de alta tensão"} pelos vínculos oficiais da BDGD, contados uma única vez. Não é um atributo da base.
+        Cada tipo mantém a sua unidade e nada é somado entre tipos. “No recorte”: quanto do ativo está nos objetos filtrados (categoria ou elemento escolhido), dividido pelo MESMO ativo em todo o escopo, com e sem vínculo, na mesma unidade{temFiltro ? "" : "; sem filtro fica N/D, porque o recorte é a própria população"}. O gráfico mostra só contagens (itens).
         “Vínculo identificado”: parte do ativo atribuída a {TITULO[tipo].toLowerCase()} do cadastro; o restante está sem código informado ou com código sem cadastro correspondente.
         {categoria && ` Filtrado por ${rotuloCategoria ?? categoria}: registros sem vínculo não são atribuíveis e ficam fora.`}
         {!brasil && ` “Do Brasil${ast}”: mesmo ativo e mesmos filtros na base nacional.`}{!brasil && nacionalIncompleto && ` * ${NOTA_BRASIL_OBSERVADO}`}

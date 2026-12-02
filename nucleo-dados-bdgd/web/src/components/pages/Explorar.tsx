@@ -3,13 +3,16 @@ import { Patrimonio } from "./Patrimonio";
 import { Code2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo } from "react";
-import { ativoEquivalente, distsDaInfra, MAX_DISTS_INFRA, opcoesCoerentes, podarInfra, UNIVERSAL_VAZIO } from "@/lib/filtros-universais";
+import { FiltrosUniversais } from "@/components/filtros/FiltrosUniversais";
+import { ativoEquivalente, distsDaInfra, distsTerritoriais, escreverUniversal, MAX_DISTS_RELACOES, opcoesCoerentes, podarInfra } from "@/lib/filtros-universais";
+import { escreverRecorte, lerRecorte } from "@/lib/cubo";
 import { useFiltroUniversal, useIndiceTerritorial, useInventarios, useRelacoes } from "@/lib/filtros-universais-hooks";
 import { ConceitoPainel } from "@/components/explorar/ConceitoPainel";
 import { EntidadeTecnica } from "@/components/explorar/EntidadeTecnica";
 import { EscopoSeletor } from "@/components/explorar/EscopoSeletor";
-import { DataError, EmptyState, LoadingBlock } from "@/components/ui/Feedback";
+import { DataError, EmptyState, LoadingBlock, useToast } from "@/components/ui/Feedback";
 import { Picker } from "@/components/ui/Picker";
+import { Segmented } from "@/components/ui/Segmented";
 import { fmtCompact } from "@/lib/format";
 import { itensMenu, recorteDe, totalAtivo } from "@/lib/ativos";
 import type { Dataset } from "@/lib/dataset";
@@ -37,6 +40,24 @@ function itemDaEntidade(ds: Dataset, ent: string): MenuItem | undefined {
   return porConceito ?? itens.find((i) => i.tecnico?.includes(ent));
 }
 
+/* NUC-38: Alimentadores (CTMT, média tensão) e Circuitos de alta tensão (CTAT) numa única entrada "Circuitos", com a escolha
+ * Média/Alta tensão no painel. As entidades, chaves e regras continuam separadas; as URLs antigas (ativo=alimentadores e
+ * ativo=circuitos_at) continuam valendo. */
+const CIRCUITOS: Array<{ id: string; label: string }> = [{ id: "alimentadores", label: "Média tensão · alimentadores (CTMT)" }, { id: "circuitos_at", label: "Alta tensão · circuitos AT (CTAT)" }];
+const ehCircuito = (id: string) => CIRCUITOS.some((c) => c.id === id);
+function menuUnificado(menu: Array<{ grupo: string; itens: MenuItem[] }>): Array<{ grupo: string; itens: MenuItem[] }> {
+  return menu.map((g) => {
+    const tem = CIRCUITOS.every((c) => g.itens.some((i) => i.id === c.id));
+    if (!tem) return g;
+    const itens: MenuItem[] = [];
+    for (const i of g.itens) {
+      if (i.id === CIRCUITOS[0].id) itens.push({ ...i, nome: "Circuitos" });
+      else if (!ehCircuito(i.id)) itens.push(i);
+    }
+    return { ...g, itens };
+  });
+}
+
 function ExplorarReady({ ds }: { ds: Dataset }) {
   const patch = useQueryPatch();
   const [ativoQ] = useQueryState("ativo");
@@ -45,29 +66,41 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
   const [distsQ] = useQueryState("dists");
   const [avRaw, setAv] = useStoredValue("bdgd.explorar.avancado", "0");
   const avancado = avRaw === "1" || !!entQ;
-  const menu = ds.raw.conceitos!.menu;
+  const menu = useMemo(() => menuUnificado(ds.raw.conceitos!.menu as Array<{ grupo: string; itens: MenuItem[] }>), [ds]);
   const itens = itensMenu(ds);
   const item = itens.find((i) => i.id === ativoQ) ?? (entQ ? itemDaEntidade(ds, entQ) : undefined) ?? itens.find((i) => i.id === "transformadores") ?? itens[0];
   const escopo = useMemo(() => lerEscopo(ds, escopoQ, distsQ), [ds, escopoQ, distsQ]);
   const dists = useMemo(() => distsDoEscopo(ds, escopo), [ds, escopo]);
   const S = useMemo(() => new Set(dists), [dists]);
-  /* Explorar mantém a tela de antes (sem a barra de recorte universal). Subestação, Alimentador e Conjunto entram só nas
-   * Características e no Analisar por (NUC-33); a escolha fica na URL (u_sub, u_ctmt, u_conj) e é preservada ao trocar de ativo.
-   * Localização e município seguem como características comuns do ativo. */
-  const { u: uUrl, set: setU } = useFiltroUniversal();
-  const u = useMemo(() => ({ ...UNIVERSAL_VAZIO, sub: uUrl.sub, ctmt: uUrl.ctmt, conj: uUrl.conj }), [uUrl]);
-  const universal = u.sub.length + u.ctmt.length + u.conj.length > 0;
+  /* Recorte universal (NUC-26/38): barra própria, separada das Características, preservada ao trocar de ativo, análise ou gráfico.
+   * Vale em Brasil, Grupo e Distribuidoras: os elementos de infraestrutura vêm do índice nacional (todas as DISTs do escopo),
+   * identificados por (DIST, código). As relações observadas (opções coerentes) são lidas só das DISTs envolvidas na seleção. */
+  const { u, set: setU, limpar: limparU, ativo: universal } = useFiltroUniversal();
   const infraDists = useMemo(() => distsDaInfra(u), [u]);
   const indice = useIndiceTerritorial().data;
-  const escopoInfra = escopo.modo !== "brasil" ? dists : infraDists ? [...infraDists] : [];
-  const relacoes = useRelacoes(indice, escopoInfra.length <= MAX_DISTS_INFRA ? escopoInfra : []);
+  const distsSel = useMemo(() => { const t = distsTerritoriais(u, indice); return t ? [...t].filter((d) => S.has(d)).sort((a, b) => a - b) : []; }, [u, indice, S]);
+  const relacoes = useRelacoes(indice, distsSel.length <= MAX_DISTS_RELACOES ? distsSel : []);
   const coerentes = useMemo(() => (relacoes.data.length ? opcoesCoerentes(relacoes.data, u) : undefined), [relacoes.data, u]);
-  const inventarios = useInventarios([...(escopoInfra.length <= MAX_DISTS_INFRA ? escopoInfra : []), ...(infraDists ?? [])]);
+  // inventários por DIST só das donas dos elementos escolhidos (rótulos e fonte de inventário); nunca o escopo inteiro
+  const inventarios = useInventarios(infraDists ? [...infraDists] : []);
+  // troca de escopo: conserva o que continua válido; elementos de infraestrutura de DISTs fora do novo escopo saem COM aviso
+  const toast = useToast();
   useEffect(() => {
     if (escopo.modo === "brasil") return;
     const p = podarInfra(u, new Set(dists));
-    if (p) setU(p);
+    if (!p) return;
+    const fora = (["sub", "ctmt", "conj"] as const).reduce((n, k) => n + (p[k] ? u[k].length - p[k]!.length : 0), 0);
+    setU(p);
+    toast(`${fora} elemento(s) de infraestrutura de distribuidoras fora do novo escopo saíram do recorte universal`);
   }, [escopoQ, distsQ]); // eslint-disable-line react-hooks/exhaustive-deps
+  // links antigos com município/localização como característica (f=municipio:…): passam à barra de recorte universal, um único estado
+  const [fQ] = useQueryState("f");
+  useEffect(() => {
+    const f = lerRecorte(fQ);
+    if (!f.municipio?.length && !f.area?.length) return;
+    const { municipio = [], area = [], ...resto } = f;
+    patch({ f: escreverRecorte(resto) || null, ...escreverUniversal({ ...(municipio.length ? { municipio: [...new Set([...u.municipio, ...municipio])] } : {}), ...(area.length ? { area: [...new Set([...u.area, ...area])] } : {}) }) });
+  }, [fQ]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ir = (id: string) => patch({ ativo: id, ent: null, f: null, c: null, m: null, por: null, inv: null, inv_dist: null, tec: null, a1: null, c1: null, a2: null }, true);
   const setEscopo = (e: Escopo) => { const w = escreverEscopo(e); patch({ escopo: w.escopo, dists: w.dists, inv: null, inv_dist: null }); };
@@ -91,6 +124,9 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
       </header>
 
       <EscopoSeletor ds={ds} value={escopo} onChange={setEscopo} />
+      <div style={{ marginTop: 10 }}>
+        <FiltrosUniversais ds={ds} u={u} onChange={setU} onLimpar={limparU} escopoInfra={dists} testId="explorar-universal" coerentes={coerentes} territorial={!!indice} />
+      </div>
 
       <div className={s.layout}>
         <nav className={s.rail} aria-label="Ativos">
@@ -98,9 +134,9 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
             <div key={g.grupo}>
               <div className={s.railGroup}>{g.grupo}</div>
               {g.itens.map((i) => (
-                <button key={i.id} type="button" className={s.railItem} aria-current={i.id === item.id} onClick={() => ir(i.id)} data-testid={`menu-${i.id}`}>
-                  {i.id === item.id && <motion.span layoutId="ativo-sel" className={s.railActive} transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
-                  <span>{i.nome}</span><span className={s.railMeta}>{resumo(i)}</span>
+                <button key={i.id} type="button" className={s.railItem} aria-current={i.id === item.id || (ehCircuito(i.id) && ehCircuito(item.id))} onClick={() => ir(ehCircuito(i.id) && ehCircuito(item.id) ? item.id : i.id)} data-testid={`menu-${ehCircuito(i.id) ? "circuitos" : i.id}`}>
+                  {(i.id === item.id || (ehCircuito(i.id) && ehCircuito(item.id))) && <motion.span layoutId="ativo-sel" className={s.railActive} transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
+                  <span>{i.nome}</span><span className={s.railMeta}>{ehCircuito(i.id) ? "MT · AT" : resumo(i)}</span>
                 </button>
               ))}
             </div>
@@ -112,8 +148,8 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
 
         <div style={{ minWidth: 0 }}>
           <div className={s.mobileMenu} style={{ marginBottom: 12 }}>
-            <Picker label="Ativo" value={item.id} onChange={ir} testId="menu-mobile"
-              options={menu.flatMap((g) => g.itens.map((i) => ({ value: i.id, label: i.nome, group: g.grupo, meta: resumo(i) })))} />
+            <Picker label="Ativo" value={ehCircuito(item.id) ? CIRCUITOS[0].id : item.id} onChange={(v) => ir(ehCircuito(v) && ehCircuito(item.id) ? item.id : v)} testId="menu-mobile"
+              options={menu.flatMap((g) => g.itens.map((i) => ({ value: i.id, label: i.nome, group: g.grupo, meta: ehCircuito(i.id) ? "MT · AT" : resumo(i) })))} />
             <button type="button" className={s.advancedMobile} aria-pressed={avancado} onClick={() => setAv(avancado ? "0" : "1")} data-testid="modo-avancado-mobile">
               <Code2 size={14} aria-hidden /> Modo avançado · {avancado ? "ligado" : "desligado"}
             </button>
@@ -126,9 +162,15 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
               <EntidadeTecnica ds={ds} entidades={entQ && item.tecnico.includes(entQ) ? [entQ, ...item.tecnico.filter((e) => e !== entQ)] : item.tecnico}
                 dists={S} scope={dists.length === 1 ? { tipo: "dist", id: dists[0] } : { tipo: "brasil" }} u={u} />
             </section>
-          ) : (
-            <ConceitoPainel ds={ds} item={item} escopo={escopo} avancado={avancado} u={u} inventarios={inventarios.data} onU={setU} escopoInfra={escopoInfra} coerentes={coerentes} />
-          )}
+          ) : (<>
+            {ehCircuito(item.id) && (
+              <div style={{ marginBottom: 10 }} data-testid="circuitos-nivel">
+                <Segmented label="Nível de tensão dos circuitos" size="sm" value={item.id} onChange={(v) => patch({ ativo: v, f: null, c: null, m: null, por: null, inv: null, inv_dist: null, inv_ativo: null }, true)}
+                  options={CIRCUITOS.map((c) => ({ value: c.id, label: c.label }))} testId="circuitos-segmentado" />
+              </div>
+            )}
+            <ConceitoPainel ds={ds} item={item} escopo={escopo} avancado={avancado} u={u} inventarios={inventarios.data} onU={setU} />
+          </>)}
         </div>
       </div>
       <Patrimonio />
