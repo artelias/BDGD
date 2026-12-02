@@ -60,3 +60,6 @@ export function motivoNacional(ds: Dataset, opts: { nd?: number; ausentes?: numb
   if (opts.ausentes) partes.push(`${opts.ausentes} sem a tabela no GDB`);
   return partes.length ? `Total Brasil indisponível: ${partes.join("; ")}.` : "";
 }
+
+/** NUC-37: nota obrigatória quando a participação usa a base nacional observada no lugar do Brasil completo. */
+export const NOTA_BRASIL_OBSERVADO = "Percentual calculado sobre o subtotal nacional observado das distribuidoras com dados válidos para esta medida. Não representa a cobertura integral do Brasil.";

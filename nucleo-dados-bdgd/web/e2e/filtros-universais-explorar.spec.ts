@@ -169,7 +169,7 @@ test.describe("NUC-26 — recorte universal no Explorar", () => {
   });
 
   test("lista de alimentadores recortada pela subestação do próprio cadastro; total coerente com a lista", async ({ page }) => {
-    await page.goto(`/explorar/?ativo=alimentadores&escopo=dists&dists=26&u_sub=${SUB}`);
+    await page.goto(`/explorar/?ativo=alimentadores&escopo=dists&dists=26&u_sub=${SUB}&vis=equipamento`);
     await expect.poll(() => valor(page)).toBe(Number(FLORESTA[ci("alimentadores")]));
     const linhas = page.getByTestId("inv-tabela").locator("tbody tr");
     await expect(linhas).toHaveCount(Number(FLORESTA[ci("alimentadores")]));

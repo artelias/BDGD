@@ -19,7 +19,7 @@ test.describe("NUC-27 — valores Brasil", () => {
     await expect(page.getByRole("heading", { name: /Brasil · cobertura parcial/ })).toBeVisible();
   });
 
-  test("Explorar Brasil: 'No recorte' calculado sobre as DISTs completas e participação nacional N/D com subtotal rotulado", async ({ page }) => {
+  test("Explorar Brasil: 'No recorte' calculado sobre as DISTs completas e participação na base nacional observada rotulada", async ({ page }) => {
     await page.goto("/explorar/?ativo=consumidores&por=nivel");
     await expect(page.getByTestId("parte-completas")).toContainText("98 distribuidoras com valor completo");
     const partes = await page.getByTestId("tabela-categorias").locator("tbody tr td:nth-child(3)").allInnerTexts();
@@ -27,21 +27,48 @@ test.describe("NUC-27 — valores Brasil", () => {
     const soma = partes.reduce((x, t) => x + num(t), 0);
     expect(soma).toBeGreaterThan(99.5); expect(soma).toBeLessThan(100.5);
     await page.goto("/explorar/?ativo=religadores&f=area:NU");
-    await expect(page.getByTestId("part-escopo")).toHaveText("N/D");
-    await expect(page.getByTestId("part-subtotal")).toContainText("99 distribuidoras com BDGD 2025");
-    await expect(page.getByTestId("part-subtotal")).toContainText("não é a participação no Brasil");
+    // NUC-37: participação calculada sobre a base nacional observada, com * e nota de cobertura (nunca "Brasil completo")
+    const pb = num(await page.getByTestId("part-escopo").innerText());
+    expect(pb).toBeGreaterThan(0); expect(pb).toBeLessThanOrEqual(100);
+    await expect(page.getByTestId("part-subtotal")).toContainText("subtotal nacional observado");
+    await expect(page.getByTestId("part-subtotal")).toContainText("Não representa a cobertura integral do Brasil");
     // com DIST N/D na medida (lacuna em transformadores), nem o subtotal tem denominador homogêneo: só o motivo
     await page.goto("/explorar/?ativo=transformadores&c=565");
     await expect(page.getByTestId("part-escopo")).toHaveText("N/D");
     await expect(page.getByTestId("part-subtotal")).toHaveCount(0);
   });
 
-  test("Explorar grupo: participação no Brasil segue N/D (contrato R3) e o subtotal nacional vem rotulado", async ({ page }) => {
+  test("Explorar grupo: participação na base Brasil observada com denominador explícito (NUC-37)", async ({ page }) => {
     await page.goto("/explorar/?ativo=religadores&escopo=grupo:energisa&f=area:NU");
-    await expect(page.getByTestId("part-brasil")).toHaveText("N/D");
-    await expect(page.getByText(/Cobertura nacional incompleta:/)).toBeVisible();
-    const p = num(await page.getByTestId("part-subtotal").locator("b").innerText());
+    const p = num(await page.getByTestId("part-brasil").innerText());
     expect(p).toBeGreaterThan(0); expect(p).toBeLessThanOrEqual(100);
+    await expect(page.getByTestId("part-brasil-base")).toContainText(/subtotal nacional observado \(\d+ distribuidoras com dado válido; 3 de 102/);
+    await expect(page.getByTestId("part-subtotal")).toContainText("Não representa a cobertura integral do Brasil");
+    await expect(page.getByText("Brasil completo")).toHaveCount(0);
+  });
+
+  test("Explorar EPB · Fases de conexão: coluna Do Brasil* = numerador ÷ denominador da mesma categoria (NUC-37)", async ({ page }) => {
+    await page.goto("/explorar/?ativo=consumidores&escopo=dists&dists=6600&por=fases");
+    const tabela = page.getByTestId("tabela-categorias");
+    await expect(tabela.locator("thead")).toContainText("Do Brasil*");
+    await expect(page.getByTestId("nota-brasil-observado")).toContainText("subtotal nacional observado");
+    const cel = tabela.locator('td[data-testid^="do-brasil-"]');
+    const n = await cel.count();
+    expect(n).toBeGreaterThan(1);
+    let comPct = 0;
+    for (let i = 0; i < n; i++) {
+      const t = (await cel.nth(i).innerText()).trim();
+      if (!t.includes("%")) { expect(t.startsWith("N/D")).toBeTruthy(); continue; }
+      comPct++;
+      const tit = (await cel.nth(i).getAttribute("title")) ?? "";
+      const [a, b] = tit.split(" (")[0].split(" ÷ ").map((x) => num(x));
+      expect(b).toBeGreaterThan(0);
+      expect(Math.abs((a / b) * 100 - num(t))).toBeLessThan(0.11);
+    }
+    expect(comPct).toBeGreaterThan(0);
+    // o cartão usa a mesma base observada, com o denominador declarado
+    await expect(page.getByTestId("part-brasil")).toContainText("%");
+    await expect(page.getByTestId("part-brasil-base")).toContainText("subtotal nacional observado");
   });
 
   test("Explorar: o menu não mostra total de população diferente da do painel", async ({ page }) => {
