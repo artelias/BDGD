@@ -158,6 +158,9 @@ test("motor v2: laboratório separado do motor publicado, com aviso público, no
   await s.getByLabel("Distribuidora ou grupo do Motor V2").selectOption("dist:5697");
   await s.getByLabel("Ativo e métrica do Motor V2").selectOption("chaves|quantidade");
   await expect(s.getByTestId("motor-v2-notas-decisoes")).toContainText("ponte cadastral municipal Celesc 2023");
+  // NUC-32: o painel do modelo diz quais variáveis o modelo escolhido usou (ou que não há variável explicativa), sem inferência
+  await expect(s.getByTestId("motor-v2-variaveis")).toContainText("Variáveis usadas pelo modelo");
+  await expect(s.getByTestId("motor-v2-variaveis")).toContainText(/Nenhuma variável explicativa|Medidas no ano anterior|não estão registradas/);
   const csv = decodeURIComponent((await s.getByTestId("motor-v2-csv").getAttribute("href"))!.split(",").slice(1).join(","));
   const linhas = csv.trim().split("\n").map((l) => l.split(";"));
   expect(linhas[0].at(-1)).toBe("aviso");
