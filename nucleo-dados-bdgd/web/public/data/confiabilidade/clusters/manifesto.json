@@ -3,8 +3,8 @@
  "arquivos": [
   {
    "caminho": "clusters.json",
-   "bytes": 81657,
-   "sha256": "594b58cf06597197867c2d09944e15909f65f08cc9b055af6770720e859b0ffc"
+   "bytes": 82151,
+   "sha256": "a4addba2f39412c8f20236ba56995b4b5d92c08e407bb798ae42cde8ce5b27c6"
   },
   {
    "caminho": "conjuntos.json",

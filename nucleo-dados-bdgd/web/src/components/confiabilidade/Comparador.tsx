@@ -9,6 +9,8 @@ import { Segmented } from "@/components/ui/Segmented";
 import { toCSV } from "@/lib/format";
 import { NOME_IND, UNIDADE_IND, anualCompleto, chave, comparar, fmtInd, fmtMetrica, frasesComparacao, limiteInd, linhasNacionais, num, paresSemelhantes, razaoLimite, resumo, valorComparavel, valorInd, type Linha } from "@/lib/confiabilidade/calculo";
 import { useDist, useNacional } from "@/lib/confiabilidade/dados";
+import { useClusters, useConjuntosCluster, useEvolucao, useIndiceClusters } from "@/lib/confiabilidade/clusters";
+import { EvolucaoAB, ReferenciaCluster } from "./ReferenciasCluster";
 import type { EstadoConf, Lado } from "@/lib/confiabilidade/estado";
 import { linhasAnuais } from "@/lib/confiabilidade/graficos";
 import type { BlocoAno, Conjunto, Indicador, Indice } from "@/lib/confiabilidade/tipos";
@@ -16,20 +18,26 @@ import s from "./conf.module.css";
 
 const pct = (v: number | null, d = 0) => (v === null ? "N/D" : `${v > 0 ? "+" : ""}${(v * 100).toLocaleString("pt-BR", { maximumFractionDigits: d })}%`);
 
-function EscolhaLado({ k, indice, lado, conjuntos, carregando, onChange }: {
+type Opcao = { value: string; label: string; group?: string; meta?: string; keywords?: string; disabled?: boolean };
+/** Cartão de um lado (A ou B). Mesmo visual do comparador original; o lado B recebe, no MESMO seletor Empresa B, as referências
+ *  automáticas (NUC-45) como opções de um grupo próprio — nunca como distribuidoras do catálogo. */
+function EscolhaLado({ k, indice, lado, conjuntos, carregando, onChange, extras, empresaValor, onEmpresa, conjOpcoes, conjValor, onConj, conjPlaceholder, titulo, subtitulo }: {
   k: "a" | "b"; indice: Indice; lado: Lado | null; conjuntos: Conjunto[] | null; carregando: boolean; onChange: (l: string | null) => void;
+  extras?: Opcao[]; empresaValor?: string | null; onEmpresa?: (v: string) => void; conjOpcoes?: Opcao[]; conjValor?: string | null; onConj?: (v: string) => void; conjPlaceholder?: string;
+  titulo?: string; subtitulo?: string;
 }) {
   const d = lado ? indice.distribuidoras.find((x) => x.dist === lado.dist) : null;
   const c = lado && conjuntos ? conjuntos.find((x) => x.c === lado.conj) : null;
+  const reais: Opcao[] = [...indice.distribuidoras].sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR")).map((x) => ({ value: String(x.dist), label: x.nome, group: x.grupo_nome ?? "Sem grupo verificado", keywords: `${x.sigla} ${x.agente_aneel}` }));
   return (
     <div className={s.lado} style={{ ["--c" as string]: `var(--side-${k})` }} data-testid={`conf-lado-${k}`}>
-      <div><span className={s.ladoTag} aria-hidden>{k.toUpperCase()}</span><b>{c ? c.n : lado && carregando ? "Carregando…" : "Escolha um conjunto"}</b></div>
-      <div className="faint" style={{ fontSize: "var(--fs-caption)", marginTop: 2 }}>{d ? `${d.nome}${d.grupo_nome ? ` · grupo ${d.grupo_nome}` : ""}${c ? ` · conjunto ${c.c}` : ""}` : "Empresa e conjunto"}</div>
+      <div><span className={s.ladoTag} aria-hidden>{k.toUpperCase()}</span><b>{titulo ?? (c ? c.n : lado && carregando ? "Carregando…" : "Escolha um conjunto")}</b></div>
+      <div className="faint" style={{ fontSize: "var(--fs-caption)", marginTop: 2 }}>{subtitulo ?? (d ? `${d.nome}${d.grupo_nome ? ` · grupo ${d.grupo_nome}` : ""}${c ? ` · conjunto ${c.c}` : ""}` : "Empresa e conjunto")}</div>
       <div className={s.ladoPick}>
-        <Picker label={`Empresa ${k.toUpperCase()}`} compact width={230} value={lado ? String(lado.dist) : null} searchPlaceholder="Buscar distribuidora" testId={`conf-${k}-dist`}
-          onChange={(v) => onChange(`${v}-0`)} options={[...indice.distribuidoras].sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR")).map((x) => ({ value: String(x.dist), label: x.nome, group: x.grupo_nome ?? "Sem grupo verificado", keywords: `${x.sigla} ${x.agente_aneel}` }))} />
-        <Picker label={`Conjunto ${k.toUpperCase()}`} compact width={230} value={c ? String(c.c) : null} searchPlaceholder="Buscar conjunto" testId={`conf-${k}-conj`} placeholder={lado ? "Selecionar conjunto" : "Escolha a empresa"}
-          onChange={(v) => lado && onChange(`${lado.dist}-${v}`)} options={(conjuntos ?? []).slice().sort((x, y) => x.n.localeCompare(y.n, "pt-BR")).map((x) => ({ value: String(x.c), label: x.n, meta: String(x.c) }))} />
+        <Picker label={`Empresa ${k.toUpperCase()}`} compact width={230} value={empresaValor !== undefined ? empresaValor : lado ? String(lado.dist) : null} searchPlaceholder="Buscar distribuidora" testId={`conf-${k}-dist`}
+          onChange={(v) => (onEmpresa ? onEmpresa(v) : onChange(`${v}-0`))} options={[...(extras ?? []), ...reais]} />
+        <Picker label={`Conjunto ${k.toUpperCase()}`} compact width={230} value={conjValor !== undefined ? conjValor : c ? String(c.c) : null} searchPlaceholder="Buscar conjunto" testId={`conf-${k}-conj`} placeholder={conjPlaceholder ?? (lado ? "Selecionar conjunto" : "Escolha a empresa")}
+          onChange={(v) => (onConj ? onConj(v) : lado && onChange(`${lado.dist}-${v}`))} options={conjOpcoes ?? (conjuntos ?? []).slice().sort((x, y) => x.n.localeCompare(y.n, "pt-BR")).map((x) => ({ value: String(x.c), label: x.n, meta: String(x.c) }))} />
       </div>
     </div>
   );
@@ -38,6 +46,11 @@ function EscolhaLado({ k, indice, lado, conjuntos, carregando, onChange }: {
 export function Comparador({ indice, e }: { indice: Indice; e: EstadoConf }) {
   const [vista, setVista] = useState<"relativas" | "absolutas">("relativas");
   const docA = useDist(e.a?.dist ?? null), docB = useDist(e.b?.dist ?? null);
+  // NUC-45: referências automáticas no seletor Empresa B (dados compactos dos grupos de contexto, carregados só com A escolhido)
+  const cl = useClusters(!!e.a), cc = useConjuntosCluster(!!e.a), ev = useEvolucao(!!e.a);
+  const idxCl = useIndiceClusters(cc.dados);
+  const candidatos = e.a && ev.dados ? ev.dados.candidatos[`${e.a.dist}:${e.a.conj}`] ?? [] : [];
+  const excA = (() => { const l = e.a ? idxCl.get(`${e.a.dist}:${e.a.conj}:${e.ano}`) : null; return l && typeof l.cl === "number" && l.cl > 0 ? cl.dados?.excelencia[String(l.cl)] : undefined; })();
   const nacional = useNacional(e.ano);
   const ano = String(e.ano), I = NOME_IND[e.ind];
   const cA = e.a && docA.dados ? docA.dados.conjuntos.find((c) => c.c === e.a!.conj) ?? null : null;
@@ -93,16 +106,39 @@ export function Comparador({ indice, e }: { indice: Indice; e: EstadoConf }) {
       <div className={s.filtros} role="toolbar" aria-label="Período e indicador da comparação">
         <Segmented label="Indicador" value={e.ind} onChange={(v) => e.set({ ind: v === "dec" ? null : v })} options={[{ value: "dec", label: "DEC" }, { value: "fec", label: "FEC" }]} />
         <Picker label="Ano" compact value={ano} width={110} onChange={(v) => e.set({ ano: v })} options={indice.anos.map((a) => ({ value: String(a), label: String(a) }))} />
-        <Button size="sm" variant="ghost" onClick={() => e.set({ a: e.b ? `${e.b.dist}-${e.b.conj}` : null, b: e.a ? `${e.a.dist}-${e.a.conj}` : null })} aria-label="Trocar A e B" data-testid="conf-trocar"><ArrowLeftRight size={15} aria-hidden /> Trocar</Button>
+        <Button size="sm" variant="ghost" onClick={() => e.set({ a: e.b ? `${e.b.dist}-${e.b.conj}` : null, b: e.a ? `${e.a.dist}-${e.a.conj}` : null, bref: null })} aria-label="Trocar A e B" data-testid="conf-trocar"><ArrowLeftRight size={15} aria-hidden /> Trocar</Button>
         <span className={s.espaco} />
         <Button size="sm" onClick={exportar} disabled={!cA || !cB} data-testid="conf-csv"><Download size={14} aria-hidden /> CSV</Button>
       </div>
       <div className={s.lados}>
-        <EscolhaLado k="a" indice={indice} lado={e.a} conjuntos={docA.dados?.conjuntos ?? null} carregando={docA.carregando} onChange={(v) => e.set({ a: v })} />
-        <EscolhaLado k="b" indice={indice} lado={e.b} conjuntos={docB.dados?.conjuntos ?? null} carregando={docB.carregando} onChange={(v) => e.set({ b: v })} />
+        <EscolhaLado k="a" indice={indice} lado={e.a} conjuntos={docA.dados?.conjuntos ?? null} carregando={docA.carregando}
+          onChange={(v) => e.set({ a: v, ...(e.bref ? { bref: null, b: null } : {}) })} />
+        <EscolhaLado k="b" indice={indice} lado={e.bref === "cluster" ? null : e.b} conjuntos={docB.dados?.conjuntos ?? null} carregando={docB.carregando} onChange={(v) => e.set({ b: v, bref: null })}
+          extras={[
+            { value: "__cluster", label: "Benchmarking do cluster", group: "Referências automáticas", disabled: !e.a, meta: e.a ? "perfil estatístico" : "Selecione primeiro um conjunto A", keywords: "referencia mediana quartis grupo" },
+            { value: "__ideal", label: "Ideal (evolução)", group: "Referências automáticas", disabled: !e.a, meta: e.a ? "conjunto real 2024→2025" : "Selecione primeiro um conjunto A", keywords: "referencia evolucao melhoria" },
+          ]}
+          empresaValor={e.bref === "cluster" ? "__cluster" : undefined}
+          onEmpresa={(v) => v === "__cluster" ? e.set({ bref: "cluster", b: null })
+            : v === "__ideal" ? e.set({ bref: "ideal", b: candidatos[0] ? `${candidatos[0].dist}-${candidatos[0].c}` : null })
+            : e.set({ b: `${v}-0`, bref: null })}
+          {...(e.bref === "cluster" ? {
+            titulo: "Benchmarking do cluster de A", subtitulo: "Perfil estatístico do grupo: não é empresa nem conjunto real",
+            conjOpcoes: [{ value: "__perfil", label: "Perfil/mediana do cluster de A" }, ...(excA?.validada ? [{ value: `${excA.dist}-${excA.c}`, label: `Excelência 2025: ${excA.n}`, meta: indice.distribuidoras.find((d) => d.dist === excA.dist)?.sigla ?? String(excA.dist) }] : [])],
+            conjValor: "__perfil", onConj: (v: string) => (v === "__perfil" ? undefined : e.set({ b: v, bref: null })),
+          } : e.bref === "ideal" ? {
+            subtitulo: e.b ? `Ideal (evolução) · sugerido automaticamente · ${indice.distribuidoras.find((d) => d.dist === e.b!.dist)?.nome ?? ""}` : "Ideal (evolução) · sem candidato elegível",
+            conjOpcoes: candidatos.map((x) => ({ value: `${x.dist}-${x.c}`, label: x.n, meta: `${indice.distribuidoras.find((d) => d.dist === x.dist)?.sigla ?? x.dist} · melhora ${x.melhora}` })),
+            conjValor: e.b ? `${e.b.dist}-${e.b.conj}` : null, onConj: (v: string) => e.set({ b: v }), conjPlaceholder: "Sem candidato elegível",
+          } : {})} />
       </div>
 
-      {(e.a && docA.carregando) || (e.b && docB.carregando) ? <LoadingBlock label="Carregando conjuntos" /> : !cA || !cB ? (
+      {e.bref === "cluster" && e.a ? (
+        cl.carregando || cc.carregando || docA.carregando ? <LoadingBlock label="Carregando o perfil do grupo de A" /> : !cA || !cl.dados ? <EmptyState title="Perfil do grupo indisponível" tone="warn">{cl.erro ?? cc.erro ?? "Conjunto A não encontrado."}</EmptyState>
+          : <ReferenciaCluster indice={indice} produto={cl.dados} idx={idxCl} a={e.a} nomeA={cA.n} ano={e.ano} ind={e.ind} />
+      ) : e.bref === "ideal" && e.a && !e.b && !ev.carregando ? (
+        <EmptyState title="Sem referência ideal de evolução para A" tone="warn" >{ev.erro ?? "Nenhum conjunto real do mesmo grupo de contexto de 2024 atendeu às regras (12 meses e limites em 2024 e 2025, sem alteração cadastral, melhora acima da mediana do grupo, sem ponto de partida extremo). Nenhum B é sugerido; escolha uma distribuidora real para a comparação manual."}</EmptyState>
+      ) : (e.a && docA.carregando) || (e.b && docB.carregando) ? <LoadingBlock label="Carregando conjuntos" /> : !cA || !cB ? (
         <EmptyState title="Escolha os dois conjuntos">Selecione a empresa e o conjunto de cada lado. Vale comparar conjuntos da mesma distribuidora ou de empresas diferentes; o ano e as definições são os mesmos nos dois lados.</EmptyState>
       ) : <>
         <div className={s.duas}>
@@ -138,6 +174,8 @@ export function Comparador({ indice, e }: { indice: Indice; e: EstadoConf }) {
           <p className={s.blocoSub}>Frases geradas por regra a partir dos valores acima. Descrevem diferenças; não indicam causa.</p>
           <ul className={s.frases} data-testid="conf-frases">{frases.map((f) => <li key={f}>{f}</li>)}</ul>
         </div>
+
+        {e.bref === "ideal" && e.a && e.b && <EvolucaoAB indice={indice} idx={idxCl} a={e.a} b={e.b} nomeA={cA.n} nomeB={cB.n} candidato={candidatos.find((x) => x.dist === e.b!.dist && Number(x.c) === e.b!.conj)} regras={ev.dados?.regras} />}
 
         <div className={s.secaoTopo} style={{ marginTop: 22 }}>
           <h3 className="headline">Infraestrutura em {ano}</h3>

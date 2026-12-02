@@ -143,3 +143,11 @@
   .hipoteseCard { padding: 12px; }
   .hipoteseGrade { grid-template-columns: 1fr; }
 }
+
+/* NUC-43 — busca e link da tabela de grupos comparáveis (mesmos estilos do Explorar) */
+.busca { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--hairline); background: var(--surface); color: var(--text-3); min-width: 0; }
+.busca input { border: 0; outline: none; background: transparent; color: var(--text); font-size: var(--fs-label); width: 240px; min-width: 0; }
+.busca:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.busca button { border: 0; background: transparent; color: inherit; display: inline-flex; }
+.link { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--accent); font-size: var(--fs-caption); font-weight: 600; padding: 4px 2px; min-height: 24px; }
+.link:hover { text-decoration: underline; text-underline-offset: 3px; }

@@ -49,6 +49,7 @@ ARI_MIN = 0.80
 ARI_P10_MIN = 0.60   # estabilidade também nos piores bootstraps (10% piores), não só na mediana
 P_ATIPICO = 97.5
 MIN_EXCELENCIA = 10
+MIN_UC_EXCELENCIA = 1000   # referência de excelência: conjunto com porte mínimo e DEC/FEC positivos (evita valores degenerados)
 INFRA_DELTA = ["uc", "km_mt", "km_bt", "alim", "subs", "sec_religador", "sec_tlcd", "sec", "trafos", "trafo_pot_kva", "eq345", "reg_eq"]
 PERFIL = ["uc", "km_mt", "uc_por_km2", "pct_uc_rural", "km_mt_por_mil_uc", "km_mt_por_alim", "alim", "relig_por_100km", "tlcd_por_100km", "mwh_por_uc"]
 RAIZ = Path(__file__).resolve().parents[1]
@@ -225,7 +226,8 @@ def rodar(dados=DADOS, saida=None):
             if not b24 or not b24["des"]:
                 continue
             r25, r24 = razoes(b), razoes(b24)
-            if max(r25) <= 1 and max(r24) <= 1:
+            positivos = all(x["r"]["dec"] > 0 and x["r"]["fec"] > 0 for x in (b, b24))
+            if max(r25) <= 1 and max(r24) <= 1 and positivos and (b["r"].get("uc") or 0) >= MIN_UC_EXCELENCIA:
                 cand.append(b)
         elig = [b for b in base if b["ano"] == 2025 and b.get("cl") == g and b["des"]]
         if len(elig) < MIN_EXCELENCIA or not cand:
@@ -236,7 +238,7 @@ def rodar(dados=DADOS, saida=None):
         e = esc[0]
         excelencia[g] = dict(validada=True, dist=e["dist"], c=e["c"], n=e["n"], ano=2025, dec=e["r"]["dec"], fec=e["r"]["fec"], ld=e["r"]["ld"], lf=e["r"]["lf"],
                              pct_dec_lim=round(pct_rank(dl, razoes(e)[0]), 4), pct_fec_lim=round(pct_rank(fl, razoes(e)[1]), 4), elegiveis=len(elig), candidatos=len(cand),
-                             criterio="12 meses e limites em 2024 e 2025; abaixo do limite de DEC e de FEC nos dois anos; menor média dos percentis de DEC/limite e FEC/limite no grupo em 2025; empate: menor distância ao centro")
+                             criterio="12 meses e limites em 2024 e 2025; abaixo do limite de DEC e de FEC nos dois anos; DEC e FEC maiores que zero nos dois anos e ao menos 1.000 consumidores (sem valores degenerados); menor média dos percentis de DEC/limite e FEC/limite no grupo em 2025; empate: menor distância ao centro")
         # destaques reais por empresa × grupo: melhor DEC/limite e melhor FEC/limite da própria empresa no grupo (2025)
         por_emp = defaultdict(list)
         for b in elig:

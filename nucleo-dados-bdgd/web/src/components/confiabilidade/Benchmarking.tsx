@@ -10,6 +10,7 @@ import { useNacional } from "@/lib/confiabilidade/dados";
 import type { EstadoConf } from "@/lib/confiabilidade/estado";
 import { dispersao, type Ponto } from "@/lib/confiabilidade/graficos";
 import type { Indice } from "@/lib/confiabilidade/tipos";
+import { GruposComparaveis } from "./GruposComparaveis";
 import s from "./conf.module.css";
 
 type Escopo = "brasil" | "grupo" | "dist";
@@ -154,6 +155,8 @@ export function Benchmarking({ indice, e }: { indice: Indice; e: EstadoConf }) {
         )}
         <p className={s.nota}><Info size={13} aria-hidden />Um {I} absoluto menor num território mais favorável não indica rede ou operação melhor. Por isso o ranking traz o contexto ao lado e a opção de ordenar pela diferença para a mediana dos pares semelhantes. Nenhuma ordenação aqui é evidência de eficiência causal.</p>
       </div>
+
+      <GruposComparaveis indice={indice} e={e} />
     </>
   );
 }
