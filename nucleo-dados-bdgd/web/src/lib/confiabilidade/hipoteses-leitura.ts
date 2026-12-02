@@ -62,6 +62,6 @@ export function interpretarHipotese(h: Hipotese, fatores: Fatores): LeituraHipot
     regra: h7
       ? "Para variações defasadas, há uma regra própria: poucas origens temporais e mudanças de cadastro limitam qualquer conclusão sobre precedência."
       : "O veredito depende das correlações parcial e dentro da distribuidora, dos seus intervalos de 95% e do sinal esperado. Compatível exige intervalos sem zero e o sinal esperado. Este conjunto de regras não é um teste-p único.",
-    decisaoH0: "Decisão formal de rejeitar ou não a hipótese nula para o critério composto: não disponível. O valor-p da correlação bruta não é o valor-p dessa hipótese ajustada.",
+    decisaoH0: "Decisão formal de rejeitar ou não a hipótese nula para o critério composto: não disponível. O valor-p da correlação bruta não é o valor-p dessa hipótese ajustada: nenhum valor-p foi calculado para o critério composto.",
   };
 }

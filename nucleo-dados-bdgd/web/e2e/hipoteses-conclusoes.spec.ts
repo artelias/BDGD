@@ -15,6 +15,9 @@ test("NUC-31: conclusões legíveis com evidência estatística sob demanda", as
   await expect(detalhe).toContainText("Valor-p da correlação bruta");
   await expect(detalhe).toContainText("limite de precisão");
   await expect(detalhe).toContainText("não disponível");
+  // o p bruto do Spearman supõe independência; a amostra tem conjuntos da mesma DIST e anos repetidos (revisão local, 02/12/2026)
+  await expect(detalhe.getByTestId("conf-hipotese-p-ressalva")).toContainText("independentes");
+  await expect(detalhe).toContainText("nenhum valor-p foi calculado para o critério composto");
   await detalhe.locator("summary").press("Enter");
   await expect(detalhe).not.toHaveAttribute("open", "");
 

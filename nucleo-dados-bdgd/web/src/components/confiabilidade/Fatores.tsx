@@ -54,11 +54,13 @@ function HipotesePublica({ h, dados }: { h: Hipotese; dados: DadosFatores }) {
               <div><dt>Correlação bruta (Spearman)</dt><dd>{f2(a.spearman)} · IC 95%: {ic(a.ic95)}</dd></div>
               <div><dt>Correlação parcial ajustada</dt><dd>{f2(a.parcial)} · IC 95%: {ic(a.parcial_ic95)}</dd></div>
               <div><dt>Dentro da distribuidora</dt><dd>{f2(a.dentro_dist)} · IC 95%: {ic(a.dentro_dist_ic95)}</dd></div>
-              <div><dt>Valor-p da correlação bruta (somente)</dt><dd>{formatarPBruto(a.p)}</dd></div>
+              <div><dt>Valor-p da correlação bruta (somente)</dt><dd>{formatarPBruto(a.p)}<span className={s.hipoteseFonte}> · supõe observações independentes</span></dd></div>
               <div><dt>Estabilidade temporal</dt><dd>{a.estavel_por_ano === null ? "Não disponível" : a.estavel_por_ano ? "Mesmo sinal nos quatro anos" : "Sinal ou intensidade variam entre anos"}</dd></div>
             </dl>
-          ) : (
-            <p><strong>Valor-p da hipótese:</strong> {h.id === "H7" ? "não calculado para H7" : "não disponível na amostra"}; não é válido substituí-lo pelo resultado de outro teste.</p>
+          ) : null}
+          {a && <p className={s.hipoteseFonte} data-testid="conf-hipotese-p-ressalva"><strong>Leitura do valor-p bruto:</strong> o teste de Spearman trata os {a.n.toLocaleString("pt-BR")} conjunto-anos como independentes, mas conjuntos da mesma distribuidora e o mesmo conjunto em anos diferentes não são. Por isso esse valor-p tende a exagerar a significância; a incerteza adequada é o IC 95% por reamostragem de distribuidoras inteiras, mostrado acima.</p>}
+          {!a && (
+            <p><strong>Valor-p da hipótese:</strong> {h.id === "H7" ? "não calculado para H7 (variações defasadas; ver a evidência original)" : "associação desta variável não encontrada no produto publicado"}; não é válido substituí-lo pelo resultado de outro teste.</p>
           )}
           <p><strong>Regra de avaliação:</strong> {leitura.regra}</p>
           <p><strong>Rejeição de H0:</strong> {leitura.decisaoH0}</p>
