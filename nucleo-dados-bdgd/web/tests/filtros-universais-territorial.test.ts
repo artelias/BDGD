@@ -135,6 +135,15 @@ describe("resolução no cubo territorial", () => {
     const r = resolver(U({ sub: ["1:S1"] }), {}, trafo, [[1, null, "b", "potência bloqueada"], ok(2, 1000)], "potencia_kva");
     expect(r.porDist.get(1)).toMatchObject({ v: null, st: "b", motivo: "potência bloqueada" });
   });
+  it("localização + característica fora dos cubos nacionais, sem DISTs delimitadas: indisponível, nunca carregando", () => {
+    const u = U({ area: ["UB"] });
+    expect(plano(u, { fases: ["ABC"] }).tipo).toBe("cubo");   // aqui o cubo nacional tem localização + fases
+    const pop = { filtro: { tipo: ["565"], fases: ["ABC"] } };
+    const p = { tipo: "territorial" as const, recorte: { filtro: { ...pop.filtro, area: ["UB"] } }, base: { filtro: { tipo: ["565"] } }, populacao: pop, dims: ["tipo", "fases", "area"], geo: ["area" as const] };
+    const r = resolverPlano(p, u, { dists: [1, 2], medida: "quantidade", cdTerr: null, distsTerr: distsTerritoriais(u, indice), totais: tot565 });
+    expect(r.porDist.get(1)).toMatchObject({ v: null, st: "b" });
+    expect(r.porDist.get(1)?.motivo).toMatch(/escolha também um município/);
+  });
   it("cubo ainda não carregado não mostra número", () => {
     const u = U({ sub: ["1:S1"], ctmt: ["1:C1"] });
     const r = resolverPlano(plano(u), u, { dists: [1, 2], medida: "quantidade", cdTerr: null, distsTerr: distsTerritoriais(u, indice), totais: tot565 });
