@@ -58,6 +58,12 @@ export function escreverUniversal(u: Partial<FiltroUniversal>): Record<string, s
 }
 export const LIMPAR_UNIVERSAL: Record<string, null> = Object.fromEntries(Object.values(PARAMS_UNIVERSAIS).map((p) => [p, null]));
 
+/** NUC-38: código que pode ir ao recorte universal (estado u_area/u_mun). Categorias técnicas das características (não informado,
+ *  sem vínculo, não se aplica, ambíguo) continuam filtros da característica do ativo, nunca do recorte universal. */
+export function codigoUniversalValido(dim: "area" | "municipio", code: string): boolean {
+  return dim === "area" ? AREAS.some((a) => a.code === code) : /^\d{7}$/.test(code);
+}
+
 export const universalAtivo = (u: FiltroUniversal) => (Object.keys(PARAMS_UNIVERSAIS) as DimUniversal[]).some((k) => u[k].length > 0);
 export const niveisAtivos = (u: FiltroUniversal) => NIVEIS.filter((n) => u[n].length > 0);
 

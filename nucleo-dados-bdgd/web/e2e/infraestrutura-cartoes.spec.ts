@@ -85,8 +85,9 @@ test.describe("NUC-34 — cartões Todos / Por equipamento", () => {
   });
 
   test("Circuitos AT mantêm o formato anterior: cartões por tensão e inventário por CTAT com totalizadores", async ({ page }) => {
+    // NUC-38: Circuitos AT também têm os dois cartões; o inventário CTAT fica em "Por equipamento"
     await page.goto("/explorar/?ativo=circuitos_at&escopo=dists&dists=7019");
-    await expect(page.getByTestId("cartao-por-equipamento")).toHaveCount(0);
+    await page.getByTestId("cartao-por-equipamento").click();
     const inv = (await inventario(page, 7019)).ctat;
     const cab = page.getByTestId("inv-tabela").locator("thead");
     await expect(cab).toContainText("Rede de alta tensão (km)");
@@ -95,8 +96,9 @@ test.describe("NUC-34 — cartões Todos / Por equipamento", () => {
   });
 
   test("Conjuntos: tabela multicoluna preservada; ativo opcional com participação homogênea; totalizadores", async ({ page }) => {
-    await page.goto("/explorar/?ativo=conjuntos&escopo=dists&dists=7019");
-    await expect(page.getByTestId("cartao-por-equipamento")).toHaveCount(0);
+    // NUC-38: Conjuntos também têm os dois cartões; a tabela multicoluna fica em "Por equipamento"
+    await page.goto("/explorar/?ativo=conjuntos&escopo=dists&dists=7019&vis=equipamento");
+    await page.getByTestId("cartao-por-equipamento").click();
     await expect(page.getByTestId("inv-tabela")).toBeVisible();
     const inv = (await inventario(page, 7019)).conj;
     expect(num(await page.getByTestId("inv-total-trafo_dist").innerText())).toBe(soma(inv, "trafo_dist"));
@@ -110,10 +112,10 @@ test.describe("NUC-34 — cartões Todos / Por equipamento", () => {
   });
 
   test("Codex R4 #2/#3: Conjuntos — colunas não aditivas sem total; participação não muda com a busca", async ({ page }) => {
-    await page.goto("/explorar/?ativo=conjuntos&escopo=dists&dists=7019");
+    await page.goto("/explorar/?ativo=conjuntos&escopo=dists&dists=7019&vis=equipamento");
     await expect(page.getByTestId("inv-total-alimentadores")).toContainText("N/D");
     await expect(page.getByTestId("inv-total-subestacoes")).toContainText("N/D");
-    await page.goto("/explorar/?ativo=conjuntos&escopo=dists&dists=7019&inv_ativo=trafo_dist");
+    await page.goto("/explorar/?ativo=conjuntos&escopo=dists&dists=7019&vis=equipamento&inv_ativo=trafo_dist");
     const inv = (await inventario(page, 7019)).conj;
     const r = inv.rows.find((x) => String(x[1]).includes("BAIXO SOLIMOES"))!;
     const esperado = ((r[inv.cols.indexOf("trafo_dist")] as number) / (soma(inv, "trafo_dist") + soma(inv, "trafo_dist", true))) * 100;

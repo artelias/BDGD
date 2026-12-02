@@ -4,7 +4,7 @@ import { Code2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo } from "react";
 import { FiltrosUniversais } from "@/components/filtros/FiltrosUniversais";
-import { ativoEquivalente, distsDaInfra, distsTerritoriais, escreverUniversal, MAX_DISTS_RELACOES, opcoesCoerentes, podarInfra } from "@/lib/filtros-universais";
+import { ativoEquivalente, codigoUniversalValido, distsDaInfra, distsTerritoriais, escreverUniversal, MAX_DISTS_RELACOES, opcoesCoerentes, podarInfra, universalAtivo } from "@/lib/filtros-universais";
 import { escreverRecorte, lerRecorte } from "@/lib/cubo";
 import { useFiltroUniversal, useIndiceTerritorial, useInventarios, useRelacoes } from "@/lib/filtros-universais-hooks";
 import { ConceitoPainel } from "@/components/explorar/ConceitoPainel";
@@ -75,7 +75,17 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
   /* Recorte universal (NUC-26/38): barra própria, separada das Características, preservada ao trocar de ativo, análise ou gráfico.
    * Vale em Brasil, Grupo e Distribuidoras: os elementos de infraestrutura vêm do índice nacional (todas as DISTs do escopo),
    * identificados por (DIST, código). As relações observadas (opções coerentes) são lidas só das DISTs envolvidas na seleção. */
-  const { u, set: setU, limpar: limparU, ativo: universal } = useFiltroUniversal();
+  const { u: uUrl, set: setU, limpar: limparU } = useFiltroUniversal();
+  // links antigos (f=municipio:… / f=area:…): valem como recorte universal JÁ no primeiro desenho, enquanto a URL é reescrita abaixo
+  const [fQ] = useQueryState("f");
+  const u = useMemo(() => {
+    const f = lerRecorte(fQ);
+    const mun = (f.municipio ?? []).filter((c) => codigoUniversalValido("municipio", c)), area = (f.area ?? []).filter((c) => codigoUniversalValido("area", c));
+    if (!mun.length && !area.length) return uUrl;
+    const un = (a: string[], b: string[]) => [...new Set([...a, ...b])];
+    return { ...uUrl, municipio: un(uUrl.municipio, mun), area: un(uUrl.area, area) };
+  }, [uUrl, fQ]);
+  const universal = universalAtivo(u);
   const infraDists = useMemo(() => distsDaInfra(u), [u]);
   const indice = useIndiceTerritorial().data;
   const distsSel = useMemo(() => { const t = distsTerritoriais(u, indice); return t ? [...t].filter((d) => S.has(d)).sort((a, b) => a - b) : []; }, [u, indice, S]);
@@ -94,11 +104,12 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
     toast(`${fora} elemento(s) de infraestrutura de distribuidoras fora do novo escopo saíram do recorte universal`);
   }, [escopoQ, distsQ]); // eslint-disable-line react-hooks/exhaustive-deps
   // links antigos com município/localização como característica (f=municipio:…): passam à barra de recorte universal, um único estado
-  const [fQ] = useQueryState("f");
   useEffect(() => {
     const f = lerRecorte(fQ);
-    if (!f.municipio?.length && !f.area?.length) return;
-    const { municipio = [], area = [], ...resto } = f;
+    // só os códigos territoriais válidos migram; categorias técnicas (sem vínculo, não informado…) continuam característica
+    const municipio = (f.municipio ?? []).filter((c) => codigoUniversalValido("municipio", c)), area = (f.area ?? []).filter((c) => codigoUniversalValido("area", c));
+    if (!municipio.length && !area.length) return;
+    const resto = { ...f, municipio: (f.municipio ?? []).filter((c) => !municipio.includes(c)), area: (f.area ?? []).filter((c) => !area.includes(c)) };
     patch({ f: escreverRecorte(resto) || null, ...escreverUniversal({ ...(municipio.length ? { municipio: [...new Set([...u.municipio, ...municipio])] } : {}), ...(area.length ? { area: [...new Set([...u.area, ...area])] } : {}) }) });
   }, [fQ]); // eslint-disable-line react-hooks/exhaustive-deps
 

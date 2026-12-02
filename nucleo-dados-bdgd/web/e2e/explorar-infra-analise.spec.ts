@@ -39,11 +39,10 @@ test.describe("NUC-33 — Explorar por infraestrutura", () => {
     expect(vals.sort((a, b) => b - a)).toEqual([...esperado.values()].sort((a, b) => b - a));
     // Do Brasil não se aplica a categorias próprias de uma distribuidora (motivo explícito, nunca 100% artificial)
     await expect(linhas.first().locator('td[data-testid^="do-brasil-"]')).toContainText("N/D");
-    // a subestação escolhida aparece nas Características e no recorte aplicado (um único estado: u_sub na URL); sem barra universal
-    await expect(page.getByTestId("explorar-universal")).toHaveCount(0);
-    await expect(page.getByTestId("filtro-sub")).toBeVisible();
-    await expect(page.getByTestId("filtro-sub")).not.toContainText("Todos");
-    await expect(page.getByTestId("chips-recorte")).toContainText("Subestação:");
+    // NUC-38: a subestação e o município escolhidos ficam na barra de recorte universal (um único estado: u_sub/u_mun na URL)
+    await expect(page.getByTestId("explorar-universal-sub")).not.toContainText("Todos");
+    await expect(page.getByTestId("explorar-universal-chips")).toContainText("Subestação:");
+    await expect(page.getByTestId("explorar-universal-chips")).toContainText("Município:");
     // CSV com a mesma população
     const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("explorar-csv").click()]);
     const csv = Buffer.concat(await (await dl.createReadStream()).toArray()).toString("utf8").trim().split(/\r?\n/);
@@ -52,16 +51,18 @@ test.describe("NUC-33 — Explorar por infraestrutura", () => {
     expect(somaCsv).toBe(total);
   });
 
-  test("Analisar por Subestação sem recorte: só com até 12 distribuidoras; Brasil explica a limitação", async ({ page }) => {
+  test("Analisar por Subestação sem recorte: disponível também no Brasil (NUC-38, sem limite de 12 distribuidoras)", async ({ page }) => {
     await page.goto("/explorar/?ativo=consumidores");
     await page.getByTestId("analisar-por").click();
-    await expect(page.getByRole("option", { name: "Subestação", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: "Subestação", exact: true })).toHaveCount(1);
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("infra-indisponivel")).toContainText("até 12 distribuidoras");
+    await expect(page.getByTestId("infra-indisponivel")).toHaveCount(0);
     const t = await terr(page, "consumidores", 6600);
     const esperado = somaPor(t, {}, "conj");
-    await page.goto("/explorar/?ativo=consumidores&escopo=dists&dists=6600&por=conj");
+    // NUC-38: Conjunto abre no Top 10; a soma de todas as categorias usa a lista completa
+    await page.goto("/explorar/?ativo=consumidores&escopo=dists&dists=6600&por=conj&rk=todos");
     await expect(page.getByTestId("analisar-por")).toContainText("Conjunto");
+    if (await page.getByTestId("categorias-paginadas").count()) await page.getByTestId("categorias-paginadas").getByRole("button", { name: "Mostrar todos" }).click();
     await expect.poll(async () => (await page.getByTestId("tabela-categorias").locator("tbody tr td:nth-child(2)").allInnerTexts()).map(num).reduce((a, b) => a + b, 0))
       .toBe([...esperado.values()].reduce((a, b) => a + b, 0));
   });
@@ -81,7 +82,8 @@ test.describe("NUC-33 — Explorar por infraestrutura", () => {
     await page.getByTestId("analisar-por").click();
     await expect(page.getByRole("option", { name: "Subestação", exact: true })).toHaveCount(0);
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("infra-indisponivel")).toContainText("sem característica fora do cubo");
+    await expect(page.getByTestId("infra-indisponivel")).toContainText("ficam fora do “Analisar por”");
+    await expect(page.getByTestId("infra-indisponivel")).toContainText("Classe de tensão");
     // mesmo forçando pela URL, a fonte não troca e o filtro continua valendo
     await page.goto("/explorar/?ativo=transformadores&escopo=dists&dists=7019&c=565&f=classe_tensao:2&por=sub");
     await expect.poll(async () => num(await page.getByTestId("valor-recorte").innerText())).toBe(antes);

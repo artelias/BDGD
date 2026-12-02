@@ -117,20 +117,27 @@ def vincula_medidores(D, F):
     # 1) vinculo principal: EQME.UC_UG = COD_ID da UC/UG
     D.con.execute(f"CREATE OR REPLACE TABLE me_uc AS SELECT u.* FROM ({uniao('trim(CAST(s.COD_ID AS VARCHAR))')}) u SEMI JOIN (SELECT DISTINCT k FROM me_alvo) a ON a.k = u.k")
     D.con.execute(f"CREATE OR REPLACE TABLE lk_uc AS SELECT k, {agg} FROM me_uc GROUP BY k")
-    # 2) reserva (NUC-38): so para medidores cujo UC_UG nao casa, o ponto de acoplamento oficial EQME.PAC = PAC da UC/UG.
+    # 2) reserva (NUC-38): so para medidores cujo UC_UG nao casa, o ponto de acoplamento oficial EQME.PAC = PAC da UC/UG,
+    #    classificado (PAC_UNICO / PAC_CONCORDANTE / PAC_AMBIGUO) e publicado em separado na auditoria.
     #    Necessario onde os codigos UC_UG e COD_ID foram pseudonimizados de forma incompativel (ex.: DISTs 43, 46 e 5370);
     #    PAC compartilhado por UCs com atributos diferentes -> AMBIGUO (mesma regra); sem casamento -> SEM_VINCULO.
     pacs = [e for e in alvo if "PAC" in D.cols(e)]
     if tem_pac and pacs:
-        uni_pac = " UNION ALL ".join(f"SELECT trim(CAST(s.PAC AS VARCHAR)) k, " + ", ".join(f"{D.c(e, a)} AS {a.lower()}" for a in attrs) + f" FROM v_{e} s" for e in pacs)
+        uni_pac = " UNION ALL ".join(f"SELECT trim(CAST(s.PAC AS VARCHAR)) k, trim(CAST(s.COD_ID AS VARCHAR)) uc, " + ", ".join(f"{D.c(e, a)} AS {a.lower()}" for a in attrs) + f" FROM v_{e} s" for e in pacs)
         D.con.execute(f"""CREATE OR REPLACE TABLE me_pac AS SELECT u.* FROM ({uni_pac}) u
             SEMI JOIN (SELECT DISTINCT pac FROM me_alvo WHERE pac <> '' AND k NOT IN (SELECT k FROM lk_uc)) a ON a.pac = u.k""")
-        D.con.execute(f"CREATE OR REPLACE TABLE lk_pac AS SELECT k, {agg} FROM me_pac GROUP BY k")
+        # n_uc = UCs/UGs distintas no ponto de acoplamento: 1 -> PAC_UNICO; > 1 com TODOS os atributos territoriais iguais ->
+        # PAC_CONCORDANTE (território inequívoco, UC não única); qualquer atributo divergente -> PAC_AMBIGUO (atributo = AMBIGUO)
+        D.con.execute(f"CREATE OR REPLACE TABLE lk_pac AS SELECT k, count(DISTINCT uc) n_uc, {agg} FROM me_pac GROUP BY k")
     else:
-        D.con.execute("CREATE OR REPLACE TABLE lk_pac AS SELECT NULL::VARCHAR k, " + ", ".join(f"NULL::VARCHAR {a.lower()}" for a in attrs) + " WHERE false")
-    D.con.execute(f"""CREATE OR REPLACE TABLE lk_me AS SELECT a.k, a.pac,
-        CASE WHEN c.k IS NOT NULL THEN 'UC_UG' WHEN p.k IS NOT NULL THEN 'PAC' ELSE 'SEM_VINCULO' END via,
-        {", ".join(f"CASE WHEN c.k IS NOT NULL THEN c.{a.lower()} ELSE p.{a.lower()} END {a.lower()}" for a in attrs)}
+        D.con.execute("CREATE OR REPLACE TABLE lk_pac AS SELECT NULL::VARCHAR k, 0 n_uc, " + ", ".join(f"NULL::VARCHAR {a.lower()}" for a in attrs) + " WHERE false")
+    concorda = " AND ".join(f"p.{a.lower()} <> '{C.AMB}'" for a in attrs)
+    via_sql = (f"CASE WHEN c.k IS NOT NULL THEN 'UC_UG' WHEN p.k IS NOT NULL AND p.n_uc = 1 THEN 'PAC_UNICO' "
+               f"WHEN p.k IS NOT NULL AND {concorda} THEN 'PAC_CONCORDANTE' WHEN p.k IS NOT NULL THEN 'PAC_AMBIGUO' ELSE 'SEM_VINCULO' END")
+    # modo estrito (BDGD_PAC_SOMENTE_UNICO=1): só o PAC com uma única UC/UG atribui território; os demais ficam sem vínculo
+    aceita_pac = "p.n_uc = 1" if os.environ.get("BDGD_PAC_SOMENTE_UNICO") == "1" else "true"
+    D.con.execute(f"""CREATE OR REPLACE TABLE lk_me AS SELECT a.k, a.pac, {via_sql} via,
+        {", ".join(f"CASE WHEN c.k IS NOT NULL THEN c.{a.lower()} WHEN p.k IS NOT NULL AND {aceita_pac} THEN p.{a.lower()} END {a.lower()}" for a in attrs)}
         FROM me_alvo a LEFT JOIN lk_uc c ON c.k = a.k LEFT JOIN lk_pac p ON p.k = a.pac""")
     D.con.execute("DROP TABLE IF EXISTS me_uc; DROP TABLE IF EXISTS me_pac; DROP TABLE me_alvo")
     # contagem de medidores por via de vinculo (auditoria NUC-38)
@@ -265,9 +272,11 @@ def main():
                 with open(vf, encoding="utf-8") as fh:
                     linhas_v = {r["dist"]: r for r in csv.DictReader(fh)}
             v = VIAS[int(d)]
-            linhas_v[str(d)] = {"dist": str(d), "uc_ug": v.get("UC_UG", 0), "pac": v.get("PAC", 0), "sem_vinculo": v.get("SEM_VINCULO", 0) + v.get(None, 0)}
+            linhas_v[str(d)] = {"dist": str(d), "uc_ug": v.get("UC_UG", 0), "pac_unico": v.get("PAC_UNICO", 0), "pac_concordante": v.get("PAC_CONCORDANTE", 0),
+                                "pac_ambiguo": v.get("PAC_AMBIGUO", 0), "sem_vinculo": v.get("SEM_VINCULO", 0) + v.get(None, 0)}
+            campos_v = ["dist", "uc_ug", "pac_unico", "pac_concordante", "pac_ambiguo", "sem_vinculo"]
             with open(vf, "w", newline="", encoding="utf-8") as fh:
-                w = csv.DictWriter(fh, fieldnames=["dist", "uc_ug", "pac", "sem_vinculo"]); w.writeheader(); w.writerows(linhas_v.values())
+                w = csv.DictWriter(fh, fieldnames=campos_v); w.writeheader(); w.writerows({k: r.get(k, "") for k in campos_v} for r in linhas_v.values())
     grava_qa(rec, todos_qa)
     print(f"reconciliacao: {len(todos_qa)} linhas, {falhas} divergentes -> {out / 'reconciliacao.csv'}")
     sys.exit(1 if falhas else 0)

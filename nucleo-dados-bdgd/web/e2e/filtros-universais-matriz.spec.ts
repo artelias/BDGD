@@ -150,11 +150,12 @@ test.describe("NUC-25 — recorte universal na Matriz Nacional", () => {
     await expect(page.locator('[data-dist="31"]')).toBeVisible();
   });
 
-  test("sem distribuidoras escolhidas, os seletores de infraestrutura ficam desabilitados com explicação", async ({ page }) => {
+  test("NUC-38: sem distribuidoras escolhidas, os seletores de infraestrutura listam o Brasil inteiro pelo índice nacional", async ({ page }) => {
     await page.goto("/matriz/?ativos=trafo_dist");
-    await expect(page.getByTestId("matriz-universal-sub")).toBeDisabled();
-    await expect(page.getByTestId("matriz-universal-ctmt")).toBeDisabled();
-    await expect(page.getByTestId("matriz-universal-conj")).toBeDisabled();
+    for (const n of ["sub", "ctmt", "conj"]) await expect(page.getByTestId(`matriz-universal-${n}`)).toBeEnabled();
+    await page.getByTestId("matriz-universal-sub").click();
+    await expect(page.getByRole("dialog").last()).toContainText(/subestações de \d+ distribuidoras/);
+    await page.keyboard.press("Escape");
   });
 
   test("acessibilidade da barra de recorte universal", async ({ page }) => {
