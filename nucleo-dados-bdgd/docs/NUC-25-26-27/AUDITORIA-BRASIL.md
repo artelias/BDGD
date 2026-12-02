@@ -38,4 +38,35 @@ Mantidos por serem indisponibilidade legítima: "Brasil (cobertura completa)" da
 | Chaves | quantidade | 5.268.771 | 99 | 0 |
 | Iluminação pública | quantidade | 21.126.745 | 99 | 0 |
 
-**Pendente (base local):** reconciliação com o Parquet por SQL independente (`scripts-locais/reconcilia_brasil.py`) e o mesmo para os recortes com filtros universais e específicos (`reconcilia_filtros_universais.py`). Nenhum desses cálculos é declarado validado contra a base canônica.
+## Reconciliação com a base canônica (local, 01/12/2026)
+
+Executada na máquina com a base `D:\NUCLEO_BDGD_2025`, por SQL escrito à parte (`scripts-locais/reconcilia_brasil.py`, sem `77_conceitos.fontes()`), direto no staging Parquet 2025.
+
+**Resultado:** 14 ativos × 99 DIST, com **0 divergências** por DIST e no subtotal nacional. Evidência em [`evidencias-locais/reconciliacao_brasil.csv`](evidencias-locais/reconciliacao_brasil.csv).
+
+| Ativo | Medida | Parquet (SQL próprio) | Portal |
+|---|---|---:|---:|
+| Rede de média tensão | km | 3.146.152,064 | 3.146.152,064 |
+| Rede de baixa tensão | km | 1.750.884,381 | 1.750.884,381 |
+| Rede de alta tensão | km | 146.559,431 | 146.559,431 |
+| Ramais de ligação | km | 1.588.077,497 | 1.588.077,497 |
+| Transformadores de distribuição | quantidade | 6.103.972 | 6.103.972 |
+| Transformadores de força | quantidade | 9.659 | 9.659 |
+| Chaves | quantidade | 5.268.771 | 5.268.771 |
+| Disjuntores | quantidade | 30.918 | 30.918 |
+| Religadores | quantidade | 207.693 | 207.693 |
+| Iluminação pública (ativa) | quantidade | 21.126.745 | 21.126.745 |
+| Geradores (ativos) | quantidade | 3.927.337 | 3.927.337 |
+| Subestações | quantidade | 7.792 | 7.792 |
+| Alimentadores | quantidade | 27.883 | 27.883 |
+| Conjuntos | quantidade | 3.147 | 3.147 |
+
+- **Universo 2025:** nenhuma das 15 DIST históricas sem BDGD 2025 tem staging bruto, Parquet ou processamento local ([`evidencias-locais/universo_2025.csv`](evidencias-locais/universo_2025.csv)).
+  - O total continua rotulado como **subtotal nacional (99 de 114)**, nunca "Brasil completo".
+- **Recortes com filtros universais e específicos:**
+  - 288 recortes compostos com 0 divergências (cubo territorial publicado × SQL independente no Parquet);
+  - cubo territorial × inventário e cubos publicados sem divergência em códigos reais.
+  - Detalhes em [EXECUCAO-LOCAL.md](EXECUCAO-LOCAL.md).
+- **Não reconciliado contra a base canônica:**
+  - consumidores, pela regra UC v3 de deduplicação por (COD_ID, PN_CON); a soma segue reconciliada com o pacote, acima;
+  - a série 2022–2024, cuja base local não está em staging Parquet. Ela continua reconciliada com o pacote versionado (validadores da série histórica e do contrato nacional no CI).
