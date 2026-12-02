@@ -1,0 +1,115 @@
+dist,nome,anos_com_bdgd,classe,no_denominador_2025,motivo_evidencia
+26,Energisa AC,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+31,CEA Equatorial,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+32,Energisa TO,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+37,Equatorial MA,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+38,Equatorial PI,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+39,Enel CE,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+40,Neoenergia Cosern,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+43,Neoenergia Pernambuco,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+44,Equatorial AL,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+46,Sulgipe,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+47,Neoenergia Coelba,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+51,Dmed,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+63,CPFL Paulista,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+69,CPFL Santa Cruz,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+70,CPFL Mococa,,fora_do_periodo,False,"nenhuma BDGD em 2022, 2023, 2024 nem 2025 no acervo; status regulatório atual não afirmado"
+71,CPFL Leste Paulista,,fora_do_periodo,False,"nenhuma BDGD em 2022, 2023, 2024 nem 2025 no acervo; status regulatório atual não afirmado"
+72,CPFL Santa Cruz,,fora_do_periodo,False,"nenhuma BDGD em 2022, 2023, 2024 nem 2025 no acervo; status regulatório atual não afirmado"
+73,CPFL Sul Paulista,,fora_do_periodo,False,"nenhuma BDGD em 2022, 2023, 2024 nem 2025 no acervo; status regulatório atual não afirmado"
+75,CNEE,,fora_do_periodo,False,"nenhuma BDGD em 2022, 2023, 2024 nem 2025 no acervo; status regulatório atual não afirmado"
+82,Cocel,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+83,Forcel,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+84,CFLO,,fora_do_periodo,False,"nenhuma BDGD em 2022, 2023, 2024 nem 2025 no acervo; status regulatório atual não afirmado"
+86,Eflul,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+87,Dcelt,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+88,Joao Cesa,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+95,Demei,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+103,Chesp,2022 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+369,Energisa RO,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+370,Roraima Energia,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+371,Equatorial PA,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+380,EDP ES,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+381,Santa Maria,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+382,Light,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+383,Enel RJ,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+385,Neoenergia Elektro,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+386,EEB,,fora_do_periodo,False,"nenhuma BDGD em 2022, 2023, 2024 nem 2025 no acervo; status regulatório atual não afirmado"
+390,Enel SP,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+391,EDP SP,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+396,RGE,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+397,RGE,,fora_do_periodo,False,"nenhuma BDGD em 2022, 2023, 2024 nem 2025 no acervo; status regulatório atual não afirmado"
+398,Eletrocar,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+399,Hidropan,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+400,Nova Palma,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+401,Mux Energia,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+404,Energisa MS,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+405,Energisa MT,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+504,Cerfox,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+527,Certhil,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+598,Creluz-D,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+2351,Coprel,2023 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+2381,Cermissoes,2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+2763,Ceriluz,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+2783,Creral,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+2866,Copel-Dis,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+2904,Cooperalianca,2022 2023,lacuna_2025,True,Cooperaliança (Içara/SC): permissionária em operação; finalista do Prêmio ANEEL de Satisfação do Consumidor 2025
+2937,CPFL Piratininga,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+3223,Certaja Energia,2022 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+3627,Cooperluz,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+4248,Ceral-Dis,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+4950,Cemig-D,2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5160,Neoenergia Brasilia,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5216,Energisa Sul-Sudeste,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5217,EDEVP,,fora_do_periodo,False,"nenhuma BDGD em 2022, 2023, 2024 nem 2025 no acervo; status regulatório atual não afirmado"
+5274,Ceres,2022,lacuna_2025,True,Ceres (Resende/RJ): permissionária com processo tarifário na ANEEL; sem prova de encerramento
+5279,Cerci,2022 2023,lacuna_2025,True,Cerci (Itaboraí/RJ): permissionária com processo tarifário na ANEEL; sem prova de encerramento
+5343,Celetro,2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5345,Coopernorte,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5346,Coopersul,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5351,Ceral Anitapolis,2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5352,Cerej,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5353,Cergal,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5355,Cergapa,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5356,Cegero,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5363,Cergral,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5364,Cermoful,2022 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5365,Cerpalo,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5366,Cedri,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5367,Ceprag,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5368,Cersul,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5369,Certrel,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5370,Coopera,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5371,Coopercocal,2022 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5372,Cejama,2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5373,Coopermila,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5374,Cooperzem,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5375,Cervam,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5377,Cercos,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5378,Ceripa,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5379,Cetril,2022 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5381,Cedrap,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5382,Ceris,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5384,Cerpro,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5385,Cerrp,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5386,Cerim,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5697,Celesc-Dis,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+5707,CEEE Equatorial,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+6072,Equatorial GO,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+6585,Energisa Minas Rio,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+6587,Energisa SE,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+6600,Energisa PB,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+6603,Ceral Araruama,2022 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+6609,Cernhe,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+6610,Cermc,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+6611,Energisa Borborema,2022,sucedida,False,"incorporada por 6600 (incorporacao, efetivação 2023-04-30); fonte: https://auniao.pb.gov.br/servicos/editais-balancos-e-atas-na-integra/energisa-borborema-27-05-23-cdepc.pdf ; https://www2.aneel.gov.br/cedoc/areh20233250_1.pdf"
+6612,Energisa Nova Friburgo,2022,sucedida,False,"incorporada por 6585 (incorporacao, efetivação 2022-11-30); fonte: https://www.abrasca.org.br/noticias/sia-cia-1627-energisa-reorganizacao-societaria-de-controladas"
+6896,Cejama,,fora_do_periodo,False,"nenhuma BDGD em 2022, 2023, 2024 nem 2025 no acervo; status regulatório atual não afirmado"
+6897,Ceraca,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+6898,Cerbranorte,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+7016,Coorsel,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+7019,Amazonas Energia,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+7371,Certel Energia,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+7467,Cemirim,2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+7883,Cersad,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
+11825,Castro-Dis,2022 2023 2024 2025,em_operacao_com_bdgd_2025,True,BDGD 2025 processada no pacote
