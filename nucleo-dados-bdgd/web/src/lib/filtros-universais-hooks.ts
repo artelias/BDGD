@@ -54,7 +54,7 @@ export function useTerritorial(indice: IndiceTerritorial | undefined, conceitos:
   useEffect(() => {
     if (!indice || !dists || !alvo) return;
     let alive = true;
-    Promise.all(pedidos.map(([c, d]) => load<ConceitoTerritorialArquivo>(`territorial/${c}/${d}.json`).then((x) => [c, x] as const)))
+    Promise.all(pedidos.map(([c, d]) => load<ConceitoTerritorialArquivo>(`territorial/${c}/${d}.json?v=${encodeURIComponent(indice.versao)}`).then((x) => [c, x] as const)))
       .then((pares) => {
         if (!alive) return;
         const por: Record<string, ConceitoTerritorialArquivo[]> = {};
@@ -76,6 +76,7 @@ function cuboVazio(indice: IndiceTerritorial, c: string): ConceitoData | null {
   return { id: c, medidas: ["quantidade", "extensao_km", "potencia_kva"], valores: Object.fromEntries(dims.map((d) => [d, []])), rotulos: {}, cubos: { territorial: { dims, entidades: [], rows: [] } } };
 }
 
+/* NUC-36: os arquivos por DIST levam a versão do manifesto (indice.versao) na URL; um pacote territorial novo invalida o cache antigo. */
 /** Relações observadas (SUB × CTMT × CONJ × MUN) das DISTs pedidas, para opções coerentes entre filtros. */
 export function useRelacoes(indice: IndiceTerritorial | undefined, dists: number[]) {
   const key = indice ? [...new Set(dists)].sort((a, b) => a - b).join(",") : "";
@@ -83,7 +84,7 @@ export function useRelacoes(indice: IndiceTerritorial | undefined, dists: number
   useEffect(() => {
     if (!key) return;
     let alive = true;
-    Promise.all(key.split(",").map((d) => load<RelacoesDist>(`territorial/relacoes/${d}.json`).catch(() => null)))
+    Promise.all(key.split(",").map((d) => load<RelacoesDist>(`territorial/relacoes/${d}.json?v=${encodeURIComponent(indice!.versao)}`).catch(() => null)))
       .then((xs) => alive && set({ key, data: xs.filter((x): x is RelacoesDist => !!x) }));
     return () => { alive = false; };
   }, [key]);
