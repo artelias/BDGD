@@ -211,6 +211,27 @@ def export(rows:list[dict],sha:str,now:str,capture_mode:str="csv_original")->dic
         "cnpj":"","uf":"","regiao":""},
         "anos":index["anos"],"tipos":index["tipos"],"classes":index["classes"],"projecoes":national
     },ensure_ascii=False,separators=(",",":"))+"\n"
+    # Comparador financeiro nacional, já ordenado offline e sem cálculo de ranking no navegador.
+    rankings={}
+    for ano in index["anos"]:
+        ranking=[]
+        for agente in agents_list:
+            serie=json.loads(exports[agente["arquivo"]])["projecoes"]
+            p=next((x for x in serie if x["ano"]==ano and x["tipo"]==ALL and x["classe"]==ALL),None)
+            if not p or p["planejado_centavos"] is None: continue
+            ranking.append({"id":agente["id"],"sigla":agente["sigla"],"uf":agente["uf"],
+                "cnpj":agente["cnpj"],"ano":ano,
+                "planejado_centavos":p["planejado_centavos"],
+                "realizado_centavos":p["realizado_centavos"],
+                "execucao_pct":p["execucao_pct"]})
+        ranking.sort(key=lambda x:(-x["planejado_centavos"],x["sigla"],x["id"]))
+        for pos,item in enumerate(ranking,start=1): item["posicao"]=pos
+        rankings[str(ano)]=ranking
+    exports["ranking.json"]=json.dumps({
+        "schema":"aneel-pdd-v1","dimensoes":"agente/UF/ano; todos os tipos e classes",
+        "status":"dados declarados PDD; não representa ranking de custo unitário ou eficiência",
+        "anos":index["anos"],"por_ano":rankings
+    },ensure_ascii=False,separators=(",",":"))+"\n"
     exports["index.json"]=json.dumps(index,ensure_ascii=False,indent=2)+"\n"
     return exports
 
@@ -255,6 +276,7 @@ def main():
             return
         if not x.get("sha256") or not x.get("agentes"): raise ValueError("Manifesto PDD publicado sem evidência")
         if not (DATA/"brasil.json").exists(): raise ValueError("Produto Brasil não encontrado")
+        if not (DATA/"ranking.json").exists(): raise ValueError("Ranking anual não encontrado")
         for a in x["agentes"]:
             path=DATA/a["arquivo"]
             if not path.exists(): raise ValueError("Produto por agente não encontrado: "+str(path))
