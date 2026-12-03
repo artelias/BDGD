@@ -8,7 +8,9 @@ vazio -> SEM_CODIGO; entidade sem o campo -> NA.
 
 Grandeza: EXTENSÃO DA REDE (comprimento declarado do trecho, SUM(COMP)/1000 em km), cada trecho uma única vez — NÃO é comprimento
 acumulado de condutores (não multiplica por fases nem por condutores paralelos). A bitola publicada é a do condutor de FASE 1
-(BIT_FAS_1); a auditoria conta os tipos de condutor com bitolas diferentes entre as fases (BIT_FAS_2/3) e a extensão afetada.
+(BIT_FAS_1). Auditoria (02/12/2026, domínio TCABOBIT): o código 0 ("Não informado") em BIT_FAS_2/3 é a fase AUSENTE do condutor
+mono/bifásico, não bitola diferente; a divergência só conta fase PRESENTE (código <> 0) com bitola diferente da fase 1. O neutro
+(BIT_NEU) pode ter seção menor que a fase: registrado à parte, informativo. Fase 1 sem bitola (0/vazio) é publicada como "Não informado".
 
 Saída (--saida): bitola/<dist>.json  {dist, rows: [[nivel, bitola, material, area, trechos, km_m]], qa}
                  bitola/reconciliacao.csv  (km por nível = km do mesmo nível somado direto de SSD*.COMP; sai com código 1 se divergir)
@@ -29,9 +31,9 @@ NIVEIS = (("SSDBT", "BT"), ("SSDMT", "MT"), ("SSDAT", "AT"))
 def processa(d, con):
     D = C.Dist(d, con)
     if not D.tem("SEGCON"):
-        C.link(D, "lk_segb", {}, ["BIT_FAS_1", "BIT_FAS_2", "BIT_FAS_3", "MAT_FAS_1"])
+        C.link(D, "lk_segb", {}, ["BIT_FAS_1", "BIT_FAS_2", "BIT_FAS_3", "BIT_NEU", "MAT_FAS_1"])
     else:
-        C.link(D, "lk_segb", {"SEGCON": "-"}, ["BIT_FAS_1", "BIT_FAS_2", "BIT_FAS_3", "MAT_FAS_1"])
+        C.link(D, "lk_segb", {"SEGCON": "-"}, ["BIT_FAS_1", "BIT_FAS_2", "BIT_FAS_3", "BIT_NEU", "MAT_FAS_1"])
     rows, qa = [], []
     for e, n in NIVEIS:
         if not D.tem(e):
@@ -54,14 +56,19 @@ def processa(d, con):
             tot[0] += int(cnt); tot[1] += Decimal(str(k or 0))
         ref = D.con.execute(f"SELECT count(*), {km} FROM v_{e} s").fetchone()
         rf = [int(ref[0]), Decimal(str(ref[1] or 0))]
+        presente = lambda c: f"coalesce(trim(g.{c}), '') NOT IN ('', '0', '{C.AMB}')"
         if tem:
-            diverge = ("g.k IS NOT NULL AND ((nullif(trim(g.bit_fas_2), '') IS NOT NULL AND g.bit_fas_2 <> g.bit_fas_1) "
-                       "OR (nullif(trim(g.bit_fas_3), '') IS NOT NULL AND g.bit_fas_3 <> g.bit_fas_1))")
+            diverge = (f"g.k IS NOT NULL AND {presente('bit_fas_1')} AND (({presente('bit_fas_2')} AND trim(g.bit_fas_2) <> trim(g.bit_fas_1)) "
+                       f"OR ({presente('bit_fas_3')} AND trim(g.bit_fas_3) <> trim(g.bit_fas_1)))")
             difases = D.con.execute(f"SELECT count(*), coalesce({km}, 0) FROM {frm} WHERE {diverge}").fetchone()
+            neutro = D.con.execute(f"SELECT count(*), coalesce({km}, 0) FROM {frm} WHERE g.k IS NOT NULL AND {presente('bit_fas_1')} AND {presente('bit_neu')} AND trim(g.bit_neu) <> trim(g.bit_fas_1)").fetchone()
+            f1nd = D.con.execute(f"SELECT count(*), coalesce({km}, 0) FROM {frm} WHERE g.k IS NOT NULL AND coalesce(trim(g.bit_fas_1), '') IN ('', '0')").fetchone()
         else:
-            difases = (0, 0)
+            difases = neutro = f1nd = (0, 0)
         qa.append(dict(dist=d, entidade=e, nivel=n, trechos=tot[0], ref_trechos=rf[0], km_m=str(tot[1]), ref_km_m=str(rf[1]),
                        trechos_fases_com_bitolas_diferentes=int(difases[0]), km_m_fases_com_bitolas_diferentes=str(difases[1]),
+                       trechos_neutro_secao_diferente=int(neutro[0]), km_m_neutro_secao_diferente=str(neutro[1]),
+                       trechos_fase1_nao_informada=int(f1nd[0]), km_m_fase1_nao_informada=str(f1nd[1]),
                        ok=tot[0] == rf[0] and abs(tot[1] - rf[1]) <= Decimal("0.000001")))
     return rows, qa
 

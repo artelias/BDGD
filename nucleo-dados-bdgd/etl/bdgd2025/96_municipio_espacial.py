@@ -149,7 +149,7 @@ def resumo_linhas(acc):
     for circ, por in acc.items():
         tot = sum(por.values())
         reais = sorted(((m, v) for m, v in por.items() if m not in BALDES), key=lambda x: (-x[1], x[0]))
-        empate = len(reais) > 1 and abs(reais[0][1] - reais[1][1]) <= 1e-9 * max(1.0, reais[0][1])
+        empate = bool(len(reais) > 1 and abs(reais[0][1] - reais[1][1]) <= 1e-9 * max(1.0, reais[0][1]))
         out[circ] = dict(km=round(tot / 1000, 6), mun=[[m, round(v / 1000, 6), round(v / tot, 6) if tot else None] for m, v in reais],
                          sem_geometria_km=round(por.get("SEM_GEOMETRIA", 0) / 1000, 6), fora_km=round((por.get("FORA_DA_MALHA", 0) + por.get("DIVISA", 0)) / 1000, 6),
                          predominante=reais[0][0] if reais else None, pct_predominante=round(reais[0][1] / tot, 6) if reais and tot else None, empate=empate)
@@ -170,7 +170,8 @@ def processa(dist, st, M):
     for tipo, e, campo in (("ctmt", "SSDMT", "CTMT"), ("ctat", "SSDAT", "CTAT")):
         acc, qa = linhas(ent(e), campo, M)
         r[tipo] = resumo_linhas(acc)
-        r[f"qa_{tipo}"] = {**qa, "ok": abs(qa.get("comp_m", 0) - qa.get("rateado_m", 0)) <= 1e-6 * max(1.0, qa.get("comp_m", 0))}
+        r[f"qa_{tipo}"] = {**{k: (float(v) if isinstance(v, float) else v) for k, v in qa.items()},
+                           "ok": bool(abs(qa.get("comp_m", 0) - qa.get("rateado_m", 0)) <= 1e-6 * max(1.0, qa.get("comp_m", 0)))}
     return r
 
 
