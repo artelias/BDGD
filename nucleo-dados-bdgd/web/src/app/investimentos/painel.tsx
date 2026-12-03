@@ -124,13 +124,13 @@ export function PainelInvestimentos(){
 
   {aba==="visao"&&<div className={css.section} data-testid="visao-economica">
    <div className={css.cards}>
-    <Stat name="Estoque físico BDGD — piloto" value={carteira.data?"3 distribuidoras":"N/D"} detail="EPB, EAC e EMR · 21 categorias por empresa · competência 2025"/>
-    <Stat name="Postes com referência de preço" value={carteira.data?integer(carteira.data.cobertura_postes_piloto.com_preco):"N/D"}
-      detail={carteira.data?pct(carteira.data.cobertura_postes_piloto.pct)+" do estoque de postes piloto":"Aguardando carteira física"} />
     <Stat name="BRR regulatória divulgada" value={brr.data?integer(brr.data.length)+" empresas":"N/D"}
       detail="Referências de distintas revisões tarifárias, não valor de reposição BDGD"/>
+    <Stat name="Estoque físico BDGD — piloto" value={carteira.data?"3 distribuidoras":"N/D"} detail="EPB, EAC e EMR · 21 categorias por empresa · competência 2025"/>
     <Stat name="PDD — investimentos" value={valido?integer(pddIndex?.agentes_distintos??0)+" agentes":"Em validação"}
       detail="Plano de desenvolvimento da distribuição; não é preço unitário do equipamento"/>
+    <Stat name="Postes com referência de preço" value={carteira.data?integer(carteira.data.cobertura_postes_piloto.com_preco):"N/D"}
+      detail={carteira.data?pct(carteira.data.cobertura_postes_piloto.pct)+" do estoque de postes piloto":"Aguardando carteira física"} />
    </div>
    <Block title="Cobertura econômica nacional — o que já está documentado">
     {nacional.error?<EmptyState title="Matriz nacional indisponível">{nacional.error}</EmptyState>:
@@ -321,6 +321,26 @@ export function PainelInvestimentos(){
   </div>}
 
   {aba==="patrimonio"&&<div className={css.section} data-testid="patrimonio-investimentos">
+   <Block title="Base de Remuneração Regulatória (BRR) divulgada">
+    <p className={css.note}><Link href="/metodologia/#economia-brr">Ver fonte e metodologia da BRR</Link></p>
+    <p className={css.note}>BRR líquida em R$ milhões divulgada pela concessionária. Valores de revisões tarifárias diferentes; não são preços de reposição extraídos da BDGD.</p>
+    {brr.error?<EmptyState title="BRR indisponível">{brr.error}</EmptyState>:
+     !brr.data?<LoadingBlock label="Carregando dados regulatórios"/>:
+     <div className={css.section}>
+      {empresaBrr&&<div className={css.cards}>
+       <Stat name={"BRR líquida · "+empresaBrr.empresa} value={money(empresaBrr.brr_liquida_milhoes)+" mi"}
+        detail={"Revisão "+dateBR(empresaBrr.ultima_revisao)+"; valor nominal divulgado"}/>
+       <Stat name="Custo de reposição total BDGD" value="N/D" detail="Não inferir custo por equipamento dividindo BRR por estoque físico"/>
+      </div>}
+      <div className={css.scroll}><table className={css.table}>
+       <thead><tr><th>Distribuidora</th><th>BRR líquida (R$ milhões)</th><th>Última revisão</th><th>Documento</th></tr></thead>
+       <tbody>{brr.data.map(r=><tr key={r.dist}><th>{r.empresa} · DIST {r.dist}</th>
+        <td>{money(r.brr_liquida_milhoes)} mi</td><td>{dateBR(r.ultima_revisao)}</td>
+        <td><a href={r.fonte} target="_blank" rel="noopener noreferrer">RI Energisa</a></td></tr>)}</tbody>
+      </table></div>
+      <a href={DATA_ROOT+"/inteligencia-patrimonial/brr-divulgada.csv"} download>Baixar BRR divulgada e datas-base (CSV)</a>
+     </div>}
+   </Block>
    <Block title="Carteira econômica do estoque existente">
     <p className={css.note}><Link href="/metodologia/#economia-estoque">Ver metodologia da cobertura e dos custos da BDGD</Link></p>
     <p className={css.note}>Os ativos físicos da BDGD de 2025 não equivalem ao patrimônio contábil;
@@ -353,26 +373,6 @@ export function PainelInvestimentos(){
       </table></div>
       <p className={css.note}>Subtotais monetários de postes e seus documentos estão no Panorama Patrimonial.
        Não somamos compras de meses-base distintos, estruturas instaladas com fornecimento isolado nem unidades físicas heterogêneas.</p>
-     </div>}
-   </Block>
-   <Block title="Base de Remuneração Regulatória (BRR) divulgada">
-    <p className={css.note}><Link href="/metodologia/#economia-brr">Ver fonte e metodologia da BRR</Link></p>
-    <p className={css.note}>BRR líquida em R$ milhões divulgada pela concessionária. Valores de revisões tarifárias diferentes; não são preços de reposição extraídos da BDGD.</p>
-    {brr.error?<EmptyState title="BRR indisponível">{brr.error}</EmptyState>:
-     !brr.data?<LoadingBlock label="Carregando dados regulatórios"/>:
-     <div className={css.section}>
-      {empresaBrr&&<div className={css.cards}>
-       <Stat name={"BRR líquida · "+empresaBrr.empresa} value={money(empresaBrr.brr_liquida_milhoes)+" mi"}
-        detail={"Revisão "+dateBR(empresaBrr.ultima_revisao)+"; valor nominal divulgado"}/>
-       <Stat name="Custo de reposição total BDGD" value="N/D" detail="Não inferir custo por equipamento dividindo BRR por estoque físico"/>
-      </div>}
-      <div className={css.scroll}><table className={css.table}>
-       <thead><tr><th>Distribuidora</th><th>BRR líquida (R$ milhões)</th><th>Última revisão</th><th>Documento</th></tr></thead>
-       <tbody>{brr.data.map(r=><tr key={r.dist}><th>{r.empresa} · DIST {r.dist}</th>
-        <td>{money(r.brr_liquida_milhoes)} mi</td><td>{dateBR(r.ultima_revisao)}</td>
-        <td><a href={r.fonte} target="_blank" rel="noopener noreferrer">RI Energisa</a></td></tr>)}</tbody>
-      </table></div>
-      <a href={DATA_ROOT+"/inteligencia-patrimonial/brr-divulgada.csv"} download>Baixar BRR divulgada e datas-base (CSV)</a>
      </div>}
    </Block>
   </div>}

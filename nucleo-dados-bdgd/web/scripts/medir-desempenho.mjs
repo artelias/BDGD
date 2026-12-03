@@ -36,6 +36,8 @@ const TODOS = [
   { id: "indicador-conjuntos-brasil", url: "/explorar/?ativo=conjuntos&ind=consumidores_por_km2", pronto: '[data-testid="ind-tabela"] tbody tr:nth-child(10)' },
   // candidata v3: Confiabilidade (abertura e nova aba Grupos comparáveis)
   { id: "confiabilidade-brasil", url: "/confiabilidade/", pronto: '[data-testid="conf-brasil-comparaveis"]' },
+  { id: "investimentos-visao", url: "/investimentos/", pronto: '[data-testid="cobertura-nacional-resumo"]' },
+  { id: "patrimonial-panorama", url: "/inteligencia-patrimonial/", pronto: '[data-testid="carteira-tabela"] tbody tr:nth-child(21)' },
   { id: "confiabilidade-grupos", url: "/confiabilidade/?aba=grupos&ano=2025", pronto: '[data-testid="gc-tabela"] tbody tr:nth-child(10)' },
   { id: "inventario-nacional-alimentadores", url: "/explorar/?ativo=alimentadores&vis=equipamento", pronto: '[data-testid="inv-tabela"] tbody tr:nth-child(20)' },
 ];

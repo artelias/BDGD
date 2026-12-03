@@ -126,5 +126,5 @@ export function Inteligencia(){
     <p className="lede">Quanto existe na rede, qual parcela da infraestrutura tem custo referencial documentado e o que falta para estimar a expansão? Consulte o estoque BDGD e a cobertura econômica por distribuidora.</p>
     <p><Link href="/metodologia/#economia-estoque">Fontes e metodologia patrimonial — classes A/B/C/D, cobertura e origem dos valores</Link></p></header>
     <div className={s.tabs}><Segmented label="Área patrimonial" options={secoes} value={aba} onChange={setAba}/></div>
-    {aba==="panorama"?<><CarteiraEconomica/><BaseRemuneracaoRegulatoria/><Panorama/></>:aba==="catalogo"?<Catalogo/>:aba==="comparador"?<Comparador/>:aba==="historico"?<Evolucao/>:<QualidadePainel/>}</div>;
+    {aba==="panorama"?<><BaseRemuneracaoRegulatoria/><CarteiraEconomica/><Panorama/></>:aba==="catalogo"?<Catalogo/>:aba==="comparador"?<Comparador/>:aba==="historico"?<Evolucao/>:<QualidadePainel/>}</div>;
 }
