@@ -17,6 +17,8 @@ import s from "./explorar.module.css";
 /** Produto do ETL (etl/bdgd2025/98_indicadores_infra.py): uma linha por objeto real, em colunas; razões já calculadas. */
 export interface IndicadorMeta {
   id: string; rotulo: string; unidade: UnidadeObjeto; formula: string; fonte: string; aditivo: boolean; nota?: string;
+  /** razão: [numerador, denominador], ambos indicadores do mesmo produto (a tela mostra os dois ao lado do quociente) */
+  componentes?: [string, string];
   cobertura: { objetos: number; com_valor: number; nd: number };
 }
 export interface IndicadoresDoc {
@@ -28,6 +30,8 @@ export interface IndicadoresDoc {
   valores: Record<string, Array<number | null>>;
   nd: Record<string, Record<string, string>>;
   alertas?: Record<string, Record<string, string>>;
+  /** população do produto (auditoria 03/12): objetos, distribuidoras com cadastro e, nos conjuntos, códigos só do histórico */
+  universo?: { objetos: number; distribuidoras_com_cadastro: number; distribuidoras_total: number; nota: string };
 }
 export type Ordem = "maiores" | "menores" | "todos";
 export interface FiltroIndicador { dists: Set<number>; chaves?: Map<number, Set<string>>; subs?: Map<number, Set<string>>; categoria?: string | null; busca?: string; nomeDist?: (d: number) => string }
@@ -145,9 +149,9 @@ function Painel({ ds, tipo, doc, dists, chaves, subs, nota, categoria, ind, rk, 
   const exportCSV = () => {
     const ordem = [...ranking, ...semValor];
     const nome = `bdgd_2025-12-31_indicadores_${tipo}_${ind}_${rk}.csv`;
-    const header = ["data_base", "posicao", "dist", "distribuidora", "codigo", "nome", ...doc.indicadores.map((x) => `${x.id} (${x.unidade})`), `motivo_nd_${ind}`];
+    const header = ["data_base", "posicao", "dist", "distribuidora", "codigo", "nome", ...doc.indicadores.map((x) => `${x.id} (${x.unidade})`), `motivo_nd_${ind}`, `alerta_${ind}`];
     const linhas = (rk === "todos" ? ordem : ranking.slice(0, 10)).map((i) => ["2025-12-31", posicao.get(i) ?? "", doc.objetos.dist[i], sigla(doc.objetos.dist[i]), doc.objetos.chave[i], doc.objetos.nome[i],
-      ...doc.indicadores.map((x) => doc.valores[x.id][i]), motivo(ind, i) ?? ""] as Array<string | number | null>);
+      ...doc.indicadores.map((x) => doc.valores[x.id][i]), motivo(ind, i) ?? "", alerta(ind, i) ?? ""] as Array<string | number | null>);
     downloadText(nome, toCSV(header, linhas));
     toast(`${nome} exportado`);
   };
@@ -163,6 +167,8 @@ function Painel({ ds, tipo, doc, dists, chaves, subs, nota, categoria, ind, rk, 
       label: { show: true, position: "right", color: t.text2, fontFamily: t.font, fontSize: 11, formatter: (p: { dataIndex: number }) => fmtMedida(dadosGrafico[p.dataIndex].v, meta.unidade) } }],
   }), [dadosGrafico, meta, sel]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const comp = meta.componentes?.map((c) => doc.indicadores.find((x) => x.id === c)).filter((x): x is IndicadorMeta => !!x) ?? [];
+  const nAlertas = Object.keys(doc.alertas?.[ind] ?? {}).length;
   const opcoes = doc.indicadores.map((x) => ({ value: x.id, label: x.rotulo, meta: x.unidade }));
   return (
     <>
@@ -178,14 +184,16 @@ function Painel({ ds, tipo, doc, dists, chaves, subs, nota, categoria, ind, rk, 
         {ranking.length.toLocaleString("pt-BR")} {ranking.length === 1 ? SING[tipo] : PLURAL[tipo]} com valor{semValor.length ? ` · ${semValor.length.toLocaleString("pt-BR")} sem valor (N/D), fora do ranking` : ""}{q ? " · só os da busca" : ""}{nota ? ` · ${nota}` : ""}
         {soma !== null && !q && <> · soma no escopo: <b className="num" data-testid="ind-soma">{fmtMedida(soma, meta.unidade)}</b> {meta.unidade}</>}
         {!meta.aditivo && <> · não aditivo ({meta.nota})</>}
+        {nAlertas > 0 && <> · <span data-testid="ind-n-alertas">⚠ {nAlertas.toLocaleString("pt-BR")} com alerta de cadastro (valor mantido, ver dica)</span></>}
       </p>
+      {doc.universo && <p className="caption" data-testid="ind-universo">{doc.universo.nota}.</p>}
       {!lista.length ? <EmptyState title="Nenhum objeto no recorte">{q ? "A busca não encontrou objetos no escopo." : "Nenhum objeto do escopo tem este indicador."}</EmptyState> : (<>
         {dadosGrafico.length > 0 && <EChart build={build} height={Math.max(120, dadosGrafico.length * 24 + 16)} ariaLabel={`${meta.rotulo}: ${rk === "menores" ? "menores" : "maiores"} valores; os mesmos objetos estão na tabela abaixo`}
           onClickIndex={(k) => { const i = dadosGrafico[k]?.i; if (i !== undefined) setSel(sel === i ? null : id(i)); }} testId="ind-grafico" />}
         <div className={s.tableScroll} tabIndex={0} role="region" aria-label={`Ranking de ${PLURAL[tipo]} por ${meta.rotulo.toLowerCase()}`}>
           <table className={s.table} data-testid="ind-tabela">
             <caption className="sr-only">{meta.rotulo} ({meta.unidade}) por {SING[tipo]}</caption>
-            <thead><tr><th scope="col">Posição</th><th scope="col" style={{ textAlign: "left" }}>{SING[tipo][0].toUpperCase() + SING[tipo].slice(1)}</th><th scope="col">Código</th><th scope="col">Distribuidora</th><th scope="col">{meta.rotulo} ({meta.unidade})</th></tr></thead>
+            <thead><tr><th scope="col">Posição</th><th scope="col" style={{ textAlign: "left" }}>{SING[tipo][0].toUpperCase() + SING[tipo].slice(1)}</th><th scope="col">Código</th><th scope="col">Distribuidora</th><th scope="col">{meta.rotulo} ({meta.unidade})</th>{comp.map((c, k) => <th key={c.id} scope="col" data-testid={`ind-comp-cab-${k}`}>{k === 0 ? "Numerador" : "Denominador"}: {c.rotulo.toLowerCase()} ({c.unidade})</th>)}</tr></thead>
             <tbody>
               {lista.map((i) => {
                 const val = v[i], mot = val === null ? motivo(ind, i) : null, al = alerta(ind, i);
@@ -197,7 +205,8 @@ function Painel({ ds, tipo, doc, dists, chaves, subs, nota, categoria, ind, rk, 
                     <td><span className={s.code} style={{ marginLeft: 0 }}>{doc.objetos.chave[i]}</span></td>
                     <td title={`DIST ${doc.objetos.dist[i]}`}>{sigla(doc.objetos.dist[i])}</td>
                     <td data-testid="ind-valor">{val === null ? <span className="faint" title={mot ?? undefined}>N/D<span className="sr-only">: {mot}</span></span> : fmtMedida(val, meta.unidade)}
-                      {al && <span title={al} style={{ marginLeft: 4, color: "var(--warn, #b45309)" }}>⚠<span className="sr-only">: {al}</span></span>}</td>
+                      {al && <span title={al} data-testid="ind-alerta" style={{ marginLeft: 4, color: "var(--warn, #b45309)" }}>⚠<span className="sr-only">: {al}</span></span>}</td>
+                    {comp.map((c) => <td key={c.id} className="faint">{fmtMedida(doc.valores[c.id][i], c.unidade)}</td>)}
                   </tr>
                 );
               })}

@@ -70,6 +70,7 @@ describe.skipIf(!tem)("Indicadores de infraestrutura — contrato e reconciliaç
       };
       for (const ind of doc.indicadores.filter((x) => x.id in RAZOES)) {
         expect(ind.aditivo).toBe(false);
+        expect(ind.componentes).toEqual(RAZOES[ind.id]);
         const [n, d] = RAZOES[ind.id];
         doc.valores[ind.id].forEach((x, k) => {
           const a = doc.valores[n][k], b = doc.valores[d][k];
@@ -109,7 +110,19 @@ describe.skipIf(!tem)("Indicadores de infraestrutura — contrato e reconciliaç
       if (tipo === "ctmt" || tipo === "ctat") {
         const m = ler<Attr>(`inventario/atributos/${tipo}_municipio.json`);
         confere("municipios", m, "n_municipios");
-        confere("pct_fora_predominante", m, "fracao_km", (f) => 1 - f);
+        // auditoria 03/12: "sem município" separado de "outros municípios"; com o predominante, as três parcelas somam 100%
+        const ik = m.campos.indexOf("km"), is = m.campos.indexOf("km_sem_municipio"), ifr = m.campos.indexOf("fracao_km");
+        const por = new Map(m.rows.map((r) => [chave(r[0], r[1]), r]));
+        let fora = 0;
+        doc.objetos.chave.forEach((c, i) => {
+          const r = por.get(chave(doc.objetos.dist[i], c));
+          const o = doc.valores.pct_outros_municipios[i], sem = doc.valores.pct_sem_municipio[i];
+          if (!r || !r[ik]) { if (o !== null || sem !== null) fora++; return; }
+          if (Math.abs((sem as number) - (r[is] as number) / (r[ik] as number)) > 1e-9) fora++;
+          if (Math.abs((o as number) + (sem as number) + (r[ifr] as number) - 1) > 2e-5) fora++;
+        });
+        expect(fora, "parcelas de município").toBe(0);
+        expect(doc.indicadores.some((x) => x.id === "pct_fora_predominante")).toBe(false);
       }
     });
 
@@ -133,6 +146,24 @@ describe.skipIf(!tem)("Indicadores de infraestrutura — contrato e reconciliaç
       }
     });
   }
+
+  it("universo explícito: conjuntos da BDGD 2025 + códigos só do histórico ANEEL = cadastro de áreas (3.631)", () => {
+    const doc = ler<IndicadoresDoc & { universo: { objetos: number; distribuidoras_com_cadastro: number; historico_sem_2025: { codigos: number; ultimo_ano: Record<string, number> } } }>("infraestrutura/indicadores/conj.json");
+    const a = ler<Attr>("inventario/atributos/conj.json");
+    expect(doc.universo.objetos + doc.universo.historico_sem_2025.codigos).toBe(a.rows.length);
+    expect(Object.values(doc.universo.historico_sem_2025.ultimo_ano).reduce((x, y) => x + y, 0)).toBe(doc.universo.historico_sem_2025.codigos);
+    expect(Object.keys(doc.universo.historico_sem_2025.ultimo_ano).every((y) => Number(y) < 2025)).toBe(true);
+    const sub = ler<IndicadoresDoc & { universo: { distribuidoras_com_cadastro: number } }>("infraestrutura/indicadores/sub.json");
+    expect(sub.universo.distribuidoras_com_cadastro).toBe(new Set(sub.objetos.dist).size);
+  });
+
+  it("alerta de cadastro em consumidores/km MT: exatamente as razões positivas com rede MT < 100 m; valores mantidos", () => {
+    const doc = ler<IndicadoresDoc>("infraestrutura/indicadores/ctmt.json");
+    const al = doc.alertas!.consumidores_por_km_mt, v = doc.valores.consumidores_por_km_mt, km = doc.valores.rede_mt_km;
+    const esperado = v.map((x, i) => (x && km[i] !== null && (km[i] as number) < 0.1 ? String(i) : null)).filter((x): x is string => x !== null);
+    expect(Object.keys(al).sort()).toEqual(esperado.sort());
+    expect(esperado.every((i) => v[Number(i)] !== null)).toBe(true);
+  });
 
   it("recortes: escopo por DIST, recorte universal (chaves e SUB do alimentador), categoria e busca", () => {
     const doc = ler<IndicadoresDoc>("infraestrutura/indicadores/ctmt.json");

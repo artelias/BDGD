@@ -113,7 +113,7 @@ def montar(web, tipo, defs, indisponiveis):
             continue
         v, m = cols[d["id"]]
         com = sum(1 for x in v if x is not None)
-        inds.append({k: d[k] for k in ("id", "rotulo", "unidade", "formula", "fonte", "aditivo", "nota") if k in d} |
+        inds.append({k: d[k] for k in ("id", "rotulo", "unidade", "formula", "fonte", "aditivo", "nota", "componentes") if k in d} |
                     {"cobertura": {"objetos": len(v), "com_valor": com, "nd": len(v) - com}})
         valores[d["id"]] = v
         if m:
@@ -140,6 +140,38 @@ def inv(campo):
 
 def de(a, b):
     return lambda reais, ci, cols: razao(cols[a][0], cols[b][0], cols[a][1], cols[b][1])
+
+
+def ratio(a, b):
+    """razão com os componentes declarados (a tela mostra numerador e denominador ao lado do quociente)"""
+    return dict(calc=de(a, b), componentes=[a, b])
+
+
+def parcela_municipios(prod, tipo, web, qual):
+    """NUC-66 (auditoria 03/12): separa a extensão em OUTROS municípios identificados da extensão SEM município atribuído.
+    Fonte exata: territorial/municipio_espacial/<tipo>/<dist>.json (km por município de cada circuito) e km/km_sem_municipio do
+    produto por objeto. outros = Σ km dos municípios que não são o predominante ÷ km total; sem = km sem município ÷ km total."""
+    det = {}
+    for f in (web / "territorial" / "municipio_espacial" / tipo).glob("*.json"):
+        x = carregar(f)
+        for c, lst in x["objetos"].items():
+            det[(x["dist"], str(c))] = lst
+    ik, isem = prod["campos"].index("km"), prod["campos"].index("km_sem_municipio")
+    por = {(r[0], str(r[1])): r for r in prod["rows"]}
+
+    def f(reais, ci, cols):
+        vals, mot = [], {}
+        for k, r in enumerate(reais):
+            chave = (r[ci["dist"]], str(r[ci["chave"]]))
+            x = por.get(chave)
+            if not x or not x[ik]:
+                vals.append(None); mot[k] = "SEM_TRECHO"; continue
+            if qual == "sem":
+                vals.append(sig(x[isem] / x[ik])); continue
+            kms = sorted((m[1] for m in det.get(chave, [])), reverse=True)
+            vals.append(sig(sum(kms[1:]) / x[ik]) if kms else 0.0)
+        return vals, mot
+    return f
 
 
 def atributo(prod, campo, chave_motivo=None, motivo_padrao="SEM_POLIGONO", alerta=None, transf=None):
@@ -173,6 +205,35 @@ def sem_alimentador(calc):
     return f
 
 
+LIMIAR_ALERTA_KM = 0.1   # 100 m de rede MT: abaixo disso a razão consumidores/km é sinalizada (não excluída)
+
+
+def universo(web, tipo, doc, area_conj):
+    """População de cada produto, explícita (auditoria 03/12): objetos da BDGD 2025 com cadastro, distribuidoras com o cadastro
+    sobre as 99 e, nos conjuntos, os códigos que só existem no histórico de continuidade ANEEL (sem 2025)."""
+    u = {"objetos": len(doc["objetos"]["chave"]), "distribuidoras_com_cadastro": len(doc["dists"]), "distribuidoras_total": 99}
+    nomes = {"sub": "subestações", "ctmt": "alimentadores", "ctat": "circuitos AT", "conj": "conjuntos"}
+    n = f"{u['objetos']:,}".replace(",", ".")
+    u["nota"] = f"Universo: {n} {nomes[tipo]} com cadastro na BDGD 2025, em {u['distribuidoras_com_cadastro']} das 99 distribuidoras"
+    if u["distribuidoras_com_cadastro"] < 99:
+        u["nota"] += "; as demais publicaram a tabela vazia (entidade inexistente no GDB), o que não significa infraestrutura zero"
+    if tipo == "conj":
+        dentro = set(zip(doc["objetos"]["dist"], doc["objetos"]["chave"]))
+        fora = [(r[0], str(r[1])) for r in area_conj["rows"] if (r[0], str(r[1])) not in dentro]
+        ult = {}
+        for f in (web.parent / "confiabilidade" / "distribuidoras").glob("*.json"):
+            x = carregar(f)
+            for c in x["conjuntos"]:
+                if (x["dist"], str(c["c"])) in fora and c.get("a"):
+                    a = max(c["a"]); ult[a] = ult.get(a, 0) + 1
+        u["historico_sem_2025"] = {"codigos": len(fora), "ultimo_ano": dict(sorted(ult.items())),
+                                   "fonte": "confiabilidade/distribuidoras/<dist>.json (apuração ANEEL 2022–2025)"}
+        u["nota"] += (f". Outros {len(fora)} códigos de conjunto aparecem só na apuração ANEEL de 2022 a 2024 (último ano: "
+                      + ", ".join(f"{a}: {n}" for a, n in sorted(ult.items())) + "); não existem na BDGD 2025 nem na apuração de 2025 "
+                      "(provavelmente extintos ou renumerados) e por isso não têm inventário, área nem indicador")
+    return u
+
+
 def principal(web):
     out = web / "infraestrutura" / "indicadores"
     out.mkdir(parents=True, exist_ok=True)
@@ -202,11 +263,11 @@ def principal(web):
                  formula="EQSE TUC 160 (chave) + TUC 345 (religador) + TUC 210 (disjuntor) vinculados à subestação; N/D se algum dos três não tem registro na distribuidora",
                  fonte=FI, calc=lambda reais, ci, cols: soma(cols["_ch"], cols["_rel"], cols["_disj"]), **adit),
             dict(id="area_m2", rotulo="Área física da instalação", unidade="m²", formula="área geodésica (GRS80) do polígono original da SUB", fonte="NUC-48: polígono SUB da BDGD 2025",
-                 calc=atributo(area_sub, "area_m2", "motivo"), aditivo=True, nota="área ocupada pela instalação, não área atendida"),
+                 calc=atributo(area_sub, "area_m2", "motivo"), aditivo=True, nota="soma = área acumulada das instalações listadas (área ocupada, não área atendida)"),
             dict(id="municipios_atendidos", rotulo="Municípios atendidos", unidade="municípios", formula="municípios com km de rede MT dos alimentadores da subestação (CTMT.SUB)", fonte=FM,
                  calc=sem_alimentador(atributo(atend, "n_municipios", motivo_padrao="SEM_REDE_MT")), **nao),
-            dict(id="consumidores_por_alimentador", rotulo="Consumidores por alimentador", unidade="UC/alimentador", formula="consumidores ÷ alimentadores", fonte=FI, calc=de("consumidores", "alimentadores"), **nao),
-            dict(id="km_mt_por_consumidor", rotulo="Rede MT por consumidor", unidade="km/UC", formula="rede MT (km) ÷ consumidores", fonte=FI, calc=de("rede_mt_km", "consumidores"), **nao),
+            dict(id="consumidores_por_alimentador", rotulo="Consumidores por alimentador", unidade="UC/alimentador", formula="consumidores ÷ alimentadores", fonte=FI, **ratio("consumidores", "alimentadores"), **nao),
+            dict(id="km_mt_por_consumidor", rotulo="Rede MT por consumidor", unidade="km/UC", formula="rede MT (km) ÷ consumidores", fonte=FI, **ratio("rede_mt_km", "consumidores"), **nao),
             dict(id="disjuntores", rotulo="Disjuntores", unidade="itens", formula="EQSE TUC 210 vinculados", fonte=FI, calc=inv("disjuntores"), **adit),
             dict(id="religadores", rotulo="Religadores", unidade="itens", formula="EQSE TUC 345 vinculados", fonte=FI, calc=inv("religadores"), **adit),
             dict(id="chaves", rotulo="Chaves", unidade="itens", formula="EQSE TUC 160 vinculados", fonte=FI, calc=inv("chaves"), **adit),
@@ -215,7 +276,7 @@ def principal(web):
             dict(id="rede_mt_km", rotulo="Extensão da rede MT", unidade="km", formula="Σ COMP dos trechos SSDMT com SSDMT.CTMT = alimentador", fonte=FI, calc=inv("rede_mt_km"), **adit),
             dict(id="rede_bt_km", rotulo="Extensão da rede BT associada", unidade="km", formula="Σ COMP dos trechos SSDBT com SSDBT.CTMT = alimentador", fonte=FI, calc=inv("rede_bt_km"), **adit),
             dict(id="consumidores", rotulo="Consumidores atendidos", unidade="UC", formula="UCs ativas com CTMT = alimentador", fonte=FI, calc=inv("consumidores"), **adit),
-            dict(id="consumidores_por_km_mt", rotulo="Consumidores por km de rede MT", unidade="UC/km", formula="consumidores ÷ rede MT (km)", fonte=FI, calc=de("consumidores", "rede_mt_km"), **nao),
+            dict(id="consumidores_por_km_mt", rotulo="Consumidores por km de rede MT", unidade="UC/km", formula="consumidores ÷ rede MT (km)", fonte=FI, **ratio("consumidores", "rede_mt_km"), **nao),
             dict(id="trafo_dist", rotulo="Transformadores associados", unidade="itens", formula="EQTRMT TUC 565 via a instalação UNTRMT do alimentador", fonte=FI, calc=inv("trafo_dist"), **adit),
             dict(id="trafo_dist_kva", rotulo="Potência associada", unidade="kVA", formula="Σ POT_NOM dos transformadores de distribuição associados", fonte=FI, calc=inv("trafo_dist_kva"), **adit),
             dict(id="religadores", rotulo="Religadores", unidade="itens", formula="EQSE TUC 345 vinculados", fonte=FI, calc=inv("religadores"), **adit),
@@ -223,8 +284,12 @@ def principal(web):
             dict(id="reguladores", rotulo="Reguladores", unidade="itens", formula="EQRE vinculados", fonte=FI, calc=inv("reguladores"), **adit),
             dict(id="municipios", rotulo="Municípios atravessados", unidade="municípios", formula="municípios com extensão > 0 da rede MT do alimentador", fonte=FM,
                  calc=atributo(mct, "n_municipios", motivo_padrao="SEM_TRECHO"), **nao),
-            dict(id="pct_fora_predominante", rotulo="Extensão fora do município predominante", unidade="%", formula="1 − km no município predominante ÷ km total do alimentador (km sem município conta como fora)", fonte=FM,
-                 calc=atributo(mct, "fracao_km", motivo_padrao="SEM_TRECHO", transf=lambda f: sig(1 - f)), **nao),
+            dict(id="pct_outros_municipios", rotulo="Extensão em outros municípios (identificados)", unidade="%",
+                 formula="km da rede MT em municípios diferentes do predominante ÷ km total do alimentador; trechos sem município atribuído NÃO entram (ver o indicador seguinte)", fonte=FM,
+                 calc=parcela_municipios(mct, "ctmt", web, "outros"), **nao),
+            dict(id="pct_sem_municipio", rotulo="Extensão sem município atribuído", unidade="%",
+                 formula="km da rede MT sem geometria, fora da malha IBGE ou na divisa ÷ km total do alimentador (não é travessia intermunicipal)", fonte=FM,
+                 calc=parcela_municipios(mct, "ctmt", web, "sem"), **nao),
         ],
         "ctat": [
             dict(id="rede_at_km", rotulo="Extensão da rede AT", unidade="km", formula="Σ COMP dos trechos SSDAT com SSDAT.CTAT = circuito", fonte=FI, calc=inv("rede_at_km"), **adit),
@@ -232,8 +297,12 @@ def principal(web):
             dict(id="geradores", rotulo="Geradores AT", unidade="itens", formula="UGAT ativas com CTAT = circuito", fonte=FI, calc=inv("geradores"), **adit),
             dict(id="municipios", rotulo="Municípios atravessados", unidade="municípios", formula="municípios com extensão > 0 da rede AT do circuito", fonte=FM,
                  calc=atributo(mat, "n_municipios", motivo_padrao="SEM_TRECHO"), **nao),
-            dict(id="pct_fora_predominante", rotulo="Extensão fora do município predominante", unidade="%", formula="1 − km no município predominante ÷ km total do circuito", fonte=FM,
-                 calc=atributo(mat, "fracao_km", motivo_padrao="SEM_TRECHO", transf=lambda f: sig(1 - f)), **nao),
+            dict(id="pct_outros_municipios", rotulo="Extensão em outros municípios (identificados)", unidade="%",
+                 formula="km da rede AT em municípios diferentes do predominante ÷ km total do circuito; trechos sem município atribuído NÃO entram", fonte=FM,
+                 calc=parcela_municipios(mat, "ctat", web, "outros"), **nao),
+            dict(id="pct_sem_municipio", rotulo="Extensão sem município atribuído", unidade="%",
+                 formula="km da rede AT sem geometria, fora da malha IBGE ou na divisa ÷ km total do circuito (não é travessia intermunicipal)", fonte=FM,
+                 calc=parcela_municipios(mat, "ctat", web, "sem"), **nao),
         ],
         "conj": [
             dict(id="rede_mt_km", rotulo="Extensão da rede MT", unidade="km", formula="Σ COMP dos trechos SSDMT com SSDMT.CONJ = conjunto", fonte=FI, calc=inv("rede_mt_km"), **adit),
@@ -242,11 +311,12 @@ def principal(web):
             dict(id="trafo_dist", rotulo="Transformadores", unidade="itens", formula="EQTRMT TUC 565 via a instalação vinculada ao conjunto", fonte=FI, calc=inv("trafo_dist"), **adit),
             dict(id="trafo_dist_kva", rotulo="Potência de transformação", unidade="kVA", formula="Σ POT_NOM dos transformadores de distribuição do conjunto", fonte=FI, calc=inv("trafo_dist_kva"), **adit),
             dict(id="area_km2", rotulo="Área do conjunto", unidade="km²", formula="área geodésica do polígono original da camada CONJ", fonte="NUC-48: polígono CONJ da BDGD 2025",
-                 calc=atributo(area_conj, "area_km2", "motivo"), aditivo=True, nota="conjuntos não se sobrepõem dentro da distribuidora"),
-            dict(id="consumidores_por_km2", rotulo="Consumidores por km²", unidade="UC/km²", formula="consumidores ÷ área do conjunto (km²)", fonte=FI, calc=de("consumidores", "area_km2"), **nao),
-            dict(id="km_mt_por_consumidor", rotulo="Rede MT por consumidor", unidade="km/UC", formula="rede MT (km) ÷ consumidores", fonte=FI, calc=de("rede_mt_km", "consumidores"), **nao),
-            dict(id="consumidores_por_trafo", rotulo="Consumidores por transformador", unidade="UC/transformador", formula="consumidores ÷ transformadores", fonte=FI, calc=de("consumidores", "trafo_dist"), **nao),
-            dict(id="km_mt_por_km2", rotulo="Rede MT por km²", unidade="km/km²", formula="rede MT (km) ÷ área do conjunto (km²)", fonte=FI, calc=de("rede_mt_km", "area_km2"), **nao),
+                 calc=atributo(area_conj, "area_km2", "motivo"), aditivo=True,
+                 nota="soma = área acumulada dos conjuntos listados, não área geográfica única: a ausência de sobreposição entre polígonos (inclusive entre distribuidoras) não foi verificada"),
+            dict(id="consumidores_por_km2", rotulo="Consumidores por km²", unidade="UC/km²", formula="consumidores ÷ área do conjunto (km²)", fonte=FI, **ratio("consumidores", "area_km2"), **nao),
+            dict(id="km_mt_por_consumidor", rotulo="Rede MT por consumidor", unidade="km/UC", formula="rede MT (km) ÷ consumidores", fonte=FI, **ratio("rede_mt_km", "consumidores"), **nao),
+            dict(id="consumidores_por_trafo", rotulo="Consumidores por transformador", unidade="UC/transformador", formula="consumidores ÷ transformadores", fonte=FI, **ratio("consumidores", "trafo_dist"), **nao),
+            dict(id="km_mt_por_km2", rotulo="Rede MT por km²", unidade="km/km²", formula="rede MT (km) ÷ área do conjunto (km²)", fonte=FI, **ratio("rede_mt_km", "area_km2"), **nao),
             dict(id="alimentadores", rotulo="Alimentadores distintos associados", unidade="itens", formula="COUNT DISTINCT CTMT das UCs ativas do conjunto", fonte=FI, calc=inv("alimentadores"),
                  aditivo=False, nota="o mesmo alimentador atende vários conjuntos: não se soma"),
             dict(id="subestacoes", rotulo="Subestações distintas associadas", unidade="itens", formula="COUNT DISTINCT SUB das UCs ativas do conjunto", fonte=FI, calc=inv("subestacoes"),
@@ -266,6 +336,14 @@ def principal(web):
             idx = {(d, c): k for k, (d, c) in enumerate(zip(doc["objetos"]["dist"], doc["objetos"]["chave"]))}
             doc["alertas"] = {"area_m2": {str(idx[k]): t for k, t in alertas_sub.items() if k in idx}}
         doc["motivos"] = {k: v for k, v in MOTIVOS.items() if any(k in m.values() for m in doc["nd"].values())}
+        doc["universo"] = universo(web, tipo, doc, area_conj)
+        if tipo == "ctmt":
+            # auditoria 03/12: quociente aritmeticamente correto, mas com extensão cadastrada ínfima não representa densidade operacional;
+            # o valor de origem é mantido e sinalizado (nenhuma exclusão automática, nenhum limiar de corte do ranking)
+            km, uc = doc["valores"]["rede_mt_km"], doc["valores"]["consumidores"]
+            doc.setdefault("alertas", {})["consumidores_por_km_mt"] = {
+                str(i): f"rede MT cadastrada de apenas {km[i] * 1000:.1f} m para {uc[i]:,} consumidores:".replace(",", "X").replace(".", ",").replace("X", ".") + " a razão pode refletir cadastro incompleto do alimentador, não densidade operacional"
+                for i, v in enumerate(doc["valores"]["consumidores_por_km_mt"]) if v and km[i] is not None and km[i] < LIMIAR_ALERTA_KM}
         # reconciliação: indicadores aditivos somam o mesmo que o inventário nacional (objetos reais, regra de nulos aplicada)
         nac, ci, reais, _ = base(web, tipo)
         for i in doc["indicadores"]:
