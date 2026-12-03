@@ -1,5 +1,5 @@
 "use client";
-import { Activity, BookOpen, ChartSpline, Ellipsis, FlaskConical, GitCompareArrows, History, Layers3, Mail, Map as MapIcon, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, Table2, X } from "lucide-react";
+import { Activity, BookOpen, ChartSpline, Ellipsis, FlaskConical, GitCompareArrows, History, Layers3, Landmark, Mail, Map as MapIcon, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, Table2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -24,6 +24,7 @@ const NAV: NavItem[] = [
   { href: "/comparar/", label: "Comparador", short: "Comparar", icon: GitCompareArrows },
   { href: "/explorar/", label: "Explorar ativos", short: "Explorar", icon: Layers3 },
   { href: "/inteligencia-patrimonial/", label: "Inteligência Patrimonial", short: "Patrimônio", icon: Layers3, mobileMore: true },
+  { href: "/investimentos/", label: "Investimentos e Capital", short: "Investimentos", icon: Landmark, mobileMore: true },
   { href: "/confiabilidade/", label: "Confiabilidade", icon: Activity, mobileMore: true },
 ];
 const TABS = NAV.filter((n) => !n.mobileMore);
@@ -36,7 +37,7 @@ const NAV2: NavItem[] = [
   // só numa build de homologação: em produção o laboratório não aparece na navegação (a rota mostra apenas o portão)
   ...(motorV2Habilitado() ? [{ href: ROTA_LABORATORIO, label: "Motor V2", short: "Motor V2", icon: FlaskConical, tag: rotuloModoV2() }] : []),
 ];
-const TITLES: Record<string, string> = { "/inteligencia-patrimonial/": "Inteligência Patrimonial", "/": "Panorama Brasil", "/matriz/": "Matriz nacional", "/evolucao/": "Evolução histórica", "/comparar/": "Comparador", "/explorar/": "Explorar ativos", "/metodologia/": "Metodologia e qualidade", "/previsoes/": "Previsões", "/laboratorio-motor-v2/": "Laboratório Motor V2", "/design/": "Sistema de componentes" };
+const TITLES: Record<string, string> = { "/investimentos/": "Inteligência Econômica e Investimentos", "/inteligencia-patrimonial/": "Inteligência Patrimonial", "/": "Panorama Brasil", "/matriz/": "Matriz nacional", "/evolucao/": "Evolução histórica", "/comparar/": "Comparador", "/explorar/": "Explorar ativos", "/metodologia/": "Metodologia e qualidade", "/previsoes/": "Previsões", "/laboratorio-motor-v2/": "Laboratório Motor V2", "/design/": "Sistema de componentes" };
 
 /** O sistema define apenas a aparência inicial. Cada clique alterna o tema VISÍVEL,
  * nunca percorre um terceiro estado "system" que poderia parecer um clique sem efeito. */

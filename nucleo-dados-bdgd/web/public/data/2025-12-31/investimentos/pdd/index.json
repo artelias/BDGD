@@ -1,0 +1,17 @@
+{
+  "schema": "aneel-pdd-v1",
+  "status": "aguardando_ingestao",
+  "fonte": "https://dadosabertos.aneel.gov.br/dataset/pdd",
+  "csv": "https://dadosabertos.aneel.gov.br/dataset/6838f13d-7ea5-4482-a2b9-1515fa56ef42/resource/30b8fbb7-4d7a-49d1-8985-97e9bb7d65e0/download/pdd-distribuicao-aneel.csv",
+  "sha256": null,
+  "capturado_em": null,
+  "linhas_origem": 0,
+  "agentes_distintos": 0,
+  "agentes": [],
+  "anos": [],
+  "tipos": [],
+  "classes": [],
+  "unidade_monetaria": "não confirmada no dicionário do dataset; valores não são apresentados antes da importação real",
+  "identidade_bdgd": "Sem de/para CNPJ-DIST aprovado; não mesclar dados automaticamente",
+  "nota": "Fonte ANEEL publicada; ingestão não confirmada neste ambiente. Nenhum valor financeiro PDD é inventado."
+}
