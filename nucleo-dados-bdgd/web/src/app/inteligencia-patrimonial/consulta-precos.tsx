@@ -67,6 +67,7 @@ export function ConsultaPrecos() {
 
   return <section className={s.box} data-testid="consulta-precos-distribuicao" aria-labelledby="consulta-precos-titulo">
     <h3 id="consulta-precos-titulo" style={{ margin: "0 0 6px", fontSize: "1.13rem" }}>Consulta rápida de preços de ativos</h3>
+    <p className="caption"><a href="/metodologia/#economia-custos">Fontes, equivalência técnica e limites dos preços</a></p>
     <p className="muted">Preços documentais de compras, atas, propostas e tabelas públicas de custos orçamentários, por especificação e local. Valores propostos ou comprados não são intercambiáveis com custos orçamentários de referência.</p>
     {erro ? <DataError error={erro}/> : !dados ? <LoadingBlock label="Carregando preços documentais"/> : <>
       <p className="caption" data-testid="consulta-precos-cobertura">

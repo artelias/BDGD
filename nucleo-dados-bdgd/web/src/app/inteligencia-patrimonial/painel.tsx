@@ -1,6 +1,7 @@
 "use client";
-import { useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { DATA_ROOT, useAsset } from "@/lib/data-context";
 import { Segmented } from "@/components/ui/Segmented";
 import { LoadingBlock, DataError } from "@/components/ui/Feedback";
@@ -11,7 +12,7 @@ import s from "./painel.module.css";
 const secoes = [
   {value:"panorama",label:"Panorama"},{value:"catalogo",label:"Catálogo"},
   {value:"comparador",label:"Comparador"},{value:"historico",label:"Evolução"},
-  {value:"qualidade",label:"Infraestrutura e qualidade"},{value:"metodologia",label:"Metodologia"}
+  {value:"qualidade",label:"Infraestrutura e qualidade"}
 ];
 const nomes:Record<number,string> = {26:"EAC",6585:"EMR",6600:"EPB"};
 const localidades:Record<string,string> = {"1200401":"Rio Branco (AC)","2501153":"Areia de Baraúnas (PB)","2507507":"João Pessoa (PB)"};
@@ -44,7 +45,7 @@ const dataBr = (iso: string) => iso.split("-").reverse().join("/");
 function BaseRemuneracaoRegulatoria(){
   return <section className={s.section} data-testid="brr-regulatoria" aria-labelledby="brr-titulo">
     <h2 id="brr-titulo">Base de Remuneração Regulatória — Energisa</h2>
-    <p>BRR líquida divulgada para as nove distribuidoras. É uma informação regulatória de cada empresa, não uma precificação por ativo da BDGD nem um orçamento de expansão.</p>
+    <p>BRR líquida divulgada para as nove distribuidoras. É uma informação regulatória de cada empresa, não uma precificação por ativo da BDGD nem um orçamento de expansão. <Link href="/metodologia/#economia-brr">Ver critérios da BRR na Metodologia</Link>.</p>
     <Produto<BRRRegulatoria> nome="brr-divulgada">{rows=><>
       <p className="caption">Fonte: Relações com Investidores da Energisa · consulta de 03/12/2026 · valores em R$ milhões.</p>
       <p><a download href={arquivos+"brr-divulgada.csv"}>Baixar BRR divulgada por distribuidora (CSV)</a></p>
@@ -115,26 +116,15 @@ function QualidadePainel(){
     <h2>Hipóteses patrimoniais</h2><p>As dez hipóteses estão sem teste estatístico. Nenhum par de distribuidoras tem valoração de escopo equivalente e cobertura suficiente para estes indicadores.</p>
     <Produto<Hipotese> nome="hipoteses">{rows=><Tabela colunas={["Hipótese","Variável patrimonial","Indicador","Motivo"]} linhas={rows.map(r=>[r.id,r.variavel,r.indicador,r.motivo])}/>}</Produto></section>;
 }
-function Metodo(){
-  return <section className={s.section}><h2>Como cada preço foi atribuído</h2><p>Estimativa independente com estoque da BDGD de 31/12/2025. O catálogo preserva a fonte, o mês-base e o escopo de cada observação. A avaliação regulatória oficial da ANEEL e o valor contábil seguem metodologias próprias.</p>
-    <Tabela colunas={["Classe","Critério","Aplicação no piloto"]} linhas={[
-      ["A","Correspondência direta no segmento e nas especificações","Nenhuma"],
-      ["B","Equivalência técnica documentada","Nenhuma"],
-      ["C","Aproximação com referência pública local","Postes de concreto, TUC 255, próprios e em serviço"],
-      ["D","Sem referência aplicável","Valor monetário indisponível"]
-    ]}/>
-    <h2>Composição e moeda</h2><p>O ETL multiplica a quantidade elegível pelo preço unitário nominal, em reais do mês-base. Em Rio Branco, o orçamento inclui fornecimento e assentamento com base concretada e BDI. Em Areia de Baraúnas, a ata inclui somente o fornecimento. Em João Pessoa, os itens 9.5 e 9.6 da proposta da Vila dos Pescadores fornecem o custo direto do material antes do BDI. A descrição distingue os modelos com código repetido. O tipo construtivo B permanece uma aproximação para o estoque. Escala comercial e fundação real permanecem incertas. O motor preserva cada mês e escopo, sem acrescentar COM, CA ou JOA.</p>
-    <h2>Fontes e vigência</h2><p>Os BPR de subestações e linhas são referências de transmissão. O SISBASE-P tem módulos e fórmulas de setembro de 2011 para permissionárias abrangidas pelo PRORET 8.1. A consulta preserva as regras de atualização de cada fonte. Valores reais em base comum permanecem indisponíveis.</p>
-    <p><a href="https://dadosabertos.aneel.gov.br/dataset/bpr-banco-de-precos-de-referencia-subestacao">BPR Subestações</a> · <a href="https://dadosabertos.aneel.gov.br/dataset/bpr-banco-de-precos-de-referencia-linha-de-transmissao">BPR Linhas</a> · <a href="https://www.gov.br/aneel/pt-br/centrais-de-conteudos/procedimentos-regulatorios/proret">PRORET</a> · <a href="https://dadosabertos.aneel.gov.br/dataset/base-de-dados-geografica-da-distribuidora-bdgd">BDGD</a></p>
-    <h2>Referência regulatória divulgada pela empresa</h2><p>Na revisão de agosto de 2025, a Energisa divulgou para a EPB uma BRR bruta de R$ 5,024 bilhões e líquida de R$ 3,019 bilhões. Esses montantes abrangem a base regulatória daquela revisão. O subtotal municipal de postes cobre apenas o fornecimento de uma especificação. <a href="https://api.mziq.com/mzfilemanager/v2/d/60f49a2d-bd8c-4fd9-95ab-bdf833097a83/259662f7-f93d-7108-2c0a-228c3ff1a8b3?origin=1">Comunicado ao mercado</a></p>
-    <p className="caption">Apuração do piloto em dezembro de 2026. Licenças de cada banco BPR constam do manifesto CKAN versionado. As referências locais provêm de atos e orçamentos públicos. Datas de publicação e de preço permanecem identificáveis no catálogo analítico.</p></section>;
-}
 export function Inteligencia(){
   const params=useSearchParams();
+  const router=useRouter();
   const inicial=params.get("aba");
+  useEffect(() => { if(inicial==="metodologia") router.replace("/metodologia/#economia-estoque"); }, [inicial, router]);
   const [aba,setAba]=useState(secoes.some(s=>s.value===inicial)?inicial!:"panorama");
   return <div className={s.page}><header><p className="eyebrow">BDGD · Piloto 2025</p><h1 className="display">Inteligência Patrimonial</h1>
-    <p className="lede">Quanto existe na rede, qual parcela da infraestrutura tem custo referencial documentado e o que falta para estimar a expansão? Consulte o estoque BDGD e a cobertura econômica por distribuidora.</p></header>
+    <p className="lede">Quanto existe na rede, qual parcela da infraestrutura tem custo referencial documentado e o que falta para estimar a expansão? Consulte o estoque BDGD e a cobertura econômica por distribuidora.</p>
+    <p><Link href="/metodologia/#economia-estoque">Fontes e metodologia patrimonial — classes A/B/C/D, cobertura e origem dos valores</Link></p></header>
     <div className={s.tabs}><Segmented label="Área patrimonial" options={secoes} value={aba} onChange={setAba}/></div>
-    {aba==="panorama"?<><CarteiraEconomica/><BaseRemuneracaoRegulatoria/><Panorama/></>:aba==="catalogo"?<Catalogo/>:aba==="comparador"?<Comparador/>:aba==="historico"?<Evolucao/>:aba==="qualidade"?<QualidadePainel/>:<Metodo/>}</div>;
+    {aba==="panorama"?<><CarteiraEconomica/><BaseRemuneracaoRegulatoria/><Panorama/></>:aba==="catalogo"?<Catalogo/>:aba==="comparador"?<Comparador/>:aba==="historico"?<Evolucao/>:<QualidadePainel/>}</div>;
 }

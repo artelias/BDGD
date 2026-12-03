@@ -1,0 +1,56 @@
+name: PDD ANEEL — ingestão pública auditável (NUC-69)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/nuc69-modulo-investimentos-pdd-20261203
+    paths:
+      - ".github/workflows/pdd-investimentos.yml"
+      - "nucleo-dados-bdgd/web/scripts/pdd_aneel.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pdd-aneel-dados-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ingerir-pdd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout do PR independente
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Python de biblioteca padrão
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Testar parser e agregações sem dados artificiais publicados (sempre)
+        working-directory: nucleo-dados-bdgd/web
+        run: python scripts/pdd_aneel.py --self-test
+      - name: Baixar CSV original ANEEL e materializar por agente e ano (execução manual)
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: nucleo-dados-bdgd/web
+        run: python scripts/pdd_aneel.py --ingest
+      - name: Verificar integridade dos arquivos gerados
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: nucleo-dados-bdgd/web
+        run: python scripts/pdd_aneel.py --check
+      - name: Publicar dados SOMENTE na branch de desenvolvimento
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nucleo-dados-bdgd/web/public/data/2025-12-31/investimentos/pdd
+          if git diff --cached --quiet; then
+            echo "Nenhuma mudança de produto PDD."
+          else
+            git commit -m "data(NUC-69): PDD ANEEL real com SHA256"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
