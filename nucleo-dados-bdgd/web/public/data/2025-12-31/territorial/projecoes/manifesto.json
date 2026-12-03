@@ -1907,6 +1907,20 @@
     {
      "dims": [
       "ctmt",
+      "tipo"
+     ],
+     "arquivo": "seccionamento/ctmt-tipo.json",
+     "bytes": 1938259,
+     "linhas": 76252,
+     "dists": 99,
+     "itens": [
+      "outros_seccionamento"
+     ],
+     "sha256": "aa8b4512c07608ac2556c99a0081a720e5ab2ff439376b86caff230befcbfb13"
+    },
+    {
+     "dims": [
+      "ctmt",
       "tipo",
       "a1"
      ],
@@ -2133,6 +2147,20 @@
       "transformadores_medida"
      ],
      "sha256": "4a06fc201dfc22a6525b631e34db35f15ff2a0368aba3a0d0e13777d90199032"
+    },
+    {
+     "dims": [
+      "ctmt",
+      "tipo"
+     ],
+     "arquivo": "transformadores/ctmt-tipo.json",
+     "bytes": 1702153,
+     "linhas": 37718,
+     "dists": 99,
+     "itens": [
+      "transformadores"
+     ],
+     "sha256": "4d4c14cd13bae64d51c03471705ae908795ed01f277fd0a778990477c3188fa2"
     },
     {
      "dims": [

@@ -223,11 +223,11 @@ test.describe("NUC-38 — Por equipamento respeita o escopo", () => {
     await page.goto("/explorar/?ativo=transformadores");
     await page.getByTestId("menu-circuitos").click();
     await expect.poll(() => params(page).get("ativo")).toBe("alimentadores");
-    await page.getByTestId("circuitos-segmentado").getByRole("radio", { name: /Alta tensão/ }).click();
+    await page.getByTestId("circuitos-segmentado").getByRole("radio", { name: /alta tensão/i }).click();
     await expect.poll(() => params(page).get("ativo")).toBe("circuitos_at");
     await page.getByTestId("cartao-por-equipamento").click();
     await expect(page.getByTestId("inv-tabela").locator("thead")).toContainText("Rede de alta tensão");
-    await page.getByTestId("circuitos-segmentado").getByRole("radio", { name: /Média tensão/ }).click();
+    await page.getByTestId("circuitos-segmentado").getByRole("radio", { name: /média tensão/i }).click();
     // mesma espera do passo de Alta tensão: o cartão grava "vis" sobre a URL; clicar antes da troca de ativo regrava circuitos_at
     await expect.poll(() => params(page).get("ativo")).toBe("alimentadores");
     await page.getByTestId("cartao-por-equipamento").click();

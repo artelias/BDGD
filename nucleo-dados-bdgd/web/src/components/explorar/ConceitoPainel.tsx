@@ -30,6 +30,7 @@ import { useQueryPatch, useQueryState } from "@/lib/url-state";
 import { EntidadeTecnica } from "./EntidadeTecnica";
 import { CoberturaObjetos, InventarioObjetos } from "./InventarioObjetos";
 import { PorAtivoInfra } from "./PorAtivoInfra";
+import { IndicadoresInfra } from "./IndicadoresInfra";
 import s from "./explorar.module.css";
 
 const pct = (x: number | null | undefined) => (x === null || x === undefined ? "N/D" : `${(x * 100).toLocaleString("pt-BR", { maximumFractionDigits: x < 0.001 ? 3 : 1 })}%`);
@@ -575,6 +576,12 @@ function Painel({ ds, item, cfg, cd, cdNacional, escopo, avancado, u, inventario
 
       </>)}
 
+      {/* Infraestrutura, cartão Todos: classificação por indicador, complementar ao "Analisar por" (produto pré-calculado no ETL) */}
+      {cfg.inventario && doisCartoes && !porEquip && (
+        <IndicadoresInfra ds={ds} tipo={cfg.inventario} dists={[...S]} u={u} escopoNome={escopoNome} categoria={cardSel}
+          rotuloCategoria={cardSel && cardsDim ? `${rot(cardsDim)}: ${rotulo(cd, cardsDim, cardSel, recorte)}` : undefined}
+          bloqueioCaracteristica={Object.entries(user.filtro).some(([k, v]) => v.length && k !== cardsDim) ? "Os indicadores por objeto não trazem as características escolhidas; remova-as para classificar os objetos." : undefined} />
+      )}
       {cfg.inventario && (!doisCartoes || porEquip) && <InventarioObjetos ds={ds} tipo={cfg.inventario} dists={[...S]} u={u} />}
       {avancado && tecnico && (
         <div style={{ marginTop: 20 }}>

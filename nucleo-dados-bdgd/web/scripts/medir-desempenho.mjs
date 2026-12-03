@@ -29,6 +29,12 @@ const TODOS = [
   { id: "medidores-por-municipio-brasil", url: "/explorar/?ativo=medidores&por=municipio", pronto: TAB10 },
   { id: "medidores-por-subestacao-brasil", url: "/explorar/?ativo=medidores&por=sub", pronto: TAB10 },
   { id: "matriz", url: "/matriz/", pronto: '[data-testid^="total-"]' },
+  // Explorar Infraestrutura (03/12): rankings por indicador do cartão Todos e o detalhe por equipamento
+  { id: "alimentadores-brasil-todos", url: "/explorar/?ativo=alimentadores", pronto: '[data-testid="valor-recorte"]' },
+  { id: "indicador-alimentadores-brasil", url: "/explorar/?ativo=alimentadores&ind=consumidores_por_km_mt", pronto: '[data-testid="ind-tabela"] tbody tr:nth-child(10)' },
+  { id: "indicador-subestacoes-brasil", url: "/explorar/?ativo=subestacoes&ind=consumidores_por_alimentador&ind_rk=menores", pronto: '[data-testid="ind-tabela"] tbody tr:nth-child(10)' },
+  { id: "indicador-conjuntos-brasil", url: "/explorar/?ativo=conjuntos&ind=consumidores_por_km2", pronto: '[data-testid="ind-tabela"] tbody tr:nth-child(10)' },
+  { id: "inventario-nacional-alimentadores", url: "/explorar/?ativo=alimentadores&vis=equipamento", pronto: '[data-testid="inv-tabela"] tbody tr:nth-child(20)' },
 ];
 const pedidos = (process.env.CENARIOS ?? "").split(",").filter(Boolean);
 const CENARIOS = pedidos.length ? TODOS.filter((c) => pedidos.includes(c.id)) : TODOS;
