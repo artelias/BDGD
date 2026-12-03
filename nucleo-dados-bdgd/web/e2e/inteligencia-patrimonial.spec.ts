@@ -26,9 +26,12 @@ async function conferirPiloto(page:Page){
   await expect(page.getByRole("cell",{name:"1.109.992",exact:true})).toBeVisible();
   await page.getByRole("radio",{name:"Infraestrutura e qualidade"}).click();
   await expect(page.getByRole("cell",{name:"HP10"})).toBeVisible();
-  await page.getByRole("radio",{name:"Metodologia",exact:true}).click();
-  await expect(page.getByRole("link",{name:"PRORET"})).toBeVisible();
+  await expect(page.getByRole("radio",{name:"Metodologia",exact:true})).toHaveCount(0);
+  await page.getByRole("link",{name:/Fontes e metodologia patrimonial/}).click();
+  await expect(page).toHaveURL(/\/metodologia\/#economia-estoque$/);
+  await expect(page.locator("#economia-estoque")).toBeVisible();
+  await expect(page.getByRole("link",{name:"BPR Subestações"})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 }
-test("Consulta dos preços e seis áreas do piloto",async({page})=>conferirPiloto(page));
+test("Consulta dos preços e cinco áreas do piloto com metodologia central",async({page})=>conferirPiloto(page));
 test("Consulta dos preços em tela pequena @mobile",async({page})=>conferirPiloto(page));

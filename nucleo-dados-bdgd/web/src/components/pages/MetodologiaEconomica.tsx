@@ -54,6 +54,16 @@ export function MetodologiaEconomica() {
       <div className={s.rule}><dt>Unidades e geografia</dt><dd>Contagens, km e kVA são diferentes. Extensão declarada do eixo de rede não é metragem de cabos; recorte espacial monetizado exige vínculo técnico demonstrado. Não atribuir a um alimentador a BRR da distribuidora por proporção.</dd></div>
     </dl>
 
+    <h3>Classes de correspondência patrimonial do piloto</h3>
+    <dl>
+      <div className={s.rule}><dt>Classe A</dt><dd>Correspondência direta entre segmento/identificador e especificações; nenhuma correspondência deste nível foi comprovada no piloto.</dd></div>
+      <div className={s.rule}><dt>Classe B</dt><dd>Equivalência técnica documentada; nenhuma correspondência classificada nesta categoria no piloto.</dd></div>
+      <div className={s.rule}><dt>Classe C</dt><dd>Aproximação com referência pública local, aplicada somente aos postes de concreto da TUC 255, próprios e em serviço, segundo os atributos compatíveis e ressalvas da origem.</dd></div>
+      <div className={s.rule}><dt>Classe D</dt><dd>Ativos sem preço de referência aplicável; valor monetário indisponível, e nunca igual a zero presumido.</dd></div>
+      <div className={s.rule}><dt>Origens locais</dt><dd>Rio Branco: orçamento com fornecimento e assentamento com base concretada e BDI. Areia de Baraúnas: ata apenas de fornecimento. João Pessoa: proposta Vila dos Pescadores, itens 9.5 e 9.6, custo direto de material antes do BDI. Os dados mantêm município, especificação, mês-base e limite de extrapolação; o tipo construtivo B permanece uma aproximação para o estoque.</dd></div>
+      <div className={s.rule}><dt>Composição ausente</dt><dd>COM, CA e JOA não foram acrescentados aos preços locais do piloto. Transporte, escala de compra e fundação efetiva podem diferir; não confundir montante documentado com valor novo de reposição homologado.</dd></div>
+    </dl>
+
     <h3 id="economia-custos">Fontes de preços e método do custo de expansão</h3>
     <p>O catálogo distingue preços documentais de compras/atas/propostas e custos públicos de orçamento,
       entre eles a <a href="https://www.seop.pa.gov.br/sites/default/files/planilha_padrao_seop_outubro_2024.pdf#page=23" target="_blank" rel="noopener noreferrer">SEOP/PA outubro de 2024, sem BDI</a>.
@@ -65,6 +75,14 @@ export function MetodologiaEconomica() {
       <div className={s.rule}><dt>Equivalência técnica</dt><dd>Preço exige TUC e atributos MCPSE, potência/tensão/fases ou material/altura/esforço do poste, unidade, condição física, território, mês-base e escopo. Conjunto aéreo composto não é somado a equipamentos avulsos que já inclui.</dd></div>
       <div className={s.rule}><dt>Expansão MT/BT</dt><dd>Orçamento depende de topologia, fases, bitolas, metros de condutor, postes, proteção, transformadores, instalação, frete e incidências compatíveis. Sem cesta completa e valores homologados, <b>custo incremental e R$/km são N/D</b>. PDD agregado também não é preço por obra ou km.</dd></div>
     </dl>
+
+    <p>Referências regulatórias complementares de custos devem respeitar o regime de aplicação:
+      <a href="https://dadosabertos.aneel.gov.br/dataset/bpr-banco-de-precos-de-referencia-subestacao" target="_blank" rel="noopener noreferrer"> BPR Subestações</a> e
+      <a href="https://dadosabertos.aneel.gov.br/dataset/bpr-banco-de-precos-de-referencia-linha-de-transmissao" target="_blank" rel="noopener noreferrer"> BPR Linhas</a> descrevem ativos de transmissão,
+      não um catálogo genérico de custos de distribuição. O SISBASE-P de setembro/2011 usa módulos
+      para permissionárias no âmbito do PRORET 8.1; suas regras de atualização e elegibilidade precisam
+      ser comprovadas antes de eventual uso para concessionárias. A competência de preços sempre acompanha
+      a fonte e não é convertida por taxa arbitrária.</p>
 
     <h3 id="economia-contabil">Informações contábeis: RIT, BMP, DCR e CVM</h3>
     <p>Fontes de integração futura:
