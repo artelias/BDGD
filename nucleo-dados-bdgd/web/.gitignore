@@ -11,3 +11,5 @@ playwright-report/
 test-results/
 # copiado por scripts/motor-v2-gate.mjs só em build de homologação
 public/data/motor-v2/
+
+/public/data/2025-12-31/inteligencia-patrimonial/catalogo/
