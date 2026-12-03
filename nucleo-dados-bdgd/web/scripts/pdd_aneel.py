@@ -109,6 +109,11 @@ def projections(rows:list[dict])->list[dict]:
         v=g["realizado_centavos"] if g["n_realizado"] else None
         out.append({**g,"planejado_centavos":p,"realizado_centavos":v,
                     "execucao_pct":round(v/p*100,4) if p is not None and v is not None and p>0 else None})
+    yearly=[r for r in out if r["ano"]!=ALL and r["tipo"]==ALL and r["classe"]==ALL]
+    escala=max([abs(v) for r in yearly for v in (r["planejado_centavos"],r["realizado_centavos"]) if v is not None] or [1])
+    for r in yearly:
+        r["barra_planejado_pct"]=round(100*max(0,r["planejado_centavos"] or 0)/escala,2)
+        r["barra_realizado_pct"]=round(100*max(0,r["realizado_centavos"] or 0)/escala,2)
     return sorted(out,key=lambda r:(str(r["ano"]),r["tipo"],r["classe"]))
 
 def export(rows:list[dict],sha:str,now:str)->dict[str,str]:
