@@ -14,7 +14,13 @@ const empresas=dists.map(dist=>{
  const p=panorama.find(x=>x.dist===dist),postes=linhas.find(x=>x.ativo==="postes");
  if(!p||!postes||linhas.length!==21)throw Error("Inventário não reconciliado "+dist);
  const fisicos=Object.fromEntries(["rede_mt","rede_bt","rede_at","postes","trafo_dist","subestacoes","chaves","religadores"].map(k=>[k,linhas.find(x=>x.ativo===k)?.estoque??null]));
- const grupos=p.parcelas.map(x=>({municipio:x.municipio,escopo:x.escopo,mes_base:x.base,quantidade:x.quantidade,subtotal_nominal_centavos:Math.round(x.subtotal*100)}));
+ const grupos=p.parcelas.map(x=>{
+  const fichas=atribuicoes.filter(a=>a.dist===dist&&a.base===x.base&&a.escopo===x.escopo);
+  if(fichas.reduce((v,a)=>v+a.quantidade,0)!==x.quantidade||
+      fichas.reduce((v,a)=>v+Math.round(a.subtotal*100),0)!==Math.round(x.subtotal*100)) throw Error("Fichas de preço não reconciliadas "+dist+":"+x.base);
+  return {municipio:x.municipio,escopo:x.escopo,mes_base:x.base,quantidade:x.quantidade,subtotal_nominal_centavos:Math.round(x.subtotal*100),
+    itens_precificados:fichas.map(a=>({descricao:a.descricao,quantidade:a.quantidade,preco_unitario_centavos:Math.round(a.preco*100),subtotal_centavos:Math.round(a.subtotal*100),origem:a.origem,url:a.url}))};
+});
  if(grupos.reduce((v,x)=>v+x.quantidade,0)!==postes.valorados)throw Error("Quantidade de postes divergiu "+dist);
  if(p.subtotal!==null&&grupos.reduce((v,x)=>v+x.subtotal_nominal_centavos,0)!==Math.round(p.subtotal*100))throw Error("Subtotal monetário divergiu "+dist);
  return {dist,empresa:nomes[dist],categorias:linhas.map(valorProduto),qtd_categorias:linhas.length,categorias_com_preco:linhas.filter(x=>x.valorados>0).map(x=>x.ativo),fisicos_base_expansao:fisicos,postes:{estoque:postes.estoque,com_preco:postes.valorados,sem_preco:postes.sem_preco,cobertura_pct:postes.cobertura_pct},parcelas_monetarias:grupos,subtotal_postes_unificado_centavos:p.subtotal===null?null:Math.round(p.subtotal*100),motivo_sem_total:p.subtotal===null&&grupos.length?"Valores de meses-base ou escopos diferentes, não agregáveis como total monetário homogêneo.":p.subtotal===null?"Nenhuma correspondência monetária de poste auditada.":null};
