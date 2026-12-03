@@ -14,14 +14,14 @@ import { Picker } from "@/components/ui/Picker";
 import { Segmented } from "@/components/ui/Segmented";
 import { ativo, ESSENCIAIS, recorteDe, ROTULO_MEDIDA, UNIDADE } from "@/lib/ativos";
 import { coberturaNacional, NOTA_BRASIL_OBSERVADO } from "@/lib/cobertura-nacional";
-import { agregar, agregarPorDist, dimsCompativeis, dimsDoRecorte, distribuicao, escolherCubo, escreverRecorte, foraDoCubo, juntar, lerRecorte, participacao, rotulo, type Categoria, type Recorte } from "@/lib/cubo";
+import { agregar, agregarPorDist, dimsCompativeis, dimsDoRecorte, distribuicao, escolherCubo, escreverRecorte, foraDoCubo, juntar, lerRecorte, rotulo, type Categoria, type Recorte } from "@/lib/cubo";
 import type { Dataset } from "@/lib/dataset";
 import { useConceito } from "@/lib/data-context";
 import { distsDoEscopo, noEscopo, rotuloEscopo, type Escopo } from "@/lib/escopo";
 import { fmt, fmtCompact, toCSV } from "@/lib/format";
 import type { ConceitoData, InventarioData, MedidaConceito, MenuItem } from "@/lib/types";
 import {
-  ativoEquivalente, codigoUniversal, CUBO_TERRITORIAL, LIMIAR_CUBO_COMPLETO, descreverFonte, dimsUniversaisAtivas, distsTerritoriais, divergenciasCobertura, ehTecnico, filtroTerritorial, lacunasVinculo, lerChaveInfra,
+  ativoEquivalente, codigoUniversal, codigoUniversalValido, escreverUniversal, CUBO_TERRITORIAL, LIMIAR_CUBO_COMPLETO, descreverFonte, dimsUniversaisAtivas, distsTerritoriais, divergenciasCobertura, ehTecnico, filtroTerritorial, lacunasVinculo, lerChaveInfra,
   MOTIVO_SEM_ALCANCE, planoUniversal, ROTULO_UNIVERSAL, UNIVERSAL_VAZIO, universalAtivo, type FiltroUniversal, type IndiceTerritorial, type Plano,
 } from "@/lib/filtros-universais";
 import { useIndiceTerritorial, useTerritorial } from "@/lib/filtros-universais-hooks";
@@ -150,7 +150,11 @@ function Painel({ ds, item, cfg, cd, cdNacional, escopo, avancado, u, inventario
   const user = useMemo<Recorte>(() => {
     const f = lerRecorte(fQ);
     // município/localização vivem no recorte universal (u_mun/u_area) quando há barra: nunca como filtro paralelo em f
-    for (const k of Object.keys(f)) if (!todasDims.includes(k) || (onU && DIMS_TERR_CARAC.has(k))) delete f[k];
+    for (const k of Object.keys(f)) {
+      if (!todasDims.includes(k)) { delete f[k]; continue; }
+      // códigos territoriais válidos vivem no recorte universal; categorias técnicas (sem vínculo, não informado…) ficam aqui
+      if (onU && DIMS_TERR_CARAC.has(k)) { f[k] = f[k].filter((c) => !codigoUniversalValido(k as "area", c)); if (!f[k].length) delete f[k]; }
+    }
     return { filtro: f };
   }, [fQ, todasDims, onU]);
   // cartões: tipo patrimonial (ou outra categoria do conceito); se o item já fixa a categoria, os cartões passam ao tipo de bem (A1)
@@ -168,13 +172,13 @@ function Painel({ ds, item, cfg, cd, cdNacional, escopo, avancado, u, inventario
   const comTerr = useCallback((r: Recorte) => (Object.keys(terr).length ? juntar(r, { filtro: terr }) : r), [terr]);
   const semCard = useMemo(() => comTerr(juntar(base, user)), [base, user, comTerr]);
   const recorte = useMemo(() => (cardSel && cardsDim ? juntar(semCard, { filtro: { [cardsDim]: [cardSel] } }) : semCard), [semCard, cardSel, cardsDim]);
-  const baseU = useMemo(() => comTerr(base), [base, comTerr]);
   const infraModo = !!plano && plano.tipo !== "cubo" && plano.tipo !== "territorial";
   const S = useMemo(() => new Set(distsDoEscopo(ds, escopo)), [ds, escopo]);
   const B = useMemo(() => new Set(ds.dists.map((d) => d.dist)), [ds]);
   const brasil = escopo.modo === "brasil";
   const nacionalIncompleto = coberturaNacionalIncompleta(ds, [...B]);
-  const temSelecao = !!cardSel || Object.values(user.filtro).some((v) => v.length);
+  // há recorte a medir: cartão, característica OU recorte universal (município, localização, infraestrutura)
+  const temSelecao = !!cardSel || Object.values(user.filtro).some((v) => v.length) || universal;
   const escopoNome = rotuloEscopo(ds, escopo) + (brasil && nacionalIncompleto ? " · subtotal da base disponível" : "");
 
   /* NUC-38 — um único estado por dimensão: Subestação, Alimentador e Conjunto só na barra de recorte universal; Município e
@@ -252,15 +256,23 @@ function Painel({ ds, item, cfg, cd, cdNacional, escopo, avancado, u, inventario
   // DISTs com valor N/D no recorte saem do numerador E do denominador (exclusão simétrica); as sem registro valem zero
   const okBr = useMemo(() => { const pd = agregarPorDist(cdBr, recorte, m); return new Set([...Bv].filter((d) => !pd || pd.get(d) !== null)); }, [cdBr, recorte, m, Bv]);
   const denBr = useMemo(() => agregar(cdBr, recorte, m, okBr), [cdBr, recorte, m, okBr]);
+  /* NUC-38 — participação no escopo: recorte (com o recorte universal e as características) ÷ TOTAL do item no escopo, SEM o recorte
+   * universal. O denominador vem do cubo nacional do conceito (o territorial carregado cobre só as DISTs alcançadas pelo recorte), nas
+   * mesmas DISTs válidas e na mesma medida. Usar o próprio recorte territorial no denominador daria 100% artificial. */
+  const parteNoEscopo = useCallback((dists: Set<number>) => {
+    const a = agregar(cd, recorte, m, dists), b = agregar(cdNacional, base, m, dists);
+    const motivo = !a || !b ? "combinação sem cubo calculado" : a.nd || b.nd ? "há distribuidoras sem valor homologado nesta medida" : !b.v ? "total do escopo zero ou indisponível" : null;
+    return { valor: a?.v ?? null, totalEscopo: b?.v ?? null, noEscopo: !motivo && a && a.v !== null && b && b.v ? a.v / b.v : null, motivo };
+  }, [cd, cdNacional, recorte, base, m]);
   const part = useMemo(() => {
-    const r = participacao(cd, baseU, recorte, m, Sv, Bv);
+    const r = parteNoEscopo(Sv);
     const numBr = agregar(cd, recorte, m, new Set([...Sv].filter((d) => okBr.has(d))));
-    const doBrasil = divergentes.length || !numBr || !denBr || numBr.v === null || !denBr.v ? null : numBr.v / denBr.v;
+    const doBrasil = !numBr || !denBr || numBr.v === null || !denBr.v ? null : numBr.v / denBr.v;
     return { ...r, valor: numBr?.v ?? null, brasil: denBr?.v ?? null, doBrasil,
-      motivo: divergentes.length ? "fonte do recorte sem cobertura de toda a população em parte do escopo" : !numBr || !denBr ? "combinação sem cubo calculado" : !denBr.v ? "denominador nacional zero ou indisponível" : r.motivo };
-  }, [cd, baseU, recorte, m, Sv, Bv, okBr, denBr, divergentes.length]);
+      motivo: !numBr || !denBr ? "combinação sem cubo calculado" : !denBr.v ? "denominador nacional zero ou indisponível" : r.motivo };
+  }, [cd, recorte, m, Sv, okBr, denBr, parteNoEscopo]);
   const foraBr = Bv.size - okBr.size;
-  const partBr = useMemo(() => (brasil && temSelecao ? participacao(cdBr, baseU, recorte, m, Bv, Bv) : null), [cdBr, baseU, recorte, m, Bv, brasil, temSelecao]);
+  const partBr = useMemo(() => (brasil && temSelecao ? parteNoEscopo(Bv) : null), [parteNoEscopo, Bv, brasil, temSelecao]);
   const ast = nacionalIncompleto ? "*" : "";
   const baseNac = nacionalIncompleto ? `subtotal nacional observado (${okBr.size} distribuidoras com dado válido${foraBr ? `; ${foraBr} sem valor homologado fora do numerador e do denominador` : ""}; ${cobN.lacunas.length} de ${cobN.universoPeriodo} do período sem BDGD 2025)` : "Brasil";
   const cards = useMemo(() => (cardsDim ? distribuicao(cd, cardsDim, semCard, m, Sv) : null), [cd, cardsDim, semCard, m, Sv]);
@@ -270,7 +282,10 @@ function Painel({ ds, item, cfg, cd, cdNacional, escopo, avancado, u, inventario
   const distBr = por && !brasil && !DIMS_INFRA.has(por) ? distribuicao(cdBr, por, recorte, m, Bv) : null;
   const cubo = escolherCubo(cd, [...Object.keys(recorte.filtro).filter((k) => recorte.filtro[k].length), ...(por ? [por] : [])]);
   const fora = cubo ? foraDoCubo(cd, cubo) : [];
-  const semValor = [...new Set([...divergentes, ...lacunas.estruturais])];
+  /* NUC-38: fonte com município/localização que não traz todas as entidades do ativo (cubo de cobertura menor) = SUBTOTAL das entidades
+   * cobertas, com a nota "não inclui ...", exatamente como a característica Município sempre foi apresentada (mesmo cubo nos dois lados
+   * das participações). Fica N/D só a DIST sem vínculo identificável ou sem valor homologado (lacunas.estruturais). */
+  const semValor = lacunas.estruturais;
   const fonteTxt = plano ? descreverFonte(plano, plano.tipo === "cubo" ? { porDist: new Map(), cubo: cuboTotal ?? undefined, fora: cuboTotal ? foraDoCubo(cd, cuboTotal) : [] } : undefined) : "";
   // "No recorte": com DISTs N/D na medida, a parte usa só as DISTs completas (mesmo conjunto no numerador e no denominador)
   const completas = useMemo(() => {
@@ -282,10 +297,10 @@ function Painel({ ds, item, cfg, cd, cdNacional, escopo, avancado, u, inventario
   const parteBase = new Map((completas ? distCompletas?.categorias : dist?.categorias)?.map((c) => [c.code, c.v]) ?? []);
   const somaCat = [...parteBase.values()].reduce<number>((x, v) => x + (v ?? 0), 0);
   const parte = (code: string) => { const v = parteBase.get(code); return v !== null && v !== undefined && somaCat ? v / somaCat : null; };
-  const brCat = new Map(divergentes.length ? [] : distBr?.categorias.map((c) => [c.code, c]) ?? []);
+  const brCat = new Map(distBr?.categorias.map((c) => [c.code, c]) ?? []);
   const doBr = (c: { code: string; v: number | null }) => { const b = brCat.get(c.code); return c.v !== null && b?.v ? c.v / b.v : null; };
   const motivoDoBr = (c: { code: string; v: number | null }) => { const b = brCat.get(c.code);
-    return por && DIMS_INFRA.has(por) ? "categoria própria de uma distribuidora: não existe a mesma categoria no restante do Brasil" : divergentes.length ? "fonte do recorte sem cobertura de toda a população" : !distBr ? "combinação sem cubo exato calculado" : c.v === null ? "categoria sem valor homologado no escopo" : !b || b.v === null ? "denominador nacional indisponível" : b.v === 0 ? "denominador nacional zero" : undefined; };
+    return por && DIMS_INFRA.has(por) ? "categoria própria de uma distribuidora: não existe a mesma categoria no restante do Brasil" : !distBr ? "combinação sem cubo exato calculado" : c.v === null ? "categoria sem valor homologado no escopo" : !b || b.v === null ? "denominador nacional indisponível" : b.v === 0 ? "denominador nacional zero" : undefined; };
   const unidade = UNIDADE[m];
   /* NUC-38 — ranking: sobre TODAS as categorias do escopo (não sobre linhas já exibidas); N/D e baldes técnicos (sem código, código
    * sem cadastro, ambíguo, sem o campo) nunca entram como zero nem como objeto; empates de nome mostram a distribuidora e o código. */
@@ -321,11 +336,16 @@ function Painel({ ds, item, cfg, cd, cdNacional, escopo, avancado, u, inventario
   };
   const filtroPick = (dim: string) => {
     const u1 = viaU(dim);
-    const val = u1 ? u[dim as "municipio" | "area"] : user.filtro[dim] ?? [];
+    const val = u1 ? [...u[dim as "municipio" | "area"], ...(user.filtro[dim] ?? [])] : user.filtro[dim] ?? [];
     const ok = compat.has(dim) || dimsExtra.includes(dim) || val.length > 0;
     return (
       <span key={dim} title={ok ? undefined : "Combinação sem cubo exato calculado: remova outro filtro para usar esta característica."} style={ok ? undefined : { opacity: 0.45, pointerEvents: "none" }}>
-        <MultiPick disabled={!ok} label={rot(dim)} options={ok ? opcoes(dim) : []} value={val} onChange={(v) => (u1 ? onU!({ [dim]: v }) : setFiltro(dim, v))} allLabel="Todos" testId={`filtro-${dim}`} width={dim === "municipio" ? 360 : 320} maxShown={400}
+        <MultiPick disabled={!ok} label={rot(dim)} options={ok ? opcoes(dim) : []} value={val} onChange={(v) => {
+            if (!u1) return setFiltro(dim, v);
+            // uma única navegação: territoriais válidos -> recorte universal; categorias técnicas -> característica
+            const uv = v.filter((c) => codigoUniversalValido(dim as "area", c)), fv = v.filter((c) => !codigoUniversalValido(dim as "area", c));
+            patch({ ...escreverUniversal({ [dim]: uv }), f: escreverRecorte({ ...user.filtro, [dim]: fv }) || null });
+          }} allLabel="Todos" testId={`filtro-${dim}`} width={dim === "municipio" ? 360 : 320} maxShown={400}
           footer={u1 ? <span>Mesmo filtro do recorte universal: vale para todos os ativos da tela.</span> : undefined} />
       </span>
     );
@@ -440,7 +460,7 @@ function Painel({ ds, item, cfg, cd, cdNacional, escopo, avancado, u, inventario
       )}
       {divergentes.length > 0 && (
         <p className={fu.aviso} role="status" data-testid="guarda-cobertura"><Info size={14} aria-hidden />
-          <span>A fonte com {Object.keys(terr).map((d) => ROTULO_UNIVERSAL[d as "area" | "municipio"].toLowerCase()).join(" e ")} não cobre toda a população deste ativo em {divergentes.length} distribuidora(s) do escopo{fora.length ? ` (sem ${fora.join(", ")})` : ""}: o total fica N/D e as categorias abaixo não incluem esses registros.</span>
+          <span>A fonte com {Object.keys(terr).map((d) => ROTULO_UNIVERSAL[d as "area" | "municipio"].toLowerCase()).join(" e ")} não cobre toda a população deste ativo em {divergentes.length} distribuidora(s) do escopo{fora.length ? ` (sem ${fora.join(", ")})` : ""}: os valores são o subtotal das entidades cobertas pela fonte, nunca o total do ativo.</span>
         </p>
       )}
       <div className={s.summary} data-testid="resumo">

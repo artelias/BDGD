@@ -116,7 +116,7 @@ test.describe("NUC-26/33 — Subestação, Alimentador e Conjunto no Explorar (s
   test("@mobile recorte universal no Explorar cabe na tela e mantém o valor", async ({ page }) => {
     await page.goto(`/explorar/?ativo=transformadores&escopo=dists&dists=26&u_sub=${SUB}&c=565`);
     const vw = page.viewportSize()!.width;
-    for (const id of ["filtro-sub", "chips-recorte", "valor-recorte"]) {
+    for (const id of ["explorar-universal-sub", "explorar-universal-chips", "valor-recorte"]) {
       const b = (await page.getByTestId(id).boundingBox())!;
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x + b.width).toBeLessThanOrEqual(vw + 1);
