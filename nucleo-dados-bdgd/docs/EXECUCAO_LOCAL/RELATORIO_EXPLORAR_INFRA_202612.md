@@ -205,3 +205,18 @@ Leitura:
 | E2E `infra-indicadores` (novo, desktop + celular) | 6/6 (1 expectativa do próprio teste corrigida: "Todos" ordena do maior para o menor) |
 | E2E `nuc65-area-inventario` (PR #39) | 2/2 |
 | E2E de regressão | nuc38-brasil 19 · infraestrutura-cartoes 7 · inventario-recorte 1 · inventario-controles 12 · nuc49-municipio 3 · nuc46-projecoes 5 · nuc50-bitola 2 · controles-fontes 109 · a11y 22 · tema 22, todos passando |
+
+## 7. Correções da auditoria independente (ChatGPT, 03/12) — sem reprocessar a BDGD
+
+| Ponto | Diagnóstico | Correção |
+|---|---|---|
+| P1 · população dos conjuntos (3.147 × 3.631) | Os 3.147 são exatamente os conjuntos com cadastro na BDGD 2025 e com apuração ANEEL em 2025; todos têm polígono e inventário. Os outros 484 códigos vêm do histórico de continuidade: só existem na apuração de 2022 a 2024 (último ano 2023: 403; 2024: 48; 2022: 33), não estão na BDGD 2025 nem na apuração de 2025 e provavelmente foram extintos ou renumerados | O produto publica `universo` (objetos, distribuidoras com cadastro, códigos só do histórico, com o último ano). A tela mostra os dois universos ("Universo: 3.147 conjuntos… Outros 484 códigos…"). Nada é inventado para os 484 |
+| P1 · extremos de consumidores/km MT | Razão aritmeticamente correta. 1.611 alimentadores têm rede MT abaixo de 100 m; 135 deles têm consumidores (ex.: 371:SOL01S1, 4.760 UC em 9,2 m; 31:SOL01S1, 3.794 UC em 20,9 m) | Valor mantido. Numerador e denominador aparecem ao lado do quociente; ⚠ com o texto "rede MT cadastrada de apenas X m… pode refletir cadastro incompleto"; contagem de alertas no resumo; coluna `alerta_<indicador>` no CSV. O limiar de 100 m só sinaliza: não exclui do ranking |
+| P1 · "fora do município predominante" | A fórmula contava km sem município como "fora" | O indicador virou dois, a partir do produto espacial exato (km por município de cada circuito): **Extensão em outros municípios (identificados)** e **Extensão sem município atribuído**. Com o predominante, as três parcelas somam 100% (conferido no Vitest). `pct_fora_predominante` deixa de existir |
+| P2 · aditividade das áreas | Ausência de sobreposição entre polígonos não verificada | A nota da soma diz "área acumulada dos objetos listados, não área geográfica única" |
+| Terminologia de cobertura | SUB em 71 DISTs e CTAT em 38 (com objetos reais) | O universo diz "em N das 99 distribuidoras; as demais publicaram a tabela vazia, o que não significa infraestrutura zero" |
+| P2 · ordenação no navegador | Até 27.883 valores ordenados no cliente (medido: ranking CTMT em 5,4 s no celular) | Mantido; Top 10 materializado fica como evolução se a medição piorar |
+
+Testes: Vitest `infra-indicadores` com 25 testes (novos: universo 3.147 + 484 = 3.631; alerta exatamente nas razões positivas com MT < 100 m;
+três parcelas de município somando 100%; componentes das razões). E2E: numerador e denominador, alerta em 31:SOL01S1 e universo dos
+conjuntos na tela.

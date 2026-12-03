@@ -107,6 +107,13 @@ test.describe("Explorar — família Infraestrutura", () => {
     rows.forEach((r, k) => { expect(r[2]).toBe(doc.objetos.chave[esperado[k]]); expect(r[4]).toBe(fmtNum(doc.valores.consumidores_por_km_mt[esperado[k]] as number, "UC/km")); });
     await expect(page.getByTestId("ind-metodo")).toContainText("consumidores ÷ rede MT (km)");
     await expect(page.getByTestId("ind-resumo")).toContainText("não aditivo");
+    // auditoria 03/12: numerador e denominador ao lado do quociente; extensão ínfima sinalizada, valor mantido
+    await expect(page.getByTestId("ind-comp-cab-0")).toContainText("Numerador");
+    await expect(page.getByTestId("ind-comp-cab-1")).toContainText("Denominador");
+    await page.getByTestId("ind-busca").fill("SOL01S1");
+    const linha = page.getByTestId("ind-linha-31:SOL01S1");
+    await expect(linha.getByTestId("ind-alerta")).toHaveAttribute("title", /cadastro incompleto/);
+    await expect(linha).toContainText(fmtNum(doc.valores.consumidores_por_km_mt[doc.objetos.chave.findIndex((c, i) => c === "SOL01S1" && doc.objetos.dist[i] === 31)] as number, "UC/km"));
   });
 
   test("Conjuntos: indisponíveis declarados (DEC/FEC aguarda o Preview C) e área em km² no ranking", async ({ page }) => {
@@ -116,6 +123,9 @@ test.describe("Explorar — família Infraestrutura", () => {
     const men = top(doc, "area_km2", "menores");
     await expect(page.getByTestId("ind-tabela").locator("tbody tr").first().locator("td").nth(4)).toHaveText(fmtNum(doc.valores.area_km2[men[0]] as number, "km²"));
     await expect(page.getByTestId("ind-indisponiveis")).toContainText("DEC/FEC");
+    // universo explícito: os 3.147 da BDGD 2025 e os códigos que só existem no histórico de continuidade
+    await expect(page.getByTestId("ind-universo")).toContainText("3.147 conjuntos");
+    await expect(page.getByTestId("ind-universo")).toContainText("484 códigos");
   });
 
   test("Por equipamento no Brasil: área simbólica N/D com motivo e área com alerta sinalizada, sem 'valor inválido'", async ({ page }) => {
