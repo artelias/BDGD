@@ -143,3 +143,41 @@ test.describe("Fatores associados por grupo (NUC-44)", () => {
     await expect(page.getByTestId("conf-hip-cluster")).toContainText("Benjamini–Hochberg");
   });
 });
+
+
+test.describe("NUC-43 — recortes auditáveis e seleção acessível", () => {
+  test("Brasil / distribuidora: gráfico, tabela e CSV mantêm mesmo universo e respondem à busca", async ({ page, request }) => {
+    const indice = (await (await request.get("/data/confiabilidade/indice.json")).json()) as { distribuidoras: Array<{dist:number;nome:string}> };
+    const epb = indice.distribuidoras.find((d) => d.dist === 6600);
+    expect(epb).toBeDefined();
+    await page.goto("/confiabilidade/?aba=grupos&ano=2025");
+    const sec = page.getByTestId("conf-grupos");
+    await expect(sec.getByTestId("gc-grafico")).toBeVisible();
+    await sec.getByTestId("gc-escopo").click();
+    await page.getByRole("option", { name: "Distribuidora", exact: true }).click();
+    await sec.getByTestId("gc-distribuidora").click();
+    await page.getByRole("option", { name: epb!.nome, exact: true }).click();
+    await expect(sec.getByTestId("gc-contagem")).not.toHaveText("0 conjuntos");
+    const primeira = sec.getByTestId("gc-tabela").locator("tbody tr").first();
+    await expect(primeira).toContainText(epb!.nome);
+    const [dl] = await Promise.all([page.waitForEvent("download"), sec.getByTestId("gc-csv").click()]);
+    const chunks: Buffer[] = [];
+    for await (const chunk of (await dl.createReadStream())!) chunks.push(Buffer.from(chunk));
+    const csv = Buffer.concat(chunks).toString("utf8");
+    expect(csv.split("\n")[0]).toContain("dist");
+    expect(csv.split("\n").slice(1).filter(Boolean).every((line) => line.startsWith("2025,6600,"))).toBe(true);
+    sec.getByTestId("gc-busca").fill("zzzz-nao-existe-cluster");
+    await expect(sec.getByTestId("gc-contagem")).toHaveText("0 conjuntos");
+    await expect(sec.getByTestId("gc-grafico")).toHaveCount(0);
+  });
+
+  test("nome do conjunto na tabela é acionável pelo teclado no Comparador A × B", async ({ page }) => {
+    await page.goto("/confiabilidade/?aba=grupos&ano=2025");
+    const linha = page.getByTestId("gc-tabela").locator("tbody tr").first();
+    const botao = linha.getByRole("button", { name: /Comparar conjunto/ });
+    await botao.focus();
+    await botao.press("Enter");
+    await expect.poll(() => params(page).get("aba")).toBe("comparar");
+    await expect.poll(() => params(page).get("a")).toMatch(/^\\d+-\\d+$/);
+  });
+});
