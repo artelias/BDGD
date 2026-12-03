@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { downloadText, EmptyState, LoadingBlock, useToast } from "@/components/ui/Feedback";
 import { Picker } from "@/components/ui/Picker";
 import { displayName, type Dataset } from "@/lib/dataset";
-import { useInventario } from "@/lib/data-context";
+import { useAsset, useInventario } from "@/lib/data-context";
 import { useInventarioNacional } from "@/lib/filtros-universais-hooks";
 import type { InventarioData } from "@/lib/types";
 import { fmt } from "@/lib/format";
@@ -17,13 +17,15 @@ export type Tipo = "sub" | "ctmt" | "ctat" | "conj";
 export const TITULO: Record<Tipo, string> = { sub: "Subestações", ctmt: "Alimentadores", ctat: "Circuitos de alta tensão", conj: "Conjuntos" };
 const SINGULAR: Record<Tipo, string> = { sub: "subestação", ctmt: "alimentador", ctat: "circuito", conj: "conjunto" };
 /** rótulo, unidade e casas: contagens por vínculo oficial deduplicado (equipamento -> instalação -> objeto) */
-export const METRICAS: Array<[string, string, "itens" | "km" | "kVA"]> = [
+export const METRICAS: Array<[string, string, "itens" | "km" | "kVA" | "m²" | "km²"]> = [
   ["consumidores", "Unidades consumidoras ativas", "itens"], ["alimentadores", "Alimentadores", "itens"], ["subestacoes", "Subestações que atendem", "itens"],
   ["trafo_dist", "Transformadores de distribuição", "itens"], ["trafo_dist_kva", "Potência dos transformadores de distribuição", "kVA"], ["trafo_forca", "Transformadores de força", "itens"],
   ["rede_mt_km", "Rede de média tensão", "km"], ["rede_bt_km", "Rede de baixa tensão", "km"], ["rede_at_km", "Rede de alta tensão", "km"], ["ramais_km", "Ramais de ligação", "km"],
   ["chaves", "Chaves", "itens"], ["religadores", "Religadores", "itens"], ["disjuntores", "Disjuntores", "itens"], ["reguladores", "Reguladores", "itens"],
   ["bancos_capacitores", "Bancos de capacitores", "itens"], ["iluminacao", "Pontos de iluminação pública", "itens"], ["geradores", "Geradores ativos", "itens"],
   ["barramentos", "Barramentos", "itens"], ["bays", "Bays", "itens"],
+  // NUC-48: geometria original, calculada offline (etl/bdgd2025/94_area_objetos.py); área OCUPADA pela instalação, não área atendida
+  ["area_m2", "Área da instalação (polígono SUB)", "m²"], ["area_km2", "Área do conjunto (polígono CONJ)", "km²"],
 ];
 export const ESPECIAL: Record<string, string> = { SEM_VINCULO: "Código sem cadastro correspondente", SEM_CODIGO: "Sem código informado", NA: "Sem o campo de vínculo" };
 const COLUNAS: Record<Tipo, string[]> = {
@@ -34,7 +36,7 @@ const COLUNAS: Record<Tipo, string[]> = {
 };
 /** NUC-34: além das colunas de referência (na ordem acima), todas as demais medidas que o inventário publica para o objeto. */
 const colunasDe = (tipo: Tipo, cols: string[]) => [...COLUNAS[tipo], ...METRICAS.map(([c]) => c).filter((c) => !COLUNAS[tipo].includes(c))].filter((c) => cols.includes(c));
-const medidaDe = (un: string) => (un === "km" ? "extensao_km" : un === "kVA" ? "potencia_kva" : "quantidade") as "extensao_km" | "potencia_kva" | "quantidade";
+const medidaDe = (un: string) => (un === "km" || un === "km²" ? "extensao_km" : un === "kVA" ? "potencia_kva" : "quantidade") as "extensao_km" | "potencia_kva" | "quantidade";
 /** Codex R4 #2: contagens de códigos DISTINTOS por objeto que se repetem entre objetos (um alimentador atende vários conjuntos):
  *  a soma entre linhas não é a contagem da distribuidora; total e participação ficam N/D com motivo. */
 export const NAO_ADITIVAS: Partial<Record<Tipo, Set<string>>> = { conj: new Set(["subestacoes", "alimentadores"]) };
@@ -56,11 +58,20 @@ export function recorteLista(tipo: Tipo, u: FiltroUniversal): RecorteLista {
 
 /** Linhas no formato nacional ([dist, ...colunas]) a partir de um inventário por DIST (mesma tabela, a DIST na frente). */
 type Fonte = { cols: string[]; rows: Array<Array<string | number | null>> };
-function fonteDaDist(inv: InventarioData | undefined, tipo: Tipo, dist: number): Fonte | null {
+function fonteDaDist(inv: InventarioData | undefined, tipo: Tipo, dist: number, attr?: AtributosObjeto): Fonte | null {
   const t = inv?.[tipo];
-  return t ? { cols: ["dist", ...t.cols], rows: t.rows.map((r) => [dist, ...r]) } : null;
+  if (!t) return null;
+  // atributo geométrico publicado (NUC-48): consulta pela chave (DIST, código); nada é calculado aqui
+  if (!attr) return { cols: ["dist", ...t.cols], rows: t.rows.map((r) => [dist, ...r]) };
+  const ic = t.cols.indexOf("chave");
+  const val = new Map(attr.rows.filter((r) => r[0] === dist).map((r) => [String(r[1]), r[2]]));
+  return { cols: ["dist", ...t.cols, attr.campos[2]], rows: t.rows.map((r) => [dist, ...r, val.get(String(r[ic])) ?? null]) };
 }
+interface AtributosObjeto { versao: string; campos: string[]; rows: Array<[number, string, number | null, string | null]> }
 const chaveLinha = (d: number, chave: string) => `${d}:${chave}`;
+/** NUC-49: município calculado espacialmente (offline, malha IBGE 2025); rótulo pelo critério de cada tipo de objeto */
+const ROTULO_MUN: Record<Tipo, string> = { sub: "Município da instalação", ctmt: "Município predominante (km de rede MT)", ctat: "Município predominante (km de rede AT)", conj: "Município predominante (área)" };
+interface MunicipioObjeto { campos: string[]; rows: Array<[number, string, string | null, number | null, ...unknown[]]>; nomes: Record<string, string>; criterio: string }
 
 /** NUC-34/38 — inventário Por equipamento no escopo escolhido no topo da tela: Brasil e Grupo listam os objetos de TODAS as
  *  distribuidoras do escopo (arquivo nacional por tipo, sem baixar os 99 inventários), com a coluna Distribuidora; Distribuidora
@@ -75,22 +86,31 @@ export function InventarioObjetos({ ds, tipo, dists: distsEscopo, u = UNIVERSAL_
   const uma = visiveis.length === 1 ? visiveis[0] : null;
   // uma DIST: o inventário dela; várias: o arquivo nacional do tipo (e o de subestações, para o nome da SE do alimentador)
   const inv = useInventario(uma);
+  const attr = useAsset<AtributosObjeto>(uma !== null && (tipo === "sub" || tipo === "conj") ? `inventario/atributos/${tipo}.json` : null);
+  const munAttr = useAsset<MunicipioObjeto>(uma !== null ? `inventario/atributos/${tipo}_municipio.json` : null);
   const nac = useInventarioNacional(uma === null && dists.length ? tipo : null);
   const nacSub = useInventarioNacional(uma === null && dists.length && tipo === "ctmt" ? "sub" : null);
   const chaveVis = visiveis.join(",");
   const fonte = useMemo<Fonte | null>(() => {
-    if (uma !== null) return fonteDaDist(inv.data, tipo, uma);
+    if (uma !== null) {
+      const f = fonteDaDist(inv.data, tipo, uma, attr.data);
+      if (!f || !munAttr.data) return f;
+      // consulta por chave (DIST, código) do produto espacial publicado; ausente -> nada é inferido
+      const ic = f.cols.indexOf("chave"), m = munAttr.data;
+      const val = new Map(m.rows.filter((r) => r[0] === uma).map((r) => [String(r[1]), [r[2] ? m.nomes[r[2]] ?? r[2] : null, r[3]] as const]));
+      return { cols: [...f.cols, "mun_espacial", "mun_espacial_fracao"], rows: f.rows.map((r) => { const v = val.get(String(r[ic])); return [...r, v?.[0] ?? null, v?.[1] ?? null]; }) };
+    }
     if (!nac.data) return null;
     const S = new Set(chaveVis.split(",").map(Number));
     return { cols: nac.data.cols, rows: nac.data.rows.filter((r) => S.has(r[0] as number)) };
-  }, [uma, inv.data, nac.data, tipo, chaveVis]);
+  }, [uma, inv.data, attr.data, munAttr.data, nac.data, tipo, chaveVis]);
   const subNome = useMemo(() => {
     const m = new Map<string, string>();
     if (uma !== null) for (const r of inv.data?.sub?.rows ?? []) m.set(chaveLinha(uma, String(r[0])), String(r[1] ?? ""));
     else if (nacSub.data) { const ic = nacSub.data.cols.indexOf("chave"), inome = nacSub.data.cols.indexOf("nome"); for (const r of nacSub.data.rows) m.set(chaveLinha(r[0] as number, String(r[ic])), String(r[inome] ?? "")); }
     return m;
   }, [uma, inv.data, nacSub.data]);
-  const carregando = uma !== null ? inv.loading : nac.loading;
+  const carregando = uma !== null ? inv.loading || attr.loading : nac.loading;
   const erro = uma !== null ? inv.error : nac.error;
   return (
     <section className={s.inv} aria-labelledby="inv-titulo" data-testid="inventario">
@@ -163,6 +183,12 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
   const meta = (c: string) => METRICAS.find((x) => x[0] === c)!;
   const nomeDe = (x: { chave: string; nome: string }) => ESPECIAL[x.chave] ?? (x.nome || x.chave);
   const subDe = (x: { dist: number; r: Array<string | number | null> }) => subNome.get(chaveLinha(x.dist, String(x.r[t.cols.indexOf("sub")])));
+  const iMun = t.cols.indexOf("mun_espacial"), iMunF = t.cols.indexOf("mun_espacial_fracao");
+  const temMun = iMun >= 0;
+  const munDe = (x: { r: Array<string | number | null> }) => {
+    const n = temMun ? x.r[iMun] : null, f = iMunF >= 0 ? x.r[iMunF] : null;
+    return n ? `${n}${typeof f === "number" && f < 0.9995 ? ` · ${(f * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : ""}` : null;
+  };
   const exportCSV = () => {
     const distsCsv = [...new Set(linhas.map((x) => x.dist))];
     const nome = `bdgd_2025-12-31_inventario_${tipo}_${distsCsv.length === 1 ? distsCsv[0] : `${distsCsv.length}-distribuidoras`}.csv`;
@@ -191,6 +217,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
               {multi && <th scope="col">Distribuidora</th>}
               <th scope="col" style={multi ? ESQ : undefined}>{SINGULAR[tipo][0].toUpperCase() + SINGULAR[tipo].slice(1)}</th>
               {tipo === "ctmt" && <th scope="col">Subestação</th>}
+              {temMun && <th scope="col" style={{ textAlign: "left" }} data-testid="inv-mun-cab">{ROTULO_MUN[tipo]}</th>}
               {ativoSel && <th scope="col" data-testid="inv-part-cab">Participação em {meta(ativoSel)[1].toLowerCase()}</th>}
               {cols.map((c) => (
                 <th key={c} scope="col" aria-sort={(ativoSel ?? ord) === c ? "descending" : "none"}>
@@ -206,6 +233,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
                 {multi && <td title={`DIST ${x.dist}`}>{sigla(x.dist)}</td>}
                 <td style={multi ? ESQ : undefined}><span className={s.invName} title={nomeDe(x)}>{nomeDe(x)}</span>{!(x.chave in ESPECIAL) && <span className={s.code} style={{ marginLeft: 0 }}>{x.chave}</span>}</td>
                 {tipo === "ctmt" && <td style={{ textAlign: "left" }}>{subDe(x) || <span className="faint">—</span>}</td>}
+                {temMun && <td style={{ textAlign: "left" }}>{munDe(x) ?? <span className="faint">—</span>}</td>}
                 {ativoSel && <td>{(() => { const v = x.get(ativoSel); return typeof v === "number" && denPart > 0 ? pctTxt(v / denPart) : <span className="faint">—</span>; })()}</td>}
                 {cols.map((c) => <td key={c}>{x.get(c) === null ? <span className="faint" title="nenhum registro vinculado">—</span> : fmt(x.get(c), medidaDe(meta(c)[2]))}</td>)}
               </tr>
@@ -216,6 +244,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
               {multi && <td />}
               <th scope="row" style={multi ? ESQ : undefined}>Total de {reais.length.toLocaleString("pt-BR")} {TITULO[tipo].toLowerCase()} com vínculo{multi ? ` (${nDists} distribuidoras)` : ""}</th>
               {tipo === "ctmt" && <td />}
+              {temMun && <td />}
               {ativoSel && <td>{totVin[ativoSel] !== null ? pctTxt(cob(ativoSel)) : "N/D"}</td>}
               {cols.map((c) => <td key={c} data-testid={`inv-total-${c}`} title={naoAd.has(c) ? MOTIVO_NAO_ADITIVA : totVin[c] === null ? `nenhum registro deste ativo ${multi ? "nas distribuidoras do escopo" : "na distribuidora"}` : undefined}>{naoAd.has(c) ? <>N/D<span className="sr-only">: {MOTIVO_NAO_ADITIVA}</span></> : totVin[c] === null ? "N/D" : fmt(totVin[c], medidaDe(meta(c)[2]))}</td>)}
             </tr>
@@ -224,6 +253,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
                 {multi && <td />}
                 <th scope="row" style={multi ? ESQ : undefined}>Sem vínculo identificável ({[...new Set(especiais.map((x) => ESPECIAL[x.chave].toLowerCase()))].join("; ")})</th>
                 {tipo === "ctmt" && <td />}
+                {temMun && <td />}
                 {ativoSel && <td />}
                 {cols.map((c) => <td key={c} data-testid={`inv-semvinculo-${c}`}>{naoAd.has(c) || totEsp[c] === null ? <span className="faint">—</span> : fmt(totEsp[c], medidaDe(meta(c)[2]))}</td>)}
               </tr>
@@ -232,6 +262,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
               {multi && <td />}
               <th scope="row" style={multi ? ESQ : undefined}>Cobertura do vínculo</th>
               {tipo === "ctmt" && <td />}
+              {temMun && <td />}
               {ativoSel && <td />}
               {cols.map((c) => <td key={c} data-testid={`inv-cobertura-${c}`}>{naoAd.has(c) ? "N/D" : pctTxt(cob(c))}</td>)}
             </tr>
@@ -251,7 +282,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
             {METRICAS.filter(([c]) => t.cols.includes(c)).map(([c, label, un]) => (
               <div key={c} className={s.detailItem}>
                 <div className={s.detailLabel}>{label}</div>
-                <div className={s.detailValue}>{fmt(sel.get(c), un === "km" ? "extensao_km" : un === "kVA" ? "potencia_kva" : "quantidade")}{un !== "itens" && <span className="caption"> {un}</span>}</div>
+                <div className={s.detailValue}>{fmt(sel.get(c), medidaDe(un))}{un !== "itens" && <span className="caption"> {un}</span>}</div>
               </div>
             ))}
           </div>
