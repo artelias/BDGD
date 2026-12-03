@@ -154,6 +154,12 @@ export function Benchmarking({ indice, e }: { indice: Indice; e: EstadoConf }) {
         )}
         <p className={s.nota}><Info size={13} aria-hidden />Um {I} absoluto menor num território mais favorável não indica rede ou operação melhor. Por isso o ranking traz o contexto ao lado e a opção de ordenar pela diferença para a mediana dos pares semelhantes. Nenhuma ordenação aqui é evidência de eficiência causal.</p>
       </div>
+
+      <div className={s.bloco} style={{ marginTop: 28 }} data-testid="bench-link-grupos">
+        <p className={s.blocoTitulo}>Grupos comparáveis (clusters de contexto operacional)</p>
+        <p className={s.blocoSub}>Os cinco grupos, o gráfico por grupo, a posição de cada conjunto entre os pares e as referências reais de excelência e de evolução estão na aba própria.</p>
+        <button type="button" className={s.link} onClick={() => e.set({ aba: "grupos" }, true)}>Abrir Grupos comparáveis →</button>
+      </div>
     </>
   );
 }

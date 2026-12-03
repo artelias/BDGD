@@ -1,0 +1,145 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/* NUC-41/42/43/44/45 — grupos de contexto na Confiabilidade. Valores conferidos contra o produto publicado (clusters/*.json). */
+const params = (page: Page) => new URL(page.url()).searchParams;
+type Produto = { grupos: Array<{ id: number; rotulo: string }>; excelencia: Record<string, { validada: boolean; dist?: number; c?: string; n?: string }>; metodo: { k: number } };
+
+test.describe("Comparador A × B — referências automáticas no seletor Empresa B (NUC-45)", () => {
+  test.setTimeout(180_000);
+
+  test("antes de A: Empresa B mantém as distribuidoras e as referências aparecem desabilitadas", async ({ page }) => {
+    await page.goto("/confiabilidade/?aba=comparar");
+    await page.getByTestId("conf-b-dist").click();
+    await expect(page.getByRole("option", { name: /Benchmarking do cluster/ })).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("option", { name: /Melhorou 2024→2025/ })).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("option", { name: "Energisa AC" })).toBeVisible();
+    await page.keyboard.press("Escape");
+  });
+
+  test("Benchmarking do cluster: A contra mediana e quartis do seu grupo, rotulado como referência estatística", async ({ page, request }) => {
+    const p: Produto = await (await request.get("/data/confiabilidade/clusters/clusters.json")).json();
+    const t = await (await request.get("/data/confiabilidade/clusters/conjuntos.json")).json();
+    const ix = Object.fromEntries((t.campos as string[]).map((c, i) => [c, i]));
+    const a = (t.linhas as unknown[][]).find((r) => r[ix.ano] === 2025 && typeof r[ix.cl] === "number" && (r[ix.cl] as number) > 0 && r[ix.des])!;
+    await page.goto(`/confiabilidade/?aba=comparar&ano=2025&a=${a[ix.dist]}-${a[ix.c]}`);
+    await page.getByTestId("conf-b-dist").click();
+    await page.getByRole("option", { name: /Benchmarking do cluster/ }).click();
+    await expect.poll(() => params(page).get("bref")).toBe("cluster");
+    const bloco = page.getByTestId("conf-ref-cluster");
+    await expect(bloco).toContainText("não é uma empresa nem um conjunto real");
+    await expect(page.getByTestId("conf-ref-cluster-grupo")).toContainText(p.grupos.find((g) => g.id === a[ix.cl])!.rotulo);
+    await expect(page.getByTestId("conf-lado-b")).toContainText("Benchmarking do cluster de A");
+    await expect(page.getByTestId("conf-ref-cluster-tabela").locator("tbody tr")).toHaveCount(14);
+  });
+
+  test("Ideal (evolução): B real sugerido, A e B em 2024 e 2025 com Δ e aviso de não causalidade; troca de candidato", async ({ page, request }) => {
+    const ev = await (await request.get("/data/confiabilidade/clusters/evolucao.json")).json();
+    const [chave, cands] = Object.entries(ev.candidatos as Record<string, Array<{ dist: number; c: string; n: string }>>).find(([, v]) => v.length >= 2)!;
+    const [d, c] = chave.split(":");
+    await page.goto(`/confiabilidade/?aba=comparar&ano=2025&a=${d}-${c}`);
+    await page.getByTestId("conf-b-dist").click();
+    await page.getByRole("option", { name: /Melhorou 2024→2025/ }).click();
+    await expect.poll(() => params(page).get("b")).toBe(`${cands[0].dist}-${cands[0].c}`);
+    expect(params(page).get("bref")).toBe("ideal");
+    await expect(page.getByTestId("conf-lado-b")).toContainText(cands[0].n);
+    const ev2 = page.getByTestId("conf-evolucao");
+    await expect(ev2).toContainText("A e B em 2024 e 2025");
+    await expect(ev2).toContainText("Não comprovam que causaram a melhora");
+    await expect(page.getByTestId("conf-evolucao-tabela").locator("thead")).toContainText("Δ B");
+    await page.getByTestId("conf-b-conj").click();
+    await page.getByRole("option", { name: cands[1].n }).first().click();
+    await expect.poll(() => params(page).get("b")).toBe(`${cands[1].dist}-${cands[1].c}`);
+  });
+
+  test("Distribuidoras reais: comparação manual sem mudanças (sem bref)", async ({ page }) => {
+    await page.goto("/confiabilidade/?aba=comparar&ano=2025&a=26-12589&b=26-12589");
+    await expect(page.getByTestId("conf-comp-qualidade")).toBeVisible();
+    expect(params(page).get("bref")).toBeNull();
+    await expect(page.getByTestId("conf-ref-cluster")).toHaveCount(0);
+  });
+});
+
+test.describe("Aba Grupos comparáveis (NUC-43, homologação de 03/12)", () => {
+  test.setTimeout(120_000);
+  type Perfil = { grupos: Array<{ id: number; perfil: Record<string, Record<string, { n: number; mediana: number } | null>> }>; excelencia: Record<string, { validada: boolean; dist?: number; c?: string; n?: string }> };
+
+  test("a aba aparece na navegação logo depois do mapa e mostra os grupos com conjuntos e DEC mediano do produto", async ({ page, request }) => {
+    const P = (await (await request.get("/data/confiabilidade/clusters/clusters.json")).json()) as Perfil;
+    await page.goto("/confiabilidade/");
+    await page.getByRole("radio", { name: "Grupos comparáveis" }).click();
+    await expect.poll(() => params(page).get("aba")).toBe("grupos");
+    await expect(page.getByTestId("grupos-cards")).toBeVisible();
+    const reais = P.grupos.filter((g) => g.id > 0);
+    expect(reais.length).toBe(5);
+    for (const g of reais) {
+      const pf = g.perfil["2025"];
+      await expect(page.getByTestId(`grupo-n-${g.id}`)).toHaveText(pf.uc!.n.toLocaleString("pt-BR"));
+      await expect(page.getByTestId(`grupo-dec-${g.id}`)).toHaveText(pf.dec!.mediana.toLocaleString("pt-BR", { maximumFractionDigits: 2 }));
+    }
+    // o grupo filtra o gráfico e a tabela (mesmo universo)
+    await page.getByTestId("grupo-filtrar-2").click();
+    await expect(page.getByTestId("gc-tabela").locator("tbody tr td:nth-child(2)").first()).toContainText("G2");
+  });
+
+  test("link direto com conjunto em foco: posição entre os pares e acesso ao Comparador com a excelência e com quem melhorou", async ({ page, request }) => {
+    const P = (await (await request.get("/data/confiabilidade/clusters/clusters.json")).json()) as Perfil;
+    const ev = (await (await request.get("/data/confiabilidade/clusters/evolucao.json")).json()) as { candidatos: Record<string, Array<{ dist: number; c: string }>> };
+    const [d, c] = Object.keys(ev.candidatos).find((k) => ev.candidatos[k].length)!.split(":");
+    await page.goto(`/confiabilidade/?aba=grupos&ano=2025&foco=${d}-${c}`);
+    await expect(page.getByTestId("ag-foco-resultado")).toBeVisible();
+    await expect(page.getByTestId("ag-posicao")).toHaveText(/^\d+º de \d+$|^N\/D$/);
+    await page.getByTestId("ag-cmp-evolucao").click();
+    await expect.poll(() => params(page).get("aba")).toBe("comparar");
+    expect(params(page).get("a")).toBe(`${d}-${c}`);
+    expect(params(page).get("bref")).toBe("ideal");
+    expect(params(page).get("b")).toBe(`${ev.candidatos[`${d}:${c}`][0].dist}-${ev.candidatos[`${d}:${c}`][0].c}`);
+    await expect(page.getByTestId("conf-evolucao")).toBeVisible();
+    // a excelência do grupo do conjunto (se validada) também leva ao Comparador
+    await page.goto(`/confiabilidade/?aba=grupos&ano=2025&foco=${d}-${c}`);
+    const exc = page.getByTestId("ag-cmp-excelencia");
+    if (await exc.count()) { await exc.click(); await expect.poll(() => params(page).get("aba")).toBe("comparar"); expect(params(page).get("b")).toMatch(/^\d+-\d+$/); }
+    expect(Object.values(P.excelencia).filter((x) => x.validada).length).toBe(5);
+  });
+
+  test("Benchmarking continua com acesso à aba de grupos", async ({ page }) => {
+    await page.goto("/confiabilidade/?aba=benchmarking&ano=2025");
+    await page.getByTestId("bench-link-grupos").getByRole("button").click();
+    await expect.poll(() => params(page).get("aba")).toBe("grupos");
+  });
+
+  test("@mobile grupos legíveis no celular, sem rolagem horizontal da página", async ({ page }) => {
+    await page.goto("/confiabilidade/?aba=grupos&ano=2025");
+    await expect(page.getByTestId("grupo-card-1")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe("Grupos comparáveis X/Y/Z (NUC-43)", () => {
+  test("eixos trocam a visualização sem mudar os grupos; tabela paginada, busca e CSV do mesmo universo", async ({ page }) => {
+    await page.goto("/confiabilidade/?aba=grupos&ano=2025");
+    const sec = page.getByTestId("conf-grupos");
+    await sec.scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("gc-grafico")).toBeVisible();
+    const grupos0 = await page.getByTestId("gc-tabela").locator("tbody tr td:nth-child(2)").allInnerTexts();
+    await page.getByTestId("gc-x").click(); await page.getByRole("option", { name: "Densidade (UC/km²)" }).click();
+    await page.getByTestId("gc-y").click(); await page.getByRole("option", { name: "Religadores por 100 km MT" }).click();
+    expect(await page.getByTestId("gc-tabela").locator("tbody tr td:nth-child(2)").allInnerTexts()).toEqual(grupos0);   // grupos não mudam
+    await expect(page.getByTestId("gc-tabela").locator("tbody tr")).toHaveCount(50);
+    await page.getByTestId("gc-mais").click();
+    await expect(page.getByTestId("gc-tabela").locator("tbody tr")).toHaveCount(100);
+    await expect(sec).toContainText("Visualização 2D");
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("gc-csv").click()]);
+    expect(dl.suggestedFilename()).toContain("grupos_comparaveis_2025");
+  });
+});
+
+test.describe("Fatores associados por grupo (NUC-44)", () => {
+  test("hipóteses nacionais preservadas e camada por grupo com amostra, IC e q-valor", async ({ page }) => {
+    await page.goto("/confiabilidade/?aba=fatores");
+    await expect(page.getByTestId("conf-hipoteses")).toBeVisible();
+    const t = page.getByTestId("hc-tabela");
+    await t.scrollIntoViewIfNeeded();
+    await expect(t.locator("tbody tr").first()).toBeVisible();
+    await expect(page.getByTestId("conf-hip-cluster")).toContainText("Benjamini–Hochberg");
+  });
+});

@@ -7,13 +7,14 @@ import p from "@/components/pages/pages.module.css";
 import { Benchmarking } from "./Benchmarking";
 import { Comparador } from "./Comparador";
 import { Fatores } from "./Fatores";
+import { AbaGrupos } from "./AbaGrupos";
 import { MetodologiaConf } from "./MetodologiaConf";
 import { VisaoMapa } from "./VisaoMapa";
 import s from "./conf.module.css";
 
 const ANOS_VAZIO: number[] = [];
 const ABAS: Array<{ value: Aba; label: string }> = [
-  { value: "mapa", label: "Mapa e conjuntos" }, { value: "comparar", label: "Comparar A × B" }, { value: "benchmarking", label: "Benchmarking" },
+  { value: "mapa", label: "Mapa e conjuntos" }, { value: "grupos", label: "Grupos comparáveis" }, { value: "comparar", label: "Comparar A × B" }, { value: "benchmarking", label: "Benchmarking" },
   { value: "fatores", label: "Fatores associados" }, { value: "metodologia", label: "Metodologia" },
 ];
 
@@ -32,6 +33,7 @@ export function Confiabilidade() {
       ) : <>
         <div className={s.tabs}><Segmented label="Seção da Confiabilidade" value={e.aba} onChange={(v) => e.set({ aba: v === "mapa" ? null : v }, true)} options={ABAS} /></div>
         {e.aba === "mapa" && <VisaoMapa indice={indice.dados} e={e} />}
+        {e.aba === "grupos" && <AbaGrupos indice={indice.dados} e={e} />}
         {e.aba === "comparar" && <Comparador indice={indice.dados} e={e} />}
         {e.aba === "benchmarking" && <Benchmarking indice={indice.dados} e={e} />}
         {e.aba === "fatores" && <Fatores indice={indice.dados} e={e} />}
