@@ -28,6 +28,15 @@ type Empresa={
 type Carteira={schema:string;competencia_bdgd:string;empresas:Empresa[];
  cobertura_postes_piloto:{estoque:number;com_preco:number;pct:number}};
 type PddRanking={schema:string;anos:number[];por_ano:Record<string,{id:string;sigla:string;uf:string;cnpj:string;ano:number;planejado_centavos:number;realizado_centavos:number|null;execucao_pct:number|null;posicao:number}[]>};
+type CoberturaNacional = {
+ schema: "cobertura-economica-nacional-v1";
+ resumo:{bdgd_distribuidoras:number;com_brr_divulgada:number;piloto_precificacao_auditado:number;com_preco_compativel:number;piloto_sem_preco:number;fora_do_piloto:number};
+ distribuidoras:{
+  dist:number;nome:string;sigla:string;grupo:string;ufs:string[];
+  brr:{status:"valor_divulgado"|"nao_catalogada";valor_liquido_milhoes:number|null;data_ultima_revisao:string|null;fonte:string|null};
+  custo_referencial:{status:"precificacao_parcial"|"piloto_sem_precos"|"nao_avaliado_no_piloto";categorias_auditadas:number|null;postes_estoque:number|null;postes_com_preco:number|null;cobertura_postes_pct:number|null};
+ }[];
+};
 type Brr={dist:number;empresa:string;brr_liquida_milhoes:number;ultima_revisao:string;
  proxima_revisao:string;fonte:string;brr_bruta_milhoes:number|null;brr_bruta_fonte:string|null};
 const money=(n:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(n);
@@ -66,9 +75,12 @@ export function PainelInvestimentos(){
  const [ano,setAno]=useState("auto");
  const [tipo,setTipo]=useState("*");
  const [classe,setClasse]=useState("*");
+ const [abrirMatriz,setAbrirMatriz]=useState(false);
+ const [filtroMatriz,setFiltroMatriz]=useState("todos");
  const man=useAsset<PddIndex>("investimentos/pdd/index.json");
  const carteira=useAsset<Carteira>("inteligencia-patrimonial/carteira-economica.json");
  const brr=useAsset<Brr[]>("inteligencia-patrimonial/brr-divulgada.json");
+ const nacional=useAsset<CoberturaNacional>("investimentos/cobertura-nacional.json");
  const rankings=useAsset<PddRanking>(man.data?.status==="publicado"?"investimentos/pdd/ranking.json":null);
  const pddIndex=man.data ? validarPddIndex(man.data) : null;
  const valido=pddIndex?.status==="publicado";
@@ -83,6 +95,16 @@ export function PainelInvestimentos(){
  const rankAno=(filtroAno!=="*"&&tipo==="*"&&classe==="*")?rankings.data?.por_ano[String(filtroAno)]??null:null;
  const emp=carteira.data?.empresas.find(x=>x.dist===dist)??null;
  const empresaBrr=brr.data?.find(x=>x.dist===dist)??null;
+ const linhasMatriz=nacional.data?.distribuidoras.filter(x=>
+   filtroMatriz==="todos" ||
+   (filtroMatriz==="brr" && x.brr.status==="valor_divulgado") ||
+   (filtroMatriz==="piloto" && x.custo_referencial.status!=="nao_avaliado_no_piloto") ||
+   (filtroMatriz==="precificado" && x.custo_referencial.status==="precificacao_parcial") ||
+   (filtroMatriz==="fora" && x.custo_referencial.status==="nao_avaliado_no_piloto")
+ )??[];
+ const situacaoCusto=(s:CoberturaNacional["distribuidoras"][number]["custo_referencial"]["status"])=>
+   s==="precificacao_parcial"?"Parcial (preço documental)":
+   s==="piloto_sem_precos"?"Piloto auditado, custo N/D":"Fora do piloto de precificação";
 
  const troca=(x:Aba)=>{setAba(x);};
  const avisoPdd=man.error?"Falha de acesso ao manifesto PDD: "+man.error:
@@ -110,6 +132,68 @@ export function PainelInvestimentos(){
     <Stat name="PDD — investimentos" value={valido?integer(pddIndex?.agentes_distintos??0)+" agentes":"Em validação"}
       detail="Plano de desenvolvimento da distribuição; não é preço unitário do equipamento"/>
    </div>
+   <Block title="Cobertura econômica nacional — o que já está documentado">
+    {nacional.error?<EmptyState title="Matriz nacional indisponível">{nacional.error}</EmptyState>:
+     !nacional.data?<LoadingBlock label="Carregando matriz de cobertura econômica"/>:
+     <>
+      <div className={css.cards} data-testid="cobertura-nacional-resumo">
+       <Stat name="Distribuidoras BDGD 2025" value={integer(nacional.data.resumo.bdgd_distribuidoras)}
+         detail="Universo físico nacional; não significa cobertura de preços"/>
+       <Stat name="Com BRR catalogada neste módulo" value={integer(nacional.data.resumo.com_brr_divulgada)}
+         detail="BRR divulgada de empresas Energisa; demais BRRs não foram pesquisadas integralmente"/>
+       <Stat name="Inventário avaliado no piloto" value={integer(nacional.data.resumo.piloto_precificacao_auditado)}
+         detail="EAC, EMR e EPB; cobertura de ativos documentada por 21 categorias"/>
+       <Stat name="Com custo documental parcial" value={integer(nacional.data.resumo.com_preco_compativel)}
+         detail="EAC e EPB; somente postes de especificações conciliadas"/>
+      </div>
+      <div className={css.warning}>
+       <strong>Não catalogado ≠ inexistente.</strong> Nas outras distribuidoras, os custos não foram
+       avaliados no piloto; a ausência de BRR aqui não significa BRR zero. Os valores regulatórios
+       divulgados têm datas de revisão diferentes e não são somados.
+      </div>
+      <div className={css.controls}>
+       <button className={css.button} type="button" aria-expanded={abrirMatriz}
+         aria-controls="matriz-cobertura-economica" onClick={()=>setAbrirMatriz(v=>!v)}>
+         {abrirMatriz?"Ocultar matriz das distribuidoras":"Ver matriz das 99 distribuidoras"}
+       </button>
+       <a className={css.button} download href={DATA_ROOT+"/investimentos/cobertura-nacional.csv"}>
+         Exportar cobertura nacional (CSV)
+       </a>
+       <Link href="/metodologia/#economia-estoque">Metodologia de cobertura financeira</Link>
+      </div>
+      {abrirMatriz&&<div id="matriz-cobertura-economica" className={css.section} data-testid="matriz-cobertura-nacional">
+        <div className={css.controls}>
+          <label>Disponibilidade econômica
+           <select aria-label="Filtro da cobertura nacional" value={filtroMatriz} onChange={e=>setFiltroMatriz(e.target.value)}>
+            <option value="todos">Todas as distribuidoras (99)</option>
+            <option value="brr">Com BRR catalogada (9)</option>
+            <option value="piloto">No piloto patrimonial (3)</option>
+            <option value="precificado">Com custo documental parcial (2)</option>
+            <option value="fora">Fora do piloto (96)</option>
+           </select>
+          </label>
+          <span className={css.note}>Empresas exibidas: {integer(linhasMatriz.length)}</span>
+        </div>
+        <div className={css.scroll}>
+          <table className={css.table}>
+            <thead><tr><th>DIST</th><th>Distribuidora</th><th>UF</th><th>BRR neste módulo</th><th>Custo do estoque BDGD</th><th>Cobertura de postes</th></tr></thead>
+            <tbody>{linhasMatriz.map(x=><tr key={x.dist}>
+              <td>{x.dist}</td><th scope="row">{x.nome}</th><td>{x.ufs.join(", ")}</td>
+              <td>{x.brr.status==="valor_divulgado"?
+                  <>{x.brr.valor_liquido_milhoes!==null?"R$ "+integer(x.brr.valor_liquido_milhoes,2)+" mi":"N/D"}
+                    <span className={css.note}> · revisão {x.brr.data_ultima_revisao?dateBR(x.brr.data_ultima_revisao):"N/D"}</span></>
+                  :"Não catalogada"}</td>
+              <td>{situacaoCusto(x.custo_referencial.status)}</td>
+              <td>{x.custo_referencial.cobertura_postes_pct===null?"N/D":
+                pct(x.custo_referencial.cobertura_postes_pct)}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <p className={css.note}>Fonte física BDGD de 2025; BRR somente dos registros divulgados e cadastrados neste módulo.
+        Para os 96 fora do piloto, N/D significa ausência de avaliação local, não ausência de patrimônio.</p>
+      </div>}
+     </>}
+   </Block>
    <Block title="Quatro dimensões financeiras que não devem ser confundidas">
     <div className={css.steps}>
      <div className={css.step}><strong>01 · Infraestrutura física</strong><p className={css.note}>BDGD: redes, postes, transformadores e equipamentos existentes; unidade e data-base específicas.</p></div>
