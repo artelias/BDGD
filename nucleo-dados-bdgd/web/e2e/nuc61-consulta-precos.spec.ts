@@ -42,7 +42,7 @@ test.describe("NUC-61 — consulta rápida de preços de distribuição", () => 
     await painel.getByRole("combobox", { name: "Natureza da fonte de preço" }).selectOption("orcamento");
     await expect(painel).toContainText("11 referências correspondentes");
     await painel.getByRole("combobox", { name: "Tipo de ativo para consulta de preços" }).selectOption("conjuntos_aereos");
-    await expect(painel).toContainText("1 referências correspondentes");
+    await expect(painel).toContainText("1 referência correspondente");
     await expect(painel).toContainText("52.356,24");
     await expect(painel).toContainText("não contratado");
     await expect(painel).toContainText("poste, acessórios e cabine");
