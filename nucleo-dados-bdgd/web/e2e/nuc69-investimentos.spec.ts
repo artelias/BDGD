@@ -80,4 +80,21 @@ test.describe("NUC-69 — inteligência econômica e investimentos",()=>{
    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
    expect(overflow).toBeLessThanOrEqual(1);
  });
+
+ test("metodologia econômica única cobre fontes, cálculo, lacunas e governança",async({page})=>{
+   await page.goto("/metodologia/#economia");
+   const sec=page.getByTestId("metodologia-economica");
+   await expect(sec).toBeVisible();
+   for(const id of ["economia-pdd","economia-brr","economia-estoque","economia-custos","economia-contabil","economia-governanca"]){
+     await expect(sec.locator("#"+id)).toHaveCount(1);
+   }
+   await expect(sec.getByTestId("economia-pdd-proveniencia")).toContainText("Estado da ingestão PDD:");
+   await expect(sec.getByRole("link",{name:"PDD/ANEEL"})).toHaveAttribute("href","https://dadosabertos.aneel.gov.br/dataset/pdd");
+   await expect(sec.getByRole("link",{name:"RI da Energisa"})).toHaveAttribute("href",/ri\.energisa\.com\.br/);
+   await expect(sec.getByRole("link",{name:"BPR Subestações"})).toHaveAttribute("href",/dadosabertos\.aneel\.gov\.br/);
+   await expect(sec).toContainText("Classe C");
+   await expect(sec).toContainText("Sem referência = custo N/D, não R$ 0.");
+   await expect(sec).toContainText("custo incremental e R$/km são N/D");
+   await expect(sec).toContainText("não são a mesma grandeza");
+ });
 });
