@@ -12,8 +12,9 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "validate:data": "node scripts/validate-assets.mjs",
+    "check:carteira-economica": "node scripts/gerar-carteira-economica.mjs --check",
     "predev": "node scripts/copy-maplibre-worker.mjs && node scripts/motor-v2-gate.mjs && node scripts/patrimonio-precos.mjs",
-    "prebuild": "node scripts/copy-maplibre-worker.mjs && node scripts/motor-v2-gate.mjs && node scripts/patrimonio-precos.mjs",
+    "prebuild": "node scripts/copy-maplibre-worker.mjs && node scripts/motor-v2-gate.mjs && node scripts/patrimonio-precos.mjs && node scripts/gerar-carteira-economica.mjs --check",
     "postbuild": "node scripts/flatten-segment-prefetch.mjs out"
   },
   "dependencies": {
