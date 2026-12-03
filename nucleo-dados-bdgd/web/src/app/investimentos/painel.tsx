@@ -64,7 +64,7 @@ export function PainelInvestimentos(){
  const [aba,setAba]=useState<Aba>(abas.some(x=>x.id===inicial)?inicial as Aba:"visao");
  const [dist,setDist]=useState(6600);
  const [pddAgente,setPddAgente]=useState("brasil");
- const [ano,setAno]=useState("*");
+ const [ano,setAno]=useState("auto");
  const [tipo,setTipo]=useState("*");
  const [classe,setClasse]=useState("*");
  const man=useAsset<PddIndex>("investimentos/pdd/index.json");
@@ -77,10 +77,11 @@ export function PainelInvestimentos(){
    pddIndex?.agentes.find(a=>a.id===pddAgente)?.arquivo??null : null;
  const doc=useAsset<PddProduto>(file ? "investimentos/pdd/"+file : null);
  const source=doc.data;
- const filtroAno=anoPdd(ano);
+ // O padrão é o ano civil encerrado mais recente disponível; evita medir execução sobre soma de vários anos.
+ const filtroAno=ano==="auto"?(source?.anos.filter(a=>a<new Date().getFullYear()).at(-1)??"*"):anoPdd(ano);
  const picked=source?selecionarPdd(source,filtroAno,tipo,classe):null;
  const serie=source?.projecoes.filter(r=>r.ano!=="*"&&r.tipo==="*"&&r.classe==="*")??[];
- const rankAno=(ano!=="*"&&tipo==="*"&&classe==="*")?rankings.data?.por_ano[ano]??null:null;
+ const rankAno=(filtroAno!=="*"&&tipo==="*"&&classe==="*")?rankings.data?.por_ano[String(filtroAno)]??null:null;
  const emp=carteira.data?.empresas.find(x=>x.dist===dist)??null;
  const empresaBrr=brr.data?.find(x=>x.dist===dist)??null;
 
@@ -139,13 +140,14 @@ export function PainelInvestimentos(){
      <div className={css.section}>
       <div className={css.controls}>
        <label>Agente / distribuidora
-        <select aria-label="Agente PDD" value={pddAgente} onChange={e=>{setPddAgente(e.target.value);setAno("*");setTipo("*");setClasse("*");}}>
+        <select aria-label="Agente PDD" value={pddAgente} onChange={e=>{setPddAgente(e.target.value);setAno("auto");setTipo("*");setClasse("*");}}>
          <option value="brasil">Brasil · agentes reportados</option>
          {pddIndex?.agentes.map(a=><option key={a.id} value={a.id}>{a.sigla} · {a.uf} · {a.cnpj||"CNPJ N/D"}</option>)}
         </select>
        </label>
        <label>Ano de referência
         <select aria-label="Ano PDD" value={ano} onChange={e=>setAno(e.target.value)}>
+         <option value="auto">Último ano civil encerrado disponível</option>
          <option value="*">Todos os anos (somatório do horizonte)</option>
          {source?.anos.map(a=><option value={String(a)} key={a}>{a}</option>)}
         </select>
@@ -171,14 +173,14 @@ export function PainelInvestimentos(){
            detail={"Registros com valor: "+(picked?.n_planejado??0)+" · unidade monetária original a confirmar"}/>
          <Stat name="Investimento realizado · fonte" value={formatarMontanteFonte(picked?.realizado_centavos??null)}
            detail={"Registros com valor: "+(picked?.n_realizado??0)+" · não confundir com BRR"}/>
-         <Stat name="Execução do planejado" value={picked?.execucao_pct==null?"N/D":pct(picked.execucao_pct)}
+         <Stat name="Execução do planejado" value={filtroAno==="*"||picked?.execucao_pct==null?"N/D":pct(picked.execucao_pct)}
            detail="Realizado ÷ planejado do mesmo recorte; indisponível com denominador zero ou ausência"/>
          <Stat name="Linhas de origem" value={integer(picked?.linhas??0)}
            detail="Mesmo período, tipo e classe. Não é número de obras individualizadas."/>
         </div>
         <div className={css.controls}>
          <button className={css.button} type="button" disabled={!picked} onClick={()=>{
-          if(picked)downloadText("pdd_aneel_"+pddAgente+"_"+ano+".csv",csvPdd(picked,source?.agente.sigla??pddAgente));
+          if(picked)downloadText("pdd_aneel_"+pddAgente+"_"+String(filtroAno)+".csv",csvPdd(picked,source?.agente.sigla??pddAgente));
          }}>Exportar recorte PDD (CSV)</button>
          <a className={css.button} href={sourcePdd} target="_blank" rel="noopener noreferrer">Abrir dados originais ANEEL</a>
         </div>
@@ -189,7 +191,7 @@ export function PainelInvestimentos(){
          indicadores cruzados com a BDGD.
         </div>
         {rankAno && <div className={css.section} data-testid="pdd-ranking-anual">
-          <h3>Comparação nacional — investimentos planejados por agente em {ano}</h3>
+          <h3>Comparação nacional — investimentos planejados por agente em {filtroAno}</h3>
           <p className={css.note}>Ordem e valores pré-calculados na ingestão PDD, considerando todos os tipos e classes.
           Não indica custo unitário, eficiência operacional ou comparação ajustada pela escala da concessionária.</p>
           <div className={css.scroll}>
