@@ -49,6 +49,7 @@ export function CarteiraEconomica() {
   const f=e.fisicos_base_expansao;
   return <section className={s.section} data-testid="carteira-economica" aria-labelledby="carteira-titulo">
     <h2 id="carteira-titulo">Carteira econômica da infraestrutura existente</h2>
+    <p><a href="/metodologia/#economia-estoque">Metodologia da cobertura e dos custos por ativo</a></p>
     <p>Inventário físico BDGD de 2025 × custo de reposição <strong>parcialmente documentado</strong>. A plataforma distingue o que a distribuidora possui, o que tem preço compatível e o que ainda não pode ser estimado.</p>
     <div className={s.filters}>
       <label>Distribuidora (piloto)

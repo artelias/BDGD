@@ -7,6 +7,7 @@ import { DataError, LoadingBlock } from "@/components/ui/Feedback";
 import { Pill } from "@/components/ui/Value";
 import { MetodologiaMotor } from "./MetodologiaMotor";
 import { MetodologiaMotorV2 } from "./MetodologiaMotorV2";
+import { MetodologiaEconomica } from "./MetodologiaEconomica";
 import { CONCEITOS, INDICADORES } from "@/lib/catalogo";
 import type { Dataset } from "@/lib/dataset";
 import { useData, useQualidade } from "@/lib/data-context";
@@ -18,6 +19,7 @@ const SECS = [
   ["fonte", "Fonte e competência"], ["cobertura", "Cobertura"], ["regras", "Regras de contagem"], ["dicionario", "Dicionário de indicadores"],
   ["grupos", "Grupos econômicos"], ["dda", "Classificação e vínculos"], ["privacidade", "Privacidade e licença"], ["modelo-matematico", "Modelagem matemática"], ["motor-cenarios", "Modelos executados e cenários"],
   ["motor-v2", "Motor V2 por empresa"],
+  ["economia", "Economia e investimentos"],
 ] as const;
 
 export function Metodologia() {
@@ -36,14 +38,20 @@ function MetodologiaReady({ ds }: { ds: Dataset }) {
     SECS.forEach(([id]) => { const el = document.getElementById(id); if (el) io.observe(el); });
     return () => io.disconnect();
   }, []);
+  // Scroll para âncoras econômicas após o índice BDGD carregar no cliente.
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash.startsWith("#economia")) return;
+    document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({block:"start"});
+  }, []);
   const cov = ds.raw.cobertura;
 
   return (
     <>
       <header className={`${p.head} rise`}>
         <div className="eyebrow">Proveniência · indicadores · modelos</div>
-        <h1 className="display" style={{ marginTop: 8 }}>Metodologia dos ativos físicos</h1>
-        <p className="lede">Definições das métricas físicas, classificação patrimonial, vínculos elétricos e metodologia de previsão; dados observados e projeções são apresentados separadamente.</p>
+        <h1 className="display" style={{ marginTop: 8 }}>Metodologia dos ativos e investimentos</h1>
+        <p className="lede">Definições das métricas físicas, classificação patrimonial, vínculos elétricos, previsões e investimentos. Fontes, fórmulas e limites econômicos estão documentados nesta página.</p>
       </header>
       <div className={s.layout}>
         <nav className={s.toc} aria-label="Seções">
@@ -213,6 +221,10 @@ function MetodologiaReady({ ds }: { ds: Dataset }) {
           <section id="motor-v2" className={s.sec}>
             <h2>Motor V2: metodologia por empresa, ativo e métrica</h2>
             <MetodologiaMotorV2 />
+          </section>
+          <section id="economia" className={s.sec} data-testid="metodologia-economica">
+            <h2>Inteligência Econômica e Investimentos — fontes e metodologia</h2>
+            <MetodologiaEconomica />
           </section>
         </article>
       </div>

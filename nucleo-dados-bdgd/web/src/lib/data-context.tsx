@@ -39,7 +39,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [requested, setRequested] = useState(false);
   const requestIndex = useCallback(() => setRequested(true), []);
-  const needsIndex = !path?.startsWith("/inteligencia-patrimonial") || requested;
+  const needsIndex = !(path?.startsWith("/inteligencia-patrimonial") || path?.startsWith("/investimentos")) || requested;
   useEffect(() => {
     if (!needsIndex) return;
     let alive = true;
