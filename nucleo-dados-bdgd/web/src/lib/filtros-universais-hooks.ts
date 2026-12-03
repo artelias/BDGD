@@ -1,9 +1,10 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { load, loadSemCache, useAsset, useConceito } from "./data-context";
+import { load, loadSemCache, useAsset } from "./data-context";
 import {
-  escreverUniversal, lerUniversal, LIMPAR_UNIVERSAL, mesclarTerritorial, reduzirTerritorial, universalAtivo, type ConceitoTerritorialArquivo, type FiltroUniversal, type IndiceTerritorial, type RelacoesDist,
+  escolherProjecao, escreverUniversal, lerUniversal, LIMPAR_UNIVERSAL, mesclarTerritorial, partesDaProjecao, reduzirTerritorial, universalAtivo, type ConceitoTerritorialArquivo, type FiltroUniversal,
+  type IndiceProjecoes, type IndiceTerritorial, type ListaMunicipiosArquivo, type Municipio, type ProjecaoArquivo, type ProjecaoInfo, type RelacoesDist,
 } from "./filtros-universais";
 import type { ConceitoData, InventarioData } from "./types";
 import { useQueryPatch } from "./url-state";
@@ -56,13 +57,43 @@ export function useTerritorial(indice: IndiceTerritorial | undefined, conceitos:
     return out;
   }, [indice, alvo, distKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const key = `${alvo}|${manterKey}|${pedidos.map(([c, d]) => `${c}/${d}`).join(",")}`;
+  /* NUC-46/47: cubo reduzido (escopos grandes) -> projeção nacional materializada, UM arquivo por conceito com o bloco já reduzido
+   * de cada DIST (97_projecoes_territoriais.py). Sem projeção que cubra as dimensões pedidas (combinação fora do plano), ou se o
+   * arquivo falhar, segue o caminho por DIST. Os números são os mesmos nos dois caminhos (mesma redução e mesma junção). */
+  const querP = !!(indice && dists && alvo && manterKey);
+  const ixP = useAsset<IndiceProjecoes>(querP ? "territorial/projecoes/indice.json" : null);
+  const [falhaP, setFalhaP] = useState("");
+  const projs = useMemo(() => {
+    if (!querP || !ixP.data || falhaP === key) return null;
+    const out: Record<string, ProjecaoInfo> = {};
+    for (const c of alvo.split(",")) {
+      const p = escolherProjecao(ixP.data, indice?.versao, c, manterKey.split(","));
+      if (!p) return null;
+      out[c] = p;
+    }
+    return out;
+  }, [querP, ixP.data, falhaP, key, alvo, manterKey, indice]);
+  const aguardaP = querP && ixP.loading;
+  const projKey = projs ? Object.values(projs).map((p) => p.arquivo).join(",") : "";
   const [st, set] = useState<{ key: string; data: Record<string, ConceitoData | null>; error?: string }>({ key: "", data: {} });
   const [prog, setProg] = useState<{ key: string; feitos: number }>({ key: "", feitos: 0 });
   useEffect(() => {
-    if (!indice || !dists || !alvo) return;
+    if (!indice || !dists || !alvo || aguardaP) return;
     if (CACHE_TERR.has(key)) return;
     let alive = true;
     const dimsManter = manterKey ? manterKey.split(",") : null;
+    if (projs && dimsManter) {
+      Promise.all(alvo.split(",").map((c) => loadSemCache<ProjecaoArquivo>(`territorial/projecoes/${projs[c].arquivo}?v=${encodeURIComponent(indice.versao)}`)
+        .then((p) => [c, mesclarTerritorial(partesDaProjecao(p, dists, dimsManter)) ?? cuboVazio(indice, c, dimsManter)] as const)))
+        .then((pares) => {
+          if (!alive) return;
+          const data = Object.fromEntries(pares);
+          guardarCache(key, data);
+          set({ key, data });
+        })
+        .catch(() => alive && setFalhaP(key));
+      return () => { alive = false; };
+    }
     const por: Record<string, ConceitoTerritorialArquivo[]> = {};
     let feitos = 0;
     const ler = dimsManter ? loadSemCache : load;
@@ -81,12 +112,13 @@ export function useTerritorial(indice: IndiceTerritorial | undefined, conceitos:
       })
       .catch((e: Error) => alive && set({ key, data: {}, error: e.message }));
     return () => { alive = false; };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!indice || !dists || !alvo) return { loading: false, data: {} as Record<string, ConceitoData | null>, feitos: 0, total: 0 };
+  }, [key, aguardaP, projKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const projecao = projs ? Object.values(projs) : null;
+  if (!indice || !dists || !alvo) return { loading: false, data: {} as Record<string, ConceitoData | null>, feitos: 0, total: 0, projecao: null };
   const cache = CACHE_TERR.get(key);
-  if (cache) return { loading: false, data: cache, error: undefined, feitos: pedidos.length, total: pedidos.length };
+  if (cache) return { loading: false, data: cache, error: undefined, feitos: pedidos.length, total: pedidos.length, projecao };
   const pronto = st.key === key;
-  return { loading: !pronto, data: pronto ? st.data : {}, error: pronto ? st.error : undefined, feitos: prog.key === key ? prog.feitos : 0, total: pedidos.length };
+  return { loading: !pronto, data: pronto ? st.data : {}, error: pronto ? st.error : undefined, feitos: prog.key === key ? prog.feitos : 0, total: pedidos.length, projecao };
 }
 
 /** lotes paralelos pequenos: não abre 99 conexões de uma vez e libera a thread entre lotes */
@@ -137,24 +169,15 @@ export function useRelacoes(indice: IndiceTerritorial | undefined, dists: number
   return { pronto: !key || st.key === key, data: st.key === key ? st.data : [] };
 }
 
-export interface Municipio { code: string; label: string; uf: string; dists: number[] }
+export type { Municipio } from "./filtros-universais";
 
-/** Catálogo de municípios com presença por DIST, lido do cubo municipal de unidades consumidoras (o mais abrangente do pacote).
+/** Catálogo de municípios com presença por DIST (cubo municipal de unidades consumidoras, o mais abrangente do pacote).
+ *  NUC-47: lido da lista MATERIALIZADA territorial/municipios.json (web/scripts/gera-municipios.mjs, mesma função
+ *  listaMunicipios() e mesma ordem; ~0,3 MB em vez de baixar o cubo de consumidores de 1,7 MB e ordenar 5.570 nomes no navegador).
  *  Carregado só quando o seletor é usado ou já há município na URL. */
 export function useMunicipios(ativar: boolean) {
-  const c = useConceito(ativar ? "consumidores" : null);
-  const lista = useMemo<Municipio[] | null>(() => {
-    const cd = c.data;
-    if (!cd?.cubos.municipio) return null;
-    const pm = cd.cubos.municipio.dims.indexOf("municipio") + 1;
-    const pres = new Map<number, Set<number>>();
-    for (const r of cd.cubos.municipio.rows) { const i = r[pm] as number; if (!pres.has(i)) pres.set(i, new Set()); pres.get(i)!.add(r[0] as number); }
-    return (cd.valores.municipio ?? []).map((code, i) => {
-      const label = cd.rotulos.municipio?.[code] ?? code;
-      const uf = /\(([A-Z]{2})\)\s*$/.exec(label)?.[1] ?? "—";
-      return { code, label, uf, dists: [...(pres.get(i) ?? [])].sort((a, b) => a - b) };
-    }).sort((a, b) => a.uf.localeCompare(b.uf) || a.label.localeCompare(b.label, "pt-BR"));
-  }, [c.data]);
+  const c = useAsset<ListaMunicipiosArquivo>(ativar ? "territorial/municipios.json" : null);
+  const lista = useMemo<Municipio[] | null>(() => (c.data ? c.data.rows.map(([code, label, uf, dists]) => ({ code, label, uf, dists })) : null), [c.data]);
   const porCodigo = useMemo(() => new Map((lista ?? []).map((m) => [m.code, m])), [lista]);
-  return { lista, porCodigo, carregando: c.loading, erro: c.error, cd: c.data };
+  return { lista, porCodigo, carregando: c.loading, erro: c.error };
 }

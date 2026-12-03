@@ -93,8 +93,8 @@ export function ConceitoPainel({ ds, item, escopo, avancado, u = UNIVERSAL_VAZIO
   if (asset.error || !asset.data) return <EmptyState title="Conceito indisponível" tone="warn">{asset.error ?? "Arquivo do conceito não encontrado."}</EmptyState>;
   if (usaTerr) {
     if (!alcance) return <EmptyState title="Recorte sem fonte carregável" tone="warn">{MOTIVO_SEM_ALCANCE}.</EmptyState>;
-    if (terrT.loading) return <div data-testid="carregando-territorial"><LoadingBlock lines={6} label={terrT.total > LIMIAR_CUBO_COMPLETO ? `Carregando o cubo territorial: ${terrT.feitos} de ${terrT.total} distribuidoras` : "Carregando o cubo territorial das distribuidoras do recorte"} />
-      {terrT.total > LIMIAR_CUBO_COMPLETO && <p className="caption" role="status" aria-live="polite" data-testid="progresso-territorial">{terrT.feitos} de {terrT.total} distribuidoras carregadas; cada arquivo é reduzido às dimensões em uso assim que chega.</p>}</div>;
+    if (terrT.loading) return <div data-testid="carregando-territorial"><LoadingBlock lines={6} label={terrT.projecao ? `Carregando o resultado pré-calculado de ${terrT.total} distribuidoras` : terrT.total > LIMIAR_CUBO_COMPLETO ? `Carregando o cubo territorial: ${terrT.feitos} de ${terrT.total} distribuidoras` : "Carregando o cubo territorial das distribuidoras do recorte"} />
+      {!terrT.projecao && terrT.total > LIMIAR_CUBO_COMPLETO && <p className="caption" role="status" aria-live="polite" data-testid="progresso-territorial">{terrT.feitos} de {terrT.total} distribuidoras carregadas; cada arquivo é reduzido às dimensões em uso assim que chega.</p>}</div>;
     const cdT = terrT.data[item.conceito!];
     if (terrT.error || !cdT) return <EmptyState title="Cubo territorial indisponível" tone="warn">{terrT.error ?? "Arquivo do cubo territorial não encontrado."} Nenhum número é exibido sem a fonte do recorte.</EmptyState>;
     return <Painel key={`${item.id}|t`} ds={ds} item={item} cfg={cfg} cd={cdT} cdNacional={asset.data} escopo={escopo} avancado={avancado} u={u} inventarios={inventarios} indice={indice} territorial parcial={!usaTerrU} infraOpcoes={infraOpcoes} agrupaveis={agrupaveis} onU={onU}

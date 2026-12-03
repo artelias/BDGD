@@ -230,6 +230,54 @@ export function reduzirTerritorial(x: ConceitoTerritorialArquivo, manter: string
   return { ...x, valores, rotulos, cubos: { [CUBO_TERRITORIAL]: { dims, entidades: c.entidades, rows } } };
 }
 
+/* NUC-46/47 — projeções nacionais materializadas (etl/bdgd2025/97_projecoes_territoriais.py). Cada arquivo guarda, por DIST, o
+ * bloco que reduzirTerritorial(<arquivo da DIST>, dims) produzia no navegador (mesma regra, verificada linha a linha e por soma na
+ * geração). O navegador baixa UM arquivo por conceito em vez de 99, separa os blocos das DISTs do escopo e os junta com o mesmo
+ * mesclarTerritorial(): números, rankings, participações e CSV idênticos, sem amostragem nem truncamento. */
+export interface ProjecaoInfo { dims: string[]; arquivo: string; bytes: number; linhas: number }
+export interface IndiceProjecoes { versao: string; data_base: string; conceitos: Record<string, { projecoes: ProjecaoInfo[] }> }
+export interface BlocoProjecao { dist: number; valores: ConceitoData["valores"]; rotulos: ConceitoData["rotulos"]; entidades: string[]; rows: Array<Array<number | null>>; a1PorTuc?: ConceitoData["a1PorTuc"]; cobertura_incompleta?: ConceitoData["cobertura_incompleta"] }
+export interface ProjecaoArquivo { id: string; versao: string; dims: string[]; medidas: ConceitoData["medidas"]; a1PorTuc?: ConceitoData["a1PorTuc"]; partes: BlocoProjecao[] }
+
+/** Menor projeção publicada que contém TODAS as dimensões pedidas (na versão do cubo territorial vigente); null = sem projeção. */
+export function escolherProjecao(ix: IndiceProjecoes | null | undefined, versao: string | undefined, conceito: string, manter: string[]): ProjecaoInfo | null {
+  if (!ix || !versao || ix.versao !== versao) return null;
+  const ok = (ix.conceitos[conceito]?.projecoes ?? []).filter((p) => manter.every((d) => p.dims.includes(d)));
+  return ok.sort((a, b) => a.bytes - b.bytes)[0] ?? null;
+}
+
+/** Blocos das DISTs pedidas, no formato do arquivo por DIST já reduzido a `manter` (redução exata quando a projeção tem dimensões a mais). */
+export function partesDaProjecao(p: ProjecaoArquivo, dists: Set<number>, manter: string[]): ConceitoTerritorialArquivo[] {
+  const out: ConceitoTerritorialArquivo[] = [];
+  for (const b of p.partes) {
+    if (!dists.has(b.dist)) continue;
+    const a1 = "a1PorTuc" in b ? b.a1PorTuc : p.a1PorTuc;
+    const x: ConceitoTerritorialArquivo = {
+      id: p.id, dist: b.dist, medidas: p.medidas, valores: b.valores, rotulos: b.rotulos, ...(a1 !== undefined && a1 !== null ? { a1PorTuc: a1 } : {}),
+      cubos: { [CUBO_TERRITORIAL]: { dims: p.dims, entidades: b.entidades, rows: b.rows } }, ...(b.cobertura_incompleta ? { cobertura_incompleta: b.cobertura_incompleta } : {}),
+    };
+    out.push(p.dims.every((d) => manter.includes(d)) ? x : reduzirTerritorial(x, manter));
+  }
+  return out;
+}
+
+export interface Municipio { code: string; label: string; uf: string; dists: number[] }
+/** territorial/municipios.json: a lista abaixo já calculada (rows = [code, label, uf, dists]) e a origem (sha256 do cubo de consumidores). */
+export interface ListaMunicipiosArquivo { versao: string; fonte: string; sha256_fonte: string; campos: string[]; rows: Array<[string, string, string, number[]]> }
+/** Municípios do cubo municipal de um conceito, com as DISTs que têm registro em cada um, por UF e nome (pt-BR). Função de referência
+ *  da lista materializada (web/scripts/gera-municipios.mjs reproduz exatamente esta regra; tests/municipios-lista.test.ts compara). */
+export function listaMunicipios(cd: ConceitoData): Municipio[] | null {
+  if (!cd?.cubos.municipio) return null;
+  const pm = cd.cubos.municipio.dims.indexOf("municipio") + 1;
+  const pres = new Map<number, Set<number>>();
+  for (const r of cd.cubos.municipio.rows) { const i = r[pm] as number; if (!pres.has(i)) pres.set(i, new Set()); pres.get(i)!.add(r[0] as number); }
+  return (cd.valores.municipio ?? []).map((code, i) => {
+    const label = cd.rotulos.municipio?.[code] ?? code;
+    const uf = /\(([A-Z]{2})\)\s*$/.exec(label)?.[1] ?? "—";
+    return { code, label, uf, dists: [...(pres.get(i) ?? [])].sort((a, b) => a - b) };
+  }).sort((a, b) => a.uf.localeCompare(b.uf) || a.label.localeCompare(b.label, "pt-BR"));
+}
+
 /** DISTs que contêm o recorte universal (infraestrutura: donas dos códigos; município: com registro atribuído). null = sem recorte por DIST. */
 export function distsTerritoriais(u: FiltroUniversal, indice: IndiceTerritorial | null | undefined): Set<number> | null {
   let s = distsDaInfra(u);

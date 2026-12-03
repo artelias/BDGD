@@ -28,6 +28,7 @@ from pyproj import Geod
 
 geod = Geod(ellps="GRS80")
 VERSAO = "municipio-espacial-2025-12-31/1"
+BALDES = ("SEM_GEOMETRIA", "FORA_DA_MALHA", "DIVISA")   # extensão sem município atribuível (no total, nunca num município)
 LOTE = 150_000
 
 
@@ -104,7 +105,7 @@ def linhas(path, campo_circ, M):
         geoms[ok] = shapely.from_wkb([w for w in wkbs if w is not None])
         qa["trechos"] += len(circ); qa["comp_m"] += float(comp.sum())
         for i in np.where(~ok)[0]:
-            acc[circ[i]]["SEM_GEOMETRIA"] += comp[i]; qa["sem_geometria"] += 1; qa["rateado_m"] += comp[i]
+            acc[circ[i]]["SEM_GEOMETRIA"] += comp[i]; qa["sem_geometria"] += 1
         idx = np.where(ok)[0]
         if not len(idx):
             continue
@@ -114,25 +115,32 @@ def linhas(path, campo_circ, M):
         for a, m in zip(pares[0], pares[1]):
             dentro.setdefault(int(idx[a]), int(m))
         for i, m in dentro.items():
-            acc[circ[i]][M["cods"][m]] += comp[i]; qa["um_municipio"] += 1; qa["rateado_m"] += comp[i]
+            acc[circ[i]][M["cods"][m]] += comp[i]; qa["um_municipio"] += 1
         # 2) trechos que cruzam limites (ou estão fora): recorte e rateio do COMP pela fração geodésica
         resto = [int(i) for i in idx if int(i) not in dentro]
         for i in resto:
             g = geoms[i]
             cand = M["tree"].query(g, predicate="intersects")
             if not len(cand):
-                acc[circ[i]]["FORA_DA_MALHA"] += comp[i]; qa["fora"] += 1; qa["rateado_m"] += comp[i]; continue
+                acc[circ[i]]["FORA_DA_MALHA"] += comp[i]; qa["fora"] += 1; continue
             tot = lado_geod(g)
             pedacos = [(M["cods"][m], lado_geod(shapely.intersection(g, M["geoms"][m]))) for m in cand]
             soma = sum(x for _, x in pedacos)
             if tot <= 0 or soma <= 0:
-                acc[circ[i]][M["cods"][cand[0]]] += comp[i]; qa["cruzam"] += 1; qa["rateado_m"] += comp[i]; continue
+                # geometria degenerada ou trecho só sobre a divisa (sem comprimento dentro de nenhum município): não se atribui
+                # município (nunca o primeiro candidato); fica em balde próprio, no total e na cobertura
+                acc[circ[i]]["SEM_GEOMETRIA" if tot <= 0 else "DIVISA"] += comp[i]; qa["divisa_ou_degenerado"] = qa.get("divisa_ou_degenerado", 0) + 1; continue
+            # rateio que soma exatamente o COMP do trecho: com parte fora da malha (> 1e-6 do comprimento), frações sobre o total
+            # geodésico e o resto em FORA_DA_MALHA; sem parte fora (ou sobreposição de polígonos), frações sobre a soma dos pedaços
             fora = max(0.0, tot - soma)
+            den = tot if fora > 1e-6 * tot else soma
             for cm, x in pedacos:
-                acc[circ[i]][cm] += comp[i] * x / max(tot, soma)
+                acc[circ[i]][cm] += comp[i] * x / den
             if fora > 1e-6 * tot:
-                acc[circ[i]]["FORA_DA_MALHA"] += comp[i] * fora / max(tot, soma)
-            qa["cruzam"] += 1; qa["rateado_m"] += comp[i]
+                acc[circ[i]]["FORA_DA_MALHA"] += comp[i] * fora / den
+            qa["cruzam"] += 1
+    # conferência: o que de fato foi distribuído (todas as fatias, inclusive sem geometria e fora da malha) x SUM(COMP)
+    qa["rateado_m"] = float(sum(v for por in acc.values() for v in por.values()))
     return acc, qa
 
 
@@ -140,10 +148,10 @@ def resumo_linhas(acc):
     out = {}
     for circ, por in acc.items():
         tot = sum(por.values())
-        reais = sorted(((m, v) for m, v in por.items() if m not in ("SEM_GEOMETRIA", "FORA_DA_MALHA")), key=lambda x: (-x[1], x[0]))
+        reais = sorted(((m, v) for m, v in por.items() if m not in BALDES), key=lambda x: (-x[1], x[0]))
         empate = len(reais) > 1 and abs(reais[0][1] - reais[1][1]) <= 1e-9 * max(1.0, reais[0][1])
         out[circ] = dict(km=round(tot / 1000, 6), mun=[[m, round(v / 1000, 6), round(v / tot, 6) if tot else None] for m, v in reais],
-                         sem_geometria_km=round(por.get("SEM_GEOMETRIA", 0) / 1000, 6), fora_km=round(por.get("FORA_DA_MALHA", 0) / 1000, 6),
+                         sem_geometria_km=round(por.get("SEM_GEOMETRIA", 0) / 1000, 6), fora_km=round((por.get("FORA_DA_MALHA", 0) + por.get("DIVISA", 0)) / 1000, 6),
                          predominante=reais[0][0] if reais else None, pct_predominante=round(reais[0][1] / tot, 6) if reais and tot else None, empate=empate)
     return out
 
