@@ -28,6 +28,7 @@ type Empresa={
 };
 type Carteira={schema:string;competencia_bdgd:string;empresas:Empresa[];
  cobertura_postes_piloto:{estoque:number;com_preco:number;pct:number}};
+type PddRanking={schema:string;anos:number[];por_ano:Record<string,{id:string;sigla:string;uf:string;cnpj:string;ano:number;planejado_centavos:number;realizado_centavos:number|null;execucao_pct:number|null;posicao:number}[]>};
 type Brr={dist:number;empresa:string;brr_liquida_milhoes:number;ultima_revisao:string;
  proxima_revisao:string;fonte:string;brr_bruta_milhoes:number|null;brr_bruta_fonte:string|null};
 const money=(n:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(n);
@@ -69,6 +70,7 @@ export function PainelInvestimentos(){
  const man=useAsset<PddIndex>("investimentos/pdd/index.json");
  const carteira=useAsset<Carteira>("inteligencia-patrimonial/carteira-economica.json");
  const brr=useAsset<Brr[]>("inteligencia-patrimonial/brr-divulgada.json");
+ const rankings=useAsset<PddRanking>(man.data?.status==="publicado"?"investimentos/pdd/ranking.json":null);
  const pddIndex=man.data ? validarPddIndex(man.data) : null;
  const valido=pddIndex?.status==="publicado";
  const file=valido ? pddAgente==="brasil"?"brasil.json":
@@ -78,6 +80,7 @@ export function PainelInvestimentos(){
  const filtroAno=anoPdd(ano);
  const picked=source?selecionarPdd(source,filtroAno,tipo,classe):null;
  const serie=source?.projecoes.filter(r=>r.ano!=="*"&&r.tipo==="*"&&r.classe==="*")??[];
+ const rankAno=(ano!=="*"&&tipo==="*"&&classe==="*")?rankings.data?.por_ano[ano]??null:null;
  const emp=carteira.data?.empresas.find(x=>x.dist===dist)??null;
  const empresaBrr=brr.data?.find(x=>x.dist===dist)??null;
 
@@ -185,6 +188,24 @@ export function PainelInvestimentos(){
          quilômetro apenas com esses campos. A correspondência CNPJ↔DIST deve ser homologada antes de calcular
          indicadores cruzados com a BDGD.
         </div>
+        {rankAno && <div className={css.section} data-testid="pdd-ranking-anual">
+          <h3>Comparação nacional — investimentos planejados por agente em {ano}</h3>
+          <p className={css.note}>Ordem e valores pré-calculados na ingestão PDD, considerando todos os tipos e classes.
+          Não indica custo unitário, eficiência operacional ou comparação ajustada pela escala da concessionária.</p>
+          <div className={css.scroll}>
+            <table className={css.table}>
+              <thead><tr><th>Posição</th><th>Agente reportado</th><th>UF</th><th>Planejado · fonte</th><th>Realizado · fonte</th><th>Execução</th></tr></thead>
+              <tbody>{rankAno.slice(0,10).map(r=><tr key={r.id}>
+                <td>{r.posicao}</td><th>{r.sigla}</th><td>{r.uf||"N/D"}</td>
+                <td>{formatarMontanteFonte(r.planejado_centavos)}</td><td>{formatarMontanteFonte(r.realizado_centavos)}</td>
+                <td>{r.execucao_pct===null?"N/D":pct(r.execucao_pct)}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+          {pddAgente!=="brasil" && <p className={css.note}>Posição do agente selecionado:
+            {" "+(rankAno.find(x=>x.id===pddAgente)?.posicao??"N/D")}.
+            A ausência de valor planejado exclui o agente do ranking, não significa investimento zero.</p>}
+        </div>}
         <h3>Evolução anual — totais já calculados na ingestão</h3>
         <div className={css.legend}><span>Planejado</span><span>Realizado</span></div>
         {serie.length>0?<div className={css.card}>
