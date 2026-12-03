@@ -48,11 +48,30 @@ const product={
   resumo:summary,distribuidoras:rows
 };
 const raw=JSON.stringify(product,null,2)+"\n";
+const headings=["DIST","Distribuidora","Sigla BDGD","Grupo verificado","UF","BDGD 2025","BRR catálogo","BRR líquida (R$ milhões)","Data revisão BRR","Preço de estoque","Categorias auditadas","Postes existentes piloto","Postes com preço piloto","Cobertura postes piloto (%)","Fonte BRR"];
+const safeCSV=v=>{
+ const str=String(v??"");
+ const escaped=/^[=+@\t\r]/.test(str)?"'"+str:str;
+ return '"'+escaped.replaceAll('"','""')+'"';
+};
+const makeRows=product.distribuidoras.map(r=>[
+ r.dist,r.nome,r.sigla,r.grupo??"",r.ufs.join("|"),r.bdgd.status,r.brr.status,
+ r.brr.valor_liquido_milhoes===null?"":String(r.brr.valor_liquido_milhoes).replace(".",","),
+ r.brr.data_ultima_revisao??"",r.custo_referencial.status,
+ r.custo_referencial.categorias_auditadas??"",
+ r.custo_referencial.postes_estoque??"",
+ r.custo_referencial.postes_com_preco??"",
+ r.custo_referencial.cobertura_postes_pct===null?"":String(r.custo_referencial.cobertura_postes_pct).replace(".",","),
+ r.brr.fonte??""
+]);
+const csv="\uFEFF"+[headings,...makeRows].map(row=>row.map(safeCSV).join(";")).join("\r\n")+"\r\n";
 const destino=resolve(root,"investimentos/cobertura-nacional.json");
+const csvDestino=resolve(root,"investimentos/cobertura-nacional.csv");
 if(process.argv.includes("--check")){
- if(readFileSync(destino,"utf8")!==raw)throw Error("Cobertura nacional não reproduzida byte a byte.");
+ if(readFileSync(destino,"utf8")!==raw||readFileSync(csvDestino,"utf8")!==csv)
+   throw Error("Cobertura nacional (JSON/CSV) não reproduzida byte a byte.");
  console.log("Cobertura nacional reconciliada: 99 BDGD, 9 BRR catalogadas, 3 pilotos de preço.");
 }else{
- writeFileSync(destino,raw);
- console.log("Cobertura nacional materializada.");
+ writeFileSync(destino,raw);writeFileSync(csvDestino,csv);
+ console.log("Cobertura nacional materializada: JSON e CSV.");
 }
