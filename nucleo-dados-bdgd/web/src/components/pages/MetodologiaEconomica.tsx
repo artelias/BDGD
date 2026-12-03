@@ -33,6 +33,16 @@ export function MetodologiaEconomica() {
       {publicado&&pdd?.captura_modo ? " Modo: "+pdd.captura_modo+"." : ""}
     </p>
 
+    <h3>Cobertura financeira nacional (99 distribuidoras BDGD)</h3>
+    <p>O produto <code>investimentos/cobertura-nacional.json</code> cruza exclusivamente chaves
+    <code> DIST</code> já existentes nos produtos públicos do site. O universo BDGD 2025 contém
+    99 distribuidoras; neste módulo foram catalogadas BRRs divulgadas para nove e avaliadas três
+    carteiras físicas (EAC, EMR, EPB). Apenas duas empresas piloto têm custo documental parcial
+    de postes. Para outras 96, "fora do piloto" não significa ausência de preços, patrimônio
+    ou BRR na realidade; significa apenas <b>que não houve estudo monetário neste projeto</b>.
+    BRRs de revisões diferentes não são somadas, e a ausência de BRR catalogada não é tratada
+    como valor zero. A matriz nacional é pré-calculada e exportável em CSV.</p>
+
     <h3 id="economia-brr">RTP, BRR e Valor Novo de Reposição (VNR)</h3>
     <p>A <b>Base de Remuneração Regulatória</b> provém das revisões tarifárias. Método de referência:
       <a href="https://www.gov.br/aneel/pt-br/centrais-de-conteudos/procedimentos-regulatorios/proret" target="_blank" rel="noopener noreferrer"> PRORET, Submódulo 2.3</a>.

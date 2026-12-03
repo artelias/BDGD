@@ -56,3 +56,52 @@ describe("NUC-69 — PDD produto regulatório auditável",()=>{
    expect(csv).not.toContain('"null"');
  });
 });
+
+describe("NUC-69 — cobertura econômica nacional, sem rateio ou preços presumidos",()=>{
+ const dir=resolve(__dirname,"../public/data/2025-12-31");
+ const national=()=>JSON.parse(readFileSync(resolve(dir,"investimentos/cobertura-nacional.json"),"utf8"));
+ const raw=(file:string)=>JSON.parse(readFileSync(resolve(dir,file),"utf8"));
+ it("reconcilia exatamente 99 BDGD, 9 BRR catalogadas e 3 empresas piloto",()=>{
+   const x=national(),bdgd=raw("index.json"),brr=raw("inteligencia-patrimonial/brr-divulgada.json"),
+   piloto=raw("inteligencia-patrimonial/carteira-economica.json");
+   expect(x.schema).toBe("cobertura-economica-nacional-v1");
+   expect(x.distribuidoras).toHaveLength(99);
+   expect(new Set(x.distribuidoras.map((z:{dist:number})=>z.dist)).size).toBe(99);
+   expect(x.resumo).toMatchObject({
+      bdgd_distribuidoras:99,com_brr_divulgada:9,piloto_precificacao_auditado:3,
+      com_preco_compativel:2,piloto_sem_preco:1,fora_do_piloto:96
+   });
+   for(const r of bdgd.distribuidoras){
+     const z=x.distribuidoras.find((q:{dist:number})=>q.dist===r.dist);
+     expect(z).toBeDefined();
+     expect(z.sigla).toBe(r.sigla);
+     expect(z.nome).toBe(r.nome);
+     const br=brr.find((q:{dist:number})=>q.dist===r.dist);
+     expect(z.brr.status).toBe(br?"valor_divulgado":"nao_catalogada");
+     expect(z.brr.valor_liquido_milhoes).toBe(br?.brr_liquida_milhoes??null);
+     const pt=piloto.empresas.find((q:{dist:number})=>q.dist===r.dist);
+     expect(z.custo_referencial.status).toBe(!pt?"nao_avaliado_no_piloto":pt.postes.com_preco>0?"precificacao_parcial":"piloto_sem_precos");
+     expect(z.custo_referencial.postes_com_preco).toBe(pt?.postes.com_preco??null);
+   }
+ });
+ it("separa EMR com custo N/D de 96 empresas ainda não avaliadas",()=>{
+   const x=national().distribuidoras;
+   const emr=x.find((z:{dist:number})=>z.dist===6585);
+   expect(emr.custo_referencial.status).toBe("piloto_sem_precos");
+   expect(emr.custo_referencial.postes_com_preco).toBe(0);
+   const outras=x.filter((z:{custo_referencial:{status:string}})=>z.custo_referencial.status==="nao_avaliado_no_piloto");
+   expect(outras).toHaveLength(96);
+   expect(outras.every((z:{custo_referencial:{postes_com_preco:number|null}})=>z.custo_referencial.postes_com_preco===null)).toBe(true);
+ });
+ it("exporta 99 linhas CSV auditáveis, preservando status e sem inventar preço",()=>{
+   const csv=readFileSync(resolve(dir,"investimentos/cobertura-nacional.csv"),"utf8");
+   const lines=csv.replace(/^\uFEFF/,"").trim().split(/\r?\n/);
+   expect(lines).toHaveLength(100);
+   expect(lines[0]).toContain('"BRR líquida (R$ milhões)"');
+   const epb=lines.find(x=>x.startsWith('"6600";'));
+   expect(epb).toContain('"precificacao_parcial"');
+   expect(epb).not.toContain('"nao_avaliado_no_piloto"');
+   const noPrice=lines.find(x=>x.includes('"nao_avaliado_no_piloto"'));
+   expect(noPrice).toBeDefined();
+ });
+});

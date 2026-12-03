@@ -14,6 +14,29 @@ test.describe("NUC-69 — inteligência econômica e investimentos",()=>{
    await expect(page.locator("#economia-brr")).toBeVisible();
    await expect(page.getByTestId("metodologia-economica").getByRole("link",{name:"PDD/ANEEL"})).toHaveAttribute("href","https://dadosabertos.aneel.gov.br/dataset/pdd");
  });
+ test("matriz nacional distingue 99 estoques físicos, 9 BRRs e somente 2 empresas com custo parcial",async({page})=>{
+   await page.goto("/investimentos/");
+   const p=page.getByTestId("modulo-investimentos");
+   const resumo=p.getByTestId("cobertura-nacional-resumo");
+   await expect(resumo).toContainText("99");
+   await expect(resumo).toContainText("9");
+   await expect(resumo).toContainText("3");
+   await expect(resumo).toContainText("2");
+   await expect(p.getByRole("link",{name:"Exportar cobertura nacional (CSV)"})).toHaveAttribute("href",/cobertura-nacional\.csv$/);
+   await p.getByRole("button",{name:"Ver matriz das 99 distribuidoras"}).click();
+   const tabela=p.getByTestId("matriz-cobertura-nacional");
+   await expect(tabela.locator("tbody tr")).toHaveCount(99);
+   const filtro=p.getByRole("combobox",{name:"Filtro da cobertura nacional"});
+   await filtro.selectOption("brr");
+   await expect(tabela.locator("tbody tr")).toHaveCount(9);
+   await filtro.selectOption("piloto");
+   await expect(tabela.locator("tbody tr")).toHaveCount(3);
+   await filtro.selectOption("precificado");
+   await expect(tabela.locator("tbody tr")).toHaveCount(2);
+   await filtro.selectOption("fora");
+   await expect(tabela.locator("tbody tr")).toHaveCount(96);
+   await expect(tabela).toContainText("Fora do piloto de precificação");
+ });
  test("PDD sem captura não inventa moeda; com captura usa agregados reais",async({page})=>{
    await page.goto("/investimentos/");
    const p=page.getByTestId("modulo-investimentos");
