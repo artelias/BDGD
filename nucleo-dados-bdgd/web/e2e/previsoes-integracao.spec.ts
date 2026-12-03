@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { abrirLegado } from "./previsoes-legado";
 
 test("Evolução prioriza a série física; inventário técnico permanece em página própria", async ({ page }) => {
   await page.goto("/evolucao/?ativo=consumidores");
@@ -11,7 +12,7 @@ test("Evolução prioriza a série física; inventário técnico permanece em p�
 });
 
 test("Previsões apresenta o painel principal de cenários antes das ressalvas longas (painel exploratório retirado, PR #21)", async ({ page }) => {
-  await page.goto("/previsoes/");
+  await page.goto("/previsoes/"); await abrirLegado(page);
   const p = page.getByTestId("cenarios-motor");
   await expect(page.getByRole("heading", { name: "Cenários de expansão por métrica física" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Explorar cenários 2026–2030" })).toHaveCount(0);
@@ -26,7 +27,7 @@ test("Previsões apresenta o painel principal de cenários antes das ressalvas l
 });
 
 test("@mobile Previsões mantém formulário e gráficos acessíveis sem rolagem horizontal da página", async ({ page }) => {
-  await page.goto("/previsoes/");
+  await page.goto("/previsoes/"); await abrirLegado(page);
   const p = page.getByTestId("cenarios-motor");
   await expect(page.getByRole("heading", { name: "Cenários de expansão por métrica física" })).toBeVisible();
   await expect(p.getByRole("combobox", { name: "Distribuidora ou grupo", exact: true })).toBeVisible();

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { abrirLegado } from "./previsoes-legado";
 
 /** Correções finais da RC 1.0, no produto servido: completude coerente dos cenários (cards, gráfico, tabela, CSV),
  *  contagens sempre inteiras e lateral sem informação técnica. O mapa × tema tem spec própria (mapa-tema.spec.ts). */
@@ -10,7 +11,7 @@ test.describe("cenários do produto público: completude coerente em cards, grá
   test("Transformadores de distribuição (quantidade): só o Moderado, declarado como previsão parcial com motivo", async ({ page, request }) => {
     const dados = await (await request.get("/data/previsoes/cenarios-motor.json")).json();
     const m = dados.metricas.find((x: { conceito: string; metrica: string }) => x.conceito === "trafo_dist" && x.metrica === "quantidade");
-    await page.goto("/previsoes/");
+    await page.goto("/previsoes/"); await abrirLegado(page);
     const sec = page.getByTestId("cenarios-motor");
     await sec.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("trafo_dist");
     await sec.getByRole("combobox", { name: "Métrica", exact: true }).selectOption("quantidade");
@@ -43,7 +44,7 @@ test.describe("cenários do produto público: completude coerente em cards, grá
   test("série com os três cenários aparece COMPLETA, com as três colunas e o CSV igual ao produto", async ({ page, request }) => {
     const dados = await (await request.get("/data/previsoes/cenarios-motor.json")).json();
     const m = dados.metricas.find((x: { conceito: string; metrica: string }) => x.conceito === "rede_mt" && x.metrica === "extensao_km");
-    await page.goto("/previsoes/");
+    await page.goto("/previsoes/"); await abrirLegado(page);
     const sec = page.getByTestId("cenarios-motor");
     await sec.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("rede_mt");
     await sec.getByRole("combobox", { name: "Distribuidora ou grupo", exact: true }).selectOption("dist:7019");
@@ -56,7 +57,7 @@ test.describe("cenários do produto público: completude coerente em cards, grá
   });
 
   test("extremo sem Moderado não é exibido: série bloqueada como cenários incompletos, sem números de projeção", async ({ page }) => {
-    await page.goto("/previsoes/");
+    await page.goto("/previsoes/"); await abrirLegado(page);
     const sec = page.getByTestId("cenarios-motor");
     await sec.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("chaves");
     await sec.getByRole("combobox", { name: "Distribuidora ou grupo", exact: true }).selectOption("dist:6072");

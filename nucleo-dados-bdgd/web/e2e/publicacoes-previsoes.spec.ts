@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { abrirLegado } from "./previsoes-legado";
 
 test.describe("Publicações auditadas — histórico 2022–2025", () => {
   test("quarentena antiga foi substituída pelo inventário real e filtros distinguem bloqueios", async ({ page }) => {
@@ -59,7 +60,7 @@ test.describe("Previsões — cenários reais, não previsões validadas", () =>
   test("filtros, gráfico, histórico e CSV têm o mesmo valor e fonte", async ({ page, request }) => {
     const dados = await (await request.get("/data/previsoes/cenarios-motor.json")).json();
     const s26 = dados.metricas.find((x: { conceito: string; metrica: string }) => x.conceito === "alimentadores" && x.metrica === "quantidade").series["26"];
-    await page.goto("/previsoes/");
+    await page.goto("/previsoes/"); await abrirLegado(page);
     const painel = page.getByTestId("cenarios-motor");
     await painel.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("alimentadores");
     await painel.getByRole("combobox", { name: "Distribuidora ou grupo", exact: true }).selectOption("dist:26");
@@ -79,7 +80,7 @@ test.describe("Previsões — cenários reais, não previsões validadas", () =>
   });
 
   test("@mobile visão mostra cenários sem esconder controles e não estoura a largura", async ({ page }) => {
-    await page.goto("/previsoes/");
+    await page.goto("/previsoes/"); await abrirLegado(page);
     const painel = page.getByTestId("cenarios-motor");
     await expect(painel.getByRole("combobox", { name: "Distribuidora ou grupo", exact: true })).toBeVisible();
     await expect(painel.getByRole("combobox", { name: "Ativo", exact: true })).toBeVisible();

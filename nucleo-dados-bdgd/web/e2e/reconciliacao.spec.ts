@@ -1,5 +1,6 @@
 import { test,expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { abrirLegado } from "./previsoes-legado";
 async function csvDownload(page: import('@playwright/test').Page, click: ()=>Promise<void>) {
  const [d]=await Promise.all([page.waitForEvent('download'),click()]);return Buffer.concat(await (await d.createReadStream()).toArray()).toString('utf8');
 }
@@ -29,7 +30,7 @@ test('reconciliação: Evolução preserva 2024 e não exporta 225 como alvo 202
 });
 test('reconciliação: cenários permitem selecionar consumidores Coopera sem trocar silenciosamente de ativo',async({page})=>{
  // painel principal (o exploratório foi retirado no PR #21): a Coopera segue selecionável em consumidores, bloqueada e com a ressalva
- await page.goto('/previsoes/');const s=page.getByTestId('cenarios-motor');
+ await page.goto('/previsoes/'); await abrirLegado(page);const s=page.getByTestId('cenarios-motor');
  await s.getByRole('combobox',{name:'Ativo',exact:true}).selectOption('consumidores');
  await s.getByRole('combobox',{name:'Distribuidora ou grupo',exact:true}).selectOption('dist:5370');
  await expect(s.getByRole('combobox',{name:'Ativo',exact:true})).toHaveValue('consumidores');
