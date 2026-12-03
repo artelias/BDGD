@@ -223,13 +223,14 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
               {multi && <th scope="col">Distribuidora</th>}
               <th scope="col" style={multi ? ESQ : undefined}>{SINGULAR[tipo][0].toUpperCase() + SINGULAR[tipo].slice(1)}</th>
               {tipo === "ctmt" && <th scope="col">Subestação</th>}
-              {colsMun.map((k) => <th key={k.c} scope="col" style={{ textAlign: "left" }} data-testid={k.c === "mun_espacial" ? "inv-mun-cab" : "inv-mun-atendido-cab"}>{k.rot}</th>)}
               {ativoSel && <th scope="col" data-testid="inv-part-cab">Participação em {meta(ativoSel)[1].toLowerCase()}</th>}
               {cols.map((c) => (
                 <th key={c} scope="col" aria-sort={(ativoSel ?? ord) === c ? "descending" : "none"}>
                   <button type="button" onClick={() => { setOrd(c); if (ativoSel) setAtivoQ(null); }}>{(ativoSel ?? ord) === c && <ArrowDown size={11} aria-hidden />}{meta(c)[1]}{meta(c)[2] !== "itens" ? ` (${meta(c)[2]})` : ""}</button>
                 </th>
               ))}
+              {/* NUC-49: município ao fim da linha, depois das colunas originais (NUC-34), que mantêm a posição */}
+              {colsMun.map((k) => <th key={k.c} scope="col" style={{ textAlign: "left" }} data-testid={k.c === "mun_espacial" ? "inv-mun-cab" : "inv-mun-atendido-cab"}>{k.rot}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -239,9 +240,9 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
                 {multi && <td title={`DIST ${x.dist}`}>{sigla(x.dist)}</td>}
                 <td style={multi ? ESQ : undefined}><span className={s.invName} title={nomeDe(x)}>{nomeDe(x)}</span>{!(x.chave in ESPECIAL) && <span className={s.code} style={{ marginLeft: 0 }}>{x.chave}</span>}</td>
                 {tipo === "ctmt" && <td style={{ textAlign: "left" }}>{subDe(x) || <span className="faint">—</span>}</td>}
-                {colsMun.map((k) => <td key={k.c} style={{ textAlign: "left" }}>{munDe(x, k) ?? <span className="faint">—</span>}</td>)}
                 {ativoSel && <td>{(() => { const v = x.get(ativoSel); return typeof v === "number" && denPart > 0 ? pctTxt(v / denPart) : <span className="faint">—</span>; })()}</td>}
                 {cols.map((c) => <td key={c}>{x.get(c) === null ? <span className="faint" title="nenhum registro vinculado">—</span> : fmt(x.get(c), medidaDe(meta(c)[2]))}</td>)}
+                {colsMun.map((k) => <td key={k.c} style={{ textAlign: "left" }}>{munDe(x, k) ?? <span className="faint">—</span>}</td>)}
               </tr>
             ))}
           </tbody>
@@ -250,27 +251,27 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
               {multi && <td />}
               <th scope="row" style={multi ? ESQ : undefined}>Total de {reais.length.toLocaleString("pt-BR")} {TITULO[tipo].toLowerCase()} com vínculo{multi ? ` (${nDists} distribuidoras)` : ""}</th>
               {tipo === "ctmt" && <td />}
-              {colsMun.map((k) => <td key={k.c} />)}
               {ativoSel && <td>{totVin[ativoSel] !== null ? pctTxt(cob(ativoSel)) : "N/D"}</td>}
               {cols.map((c) => <td key={c} data-testid={`inv-total-${c}`} title={naoAd.has(c) ? MOTIVO_NAO_ADITIVA : totVin[c] === null ? `nenhum registro deste ativo ${multi ? "nas distribuidoras do escopo" : "na distribuidora"}` : undefined}>{naoAd.has(c) ? <>N/D<span className="sr-only">: {MOTIVO_NAO_ADITIVA}</span></> : totVin[c] === null ? "N/D" : fmt(totVin[c], medidaDe(meta(c)[2]))}</td>)}
+              {colsMun.map((k) => <td key={k.c} />)}
             </tr>
             {especiais.length > 0 && (
               <tr>
                 {multi && <td />}
                 <th scope="row" style={multi ? ESQ : undefined}>Sem vínculo identificável ({[...new Set(especiais.map((x) => ESPECIAL[x.chave].toLowerCase()))].join("; ")})</th>
                 {tipo === "ctmt" && <td />}
-                {colsMun.map((k) => <td key={k.c} />)}
                 {ativoSel && <td />}
                 {cols.map((c) => <td key={c} data-testid={`inv-semvinculo-${c}`}>{naoAd.has(c) || totEsp[c] === null ? <span className="faint">—</span> : fmt(totEsp[c], medidaDe(meta(c)[2]))}</td>)}
+                {colsMun.map((k) => <td key={k.c} />)}
               </tr>
             )}
             <tr>
               {multi && <td />}
               <th scope="row" style={multi ? ESQ : undefined}>Cobertura do vínculo</th>
               {tipo === "ctmt" && <td />}
-              {colsMun.map((k) => <td key={k.c} />)}
               {ativoSel && <td />}
               {cols.map((c) => <td key={c} data-testid={`inv-cobertura-${c}`}>{naoAd.has(c) ? "N/D" : pctTxt(cob(c))}</td>)}
+              {colsMun.map((k) => <td key={k.c} />)}
             </tr>
           </tfoot>
         </table>

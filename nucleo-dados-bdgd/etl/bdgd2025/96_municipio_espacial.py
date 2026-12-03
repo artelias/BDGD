@@ -198,18 +198,21 @@ def publicar(saida, web, M):
         if t and "sub" in t["cols"]:
             ic, isub = t["cols"].index("chave"), t["cols"].index("sub")
             sub_de = {str(x[ic]): str(x[isub]) for x in t["rows"] if x[isub] not in (None, "")}
-            por_sub, tot_sub = defaultdict(lambda: defaultdict(float)), defaultdict(float)
+            por_sub, tot_sub, sem_sub = defaultdict(lambda: defaultdict(float)), defaultdict(float), defaultdict(float)
             for k, v in r["ctmt"].items():
                 sb = sub_de.get(k)
                 if not sb:
                     continue
                 tot_sub[sb] += v["km"]
+                sem_sub[sb] += v["sem_geometria_km"] + v["fora_km"]
                 for m, km, _f in v["mun"]:
                     por_sub[sb][m] += km
             for sb, tot in tot_sub.items():
                 reais = sorted(por_sub[sb].items(), key=lambda x: (-x[1], x[0]))
+                # km sem município = soma direta dos baldes dos alimentadores (não a diferença tot − Σ parcelas, que herda o arredondamento
+                # de 6 casas de cada parcela municipal e podia sair −0,000001)
                 atend.append([d, sb, reais[0][0] if reais else None, round(reais[0][1] / tot, 6) if reais and tot else None, len(reais), round(tot, 6),
-                              round(tot - sum(x for _, x in reais), 6)])
+                              round(sem_sub[sb], 6)])
         (web / "territorial" / "municipio_espacial" / "conj").mkdir(parents=True, exist_ok=True)
         (web / "territorial" / "municipio_espacial" / "conj" / f"{d}.json").write_text(json.dumps(dict(dist=d, campos=["municipio", "area_km2", "fracao"], objetos={k: v["mun"] for k, v in r["conj"].items()}), separators=(",", ":")), encoding="utf-8")
     fonte = dict(malha=M["shp"], crs=M["crs"], municipios=M["n"], versao=VERSAO)

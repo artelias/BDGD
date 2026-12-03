@@ -125,7 +125,8 @@ describe("contagens físicas publicadas são inteiras em todos os produtos", () 
     const ix = json("public/data/2025-12-31/index.json");
     const cols: string[] = ix.fatos.cols;
     for (const r of ix.fatos.rows) cols.forEach((c, i) => { if (c.startsWith("quantidade")) inteiro(r[i], `fatos ${c}`); });
-    const contagem = (c: string) => !/_km$|_kva$|_m2$|_km2$|^chave$|^nome$|^ten_nom$/.test(c);
+    // grandezas que não são contagens: extensões, potências, áreas e (NUC-49) a fração do município predominante
+    const contagem = (c: string) => !/_km$|_kva$|_m2$|_km2$|_fracao$|^chave$|^nome$|^ten_nom$/.test(c);
     // por DIST e, desde a NUC-38, o inventário nacional por tipo (mesmas linhas, com a coluna dist): contagens inteiras nos dois
     const arquivos = [...readdirSync("public/data/2025-12-31/inventario").filter((f) => /^\d+\.json$/.test(f)),
       ...readdirSync("public/data/2025-12-31/inventario/nacional").map((f) => `nacional/${f}`)];
