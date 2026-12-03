@@ -279,7 +279,7 @@ export function PainelInvestimentos(){
         {rankAno && <div className={css.section} data-testid="pdd-ranking-anual">
           <h3>Comparação nacional — investimentos planejados por agente em {filtroAno}</h3>
           <p className={css.note}>Ordem e valores pré-calculados na ingestão PDD, considerando todos os tipos e classes.
-          Não indica custo unitário, eficiência operacional ou comparação ajustada pela escala da concessionária.</p>
+          Só agentes com 100% dos registros de planejado no ano entram no ranking. Não indica custo unitário, eficiência operacional ou comparação ajustada pela escala da concessionária.</p>
           <div className={css.scroll}>
             <table className={css.table}>
               <thead><tr><th>Posição</th><th>Agente reportado</th><th>UF</th><th>Planejado · fonte</th><th>Realizado · fonte</th><th>Execução</th></tr></thead>

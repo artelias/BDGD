@@ -152,6 +152,8 @@ def projections(rows:list[dict])->list[dict]:
                         v=r[campo]
                         if v is not None:
                             z[acc]+=v;z[count]+=1
+                            if abs(z[acc])>9_000_000_000_000_000:
+                                raise ValueError("Somatório PDD excede precisão segura em centavos")
     out=[]
     for g in groups.values():
         p=g["planejado_centavos"] if g["n_planejado"] else None
@@ -226,7 +228,8 @@ def export(rows:list[dict],sha:str,now:str,capture_mode:str="csv_original")->dic
         for agente in agents_list:
             serie=json.loads(exports[agente["arquivo"]])["projecoes"]
             p=next((x for x in serie if x["ano"]==ano and x["tipo"]==ALL and x["classe"]==ALL),None)
-            if not p or p["planejado_centavos"] is None: continue
+            # Ranking nacional exige valor planejado integral do agente no ano.
+            if not p or p["planejado_centavos"] is None or p["n_planejado"]!=p["linhas"]: continue
             ranking.append({"id":agente["id"],"sigla":agente["sigla"],"uf":agente["uf"],
                 "cnpj":agente["cnpj"],"ano":ano,
                 "planejado_centavos":p["planejado_centavos"],
