@@ -61,8 +61,8 @@ export function GruposComparaveis({ indice, e }: { indice: Indice; e: EstadoConf
       legend: { top: 0, textStyle: { color: t.text2, fontSize: 11 }, type: "scroll" },
       tooltip: { trigger: "item", backgroundColor: t.surface, borderColor: t.hairline, textStyle: { color: t.text, fontSize: 12 },
         formatter: (p: { data: { l: LinhaCl } }) => { const l = p.data.l; return `<b>${nomes[`${l.dist}:${l.c}`] ?? l.c}</b> · ${dists.get(l.dist)?.sigla ?? l.dist}<br/>${ROT[x]}: ${nf(v(l, x))}<br/>${ROT[y]}: ${nf(v(l, y))}<br/>${ROT[z]}: ${nf(v(l, z))}<br/>${nomeGrupo(cl.dados, l.cl)}`; } },
-      xAxis: { type: LOG.has(x) ? "log" : "value", name: ROT[x], nameLocation: "middle", nameGap: 26, axisLabel: { color: t.text2, fontSize: 10 }, splitLine: { lineStyle: { color: t.hairline } } },
-      yAxis: { type: LOG.has(y) ? "log" : "value", name: ROT[y], axisLabel: { color: t.text2, fontSize: 10 }, splitLine: { lineStyle: { color: t.hairline } } },
+      xAxis: { type: LOG.has(x) ? "log" : "value", name: ROT[x], nameLocation: "middle", nameGap: 26, axisLabel: { color: t.text2, fontSize: 10, formatter: (v: number) => v.toLocaleString("pt-BR") }, splitLine: { lineStyle: { color: t.hairline } } },
+      yAxis: { type: LOG.has(y) ? "log" : "value", name: ROT[y], axisLabel: { color: t.text2, fontSize: 10, formatter: (v: number) => v.toLocaleString("pt-BR") }, splitLine: { lineStyle: { color: t.hairline } } },
       series: [...porG.entries()].sort((a, b) => a[0] - b[0]).map(([g, ls]) => ({
         type: "scatter", name: g < 0 ? "Sem grupo" : g === 0 ? "Atípicos" : `Grupo ${g}`, itemStyle: { color: g < 0 ? t.nd : COR_GRUPO[g % COR_GRUPO.length], opacity: 0.75 },
         data: ls.map((l) => ({ value: [v(l, x), v(l, y)], symbolSize: tam(l), l, ...(alvo === `${l.dist}:${l.c}` ? { itemStyle: { borderColor: t.text, borderWidth: 2 } } : {}) })),

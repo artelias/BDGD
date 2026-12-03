@@ -1,6 +1,6 @@
 "use client";
 import { ArrowLeftRight, Download, Info } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { EChart, type ChartTokens } from "@/components/charts/EChart";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, LoadingBlock, downloadText } from "@/components/ui/Feedback";
@@ -50,6 +50,9 @@ export function Comparador({ indice, e }: { indice: Indice; e: EstadoConf }) {
   const cl = useClusters(!!e.a), cc = useConjuntosCluster(!!e.a), ev = useEvolucao(!!e.a);
   const idxCl = useIndiceClusters(cc.dados);
   const candidatos = e.a && ev.dados ? ev.dados.candidatos[`${e.a.dist}:${e.a.conj}`] ?? [] : [];
+  // referência de evolução escolhida antes de o produto carregar (link direto ou clique rápido): sugere o 1º candidato quando chegar
+  const primeiro = candidatos[0] ? `${candidatos[0].dist}-${candidatos[0].c}` : null;
+  useEffect(() => { if (e.bref === "ideal" && !e.b && primeiro) e.set({ b: primeiro }); }, [e.bref, e.b, primeiro]); // eslint-disable-line react-hooks/exhaustive-deps
   const excA = (() => { const l = e.a ? idxCl.get(`${e.a.dist}:${e.a.conj}:${e.ano}`) : null; return l && typeof l.cl === "number" && l.cl > 0 ? cl.dados?.excelencia[String(l.cl)] : undefined; })();
   const nacional = useNacional(e.ano);
   const ano = String(e.ano), I = NOME_IND[e.ind];
@@ -116,7 +119,7 @@ export function Comparador({ indice, e }: { indice: Indice; e: EstadoConf }) {
         <EscolhaLado k="b" indice={indice} lado={e.bref === "cluster" ? null : e.b} conjuntos={docB.dados?.conjuntos ?? null} carregando={docB.carregando} onChange={(v) => e.set({ b: v, bref: null })}
           extras={[
             { value: "__cluster", label: "Benchmarking do cluster", group: "Referências automáticas", disabled: !e.a, meta: e.a ? "perfil estatístico" : "Selecione primeiro um conjunto A", keywords: "referencia mediana quartis grupo" },
-            { value: "__ideal", label: "Ideal (evolução)", group: "Referências automáticas", disabled: !e.a, meta: e.a ? "conjunto real 2024→2025" : "Selecione primeiro um conjunto A", keywords: "referencia evolucao melhoria" },
+            { value: "__ideal", label: "Melhorou 2024→2025 (evolução)", group: "Referências automáticas", disabled: !e.a, meta: e.a ? "conjunto real 2024→2025" : "Selecione primeiro um conjunto A", keywords: "referencia evolucao melhoria" },
           ]}
           empresaValor={e.bref === "cluster" ? "__cluster" : undefined}
           onEmpresa={(v) => v === "__cluster" ? e.set({ bref: "cluster", b: null })
@@ -127,7 +130,7 @@ export function Comparador({ indice, e }: { indice: Indice; e: EstadoConf }) {
             conjOpcoes: [{ value: "__perfil", label: "Perfil/mediana do cluster de A" }, ...(excA?.validada ? [{ value: `${excA.dist}-${excA.c}`, label: `Excelência 2025: ${excA.n}`, meta: indice.distribuidoras.find((d) => d.dist === excA.dist)?.sigla ?? String(excA.dist) }] : [])],
             conjValor: "__perfil", onConj: (v: string) => (v === "__perfil" ? undefined : e.set({ b: v, bref: null })),
           } : e.bref === "ideal" ? {
-            subtitulo: e.b ? `Ideal (evolução) · sugerido automaticamente · ${indice.distribuidoras.find((d) => d.dist === e.b!.dist)?.nome ?? ""}` : "Ideal (evolução) · sem candidato elegível",
+            subtitulo: e.b ? `Melhorou 2024→2025 · conjunto real sugerido automaticamente · ${indice.distribuidoras.find((d) => d.dist === e.b!.dist)?.nome ?? ""}` : "Melhorou 2024→2025 · sem candidato elegível",
             conjOpcoes: candidatos.map((x) => ({ value: `${x.dist}-${x.c}`, label: x.n, meta: `${indice.distribuidoras.find((d) => d.dist === x.dist)?.sigla ?? x.dist} · melhora ${x.melhora}` })),
             conjValor: e.b ? `${e.b.dist}-${e.b.conj}` : null, onConj: (v: string) => e.set({ b: v }), conjPlaceholder: "Sem candidato elegível",
           } : {})} />
@@ -136,8 +139,8 @@ export function Comparador({ indice, e }: { indice: Indice; e: EstadoConf }) {
       {e.bref === "cluster" && e.a ? (
         cl.carregando || cc.carregando || docA.carregando ? <LoadingBlock label="Carregando o perfil do grupo de A" /> : !cA || !cl.dados ? <EmptyState title="Perfil do grupo indisponível" tone="warn">{cl.erro ?? cc.erro ?? "Conjunto A não encontrado."}</EmptyState>
           : <ReferenciaCluster indice={indice} produto={cl.dados} idx={idxCl} a={e.a} nomeA={cA.n} ano={e.ano} ind={e.ind} />
-      ) : e.bref === "ideal" && e.a && !e.b && !ev.carregando ? (
-        <EmptyState title="Sem referência ideal de evolução para A" tone="warn" >{ev.erro ?? "Nenhum conjunto real do mesmo grupo de contexto de 2024 atendeu às regras (12 meses e limites em 2024 e 2025, sem alteração cadastral, melhora acima da mediana do grupo, sem ponto de partida extremo). Nenhum B é sugerido; escolha uma distribuidora real para a comparação manual."}</EmptyState>
+      ) : e.bref === "ideal" && e.a && !e.b && !ev.carregando && !primeiro ? (
+        <EmptyState title="Sem conjunto real que melhorou de 2024 para 2025 no grupo de A" tone="warn" >{ev.erro ?? "Nenhum conjunto real do mesmo grupo de contexto de 2024 atendeu às regras (12 meses e limites em 2024 e 2025, sem alteração cadastral, melhora acima da mediana do grupo, sem ponto de partida extremo). Nenhum B é sugerido; escolha uma distribuidora real para a comparação manual."}</EmptyState>
       ) : (e.a && docA.carregando) || (e.b && docB.carregando) ? <LoadingBlock label="Carregando conjuntos" /> : !cA || !cB ? (
         <EmptyState title="Escolha os dois conjuntos">Selecione a empresa e o conjunto de cada lado. Vale comparar conjuntos da mesma distribuidora ou de empresas diferentes; o ano e as definições são os mesmos nos dois lados.</EmptyState>
       ) : <>
