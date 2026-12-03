@@ -69,7 +69,7 @@ export function AbaGrupos({ indice, e }: { indice: Indice; e: EstadoConf }) {
         </div>
         <p className="caption" style={{ marginTop: 8, lineHeight: 1.5 }}>
           Medianas: {nf(pf.uc?.mediana, 0)} UC · {nf(pf.km_mt?.mediana, 0)} km MT · {nf(pf.uc_por_km2?.mediana, 1)} UC/km² · {pct(pf.pct_uc_rural?.mediana)} não urbano
-          {exc?.validada ? <><br />Referência real de excelência: <b>{exc.n}</b> ({dists.get(exc.dist!)?.sigla ?? exc.dist})</> : g.id > 0 ? <><br />Sem referência de excelência validada</> : null}
+          {exc?.validada ? <><br />{exc.alerta ? "Referência real sob ressalva: " : "Referência real de excelência: "}<b>{exc.n}</b> ({dists.get(exc.dist!)?.sigla ?? exc.dist}){exc.alerta && <><br /><strong>Atenção:</strong> {exc.alerta}. Exige revisão antes de homologação como excelência.</>}</> : g.id > 0 ? <><br />Sem referência de excelência validada</> : null}
         </p>
         <button type="button" className={s.link} onClick={() => alternar(g.id)} aria-pressed={ativo} data-testid={`grupo-filtrar-${g.id}`}>{ativo ? "Mostrar todos os grupos no gráfico" : "Ver só este grupo no gráfico"}</button>
       </article>
@@ -113,7 +113,7 @@ export function AbaGrupos({ indice, e }: { indice: Indice; e: EstadoConf }) {
               <div className={s.kpi}><div className={s.kpiRotulo}>Posição entre os pares ({I} ÷ limite)</div><div className={s.kpiValor} data-testid="ag-posicao">{posicao ? `${posicao.ordem}º de ${posicao.total}` : "N/D"}</div><div className={s.kpiSub}>{posicao ? "1º = menor razão no grupo" : "sem grupo, atípico ou sem 12 meses e limite"}</div></div>
             </div>
             <div className={s.acoes} style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10 }}>
-              {excFoco?.validada && <button type="button" className={s.link} data-testid="ag-cmp-excelencia" onClick={() => comparar(`${excFoco.dist}-${excFoco.c}`)}>Comparar com a excelência do grupo: {excFoco.n} ({dists.get(excFoco.dist!)?.sigla}) <ArrowRight size={13} aria-hidden /></button>}
+              {excFoco?.validada && <button type="button" className={s.link} data-testid="ag-cmp-excelencia" onClick={() => comparar(`${excFoco.dist}-${excFoco.c}`)}>{excFoco.alerta ? "Comparar com referência sob ressalva" : "Comparar com a excelência do grupo"}: {excFoco.n} ({dists.get(excFoco.dist!)?.sigla}) <ArrowRight size={13} aria-hidden /></button>}
               {candidatos.length > 0 ? <button type="button" className={s.link} data-testid="ag-cmp-evolucao" onClick={() => comparar(`${candidatos[0].dist}-${candidatos[0].c}`, "ideal")}>Comparar com quem melhorou 2024→2025: {candidatos[0].n} ({dists.get(candidatos[0].dist)?.sigla}, melhora em {candidatos[0].melhora}) <ArrowRight size={13} aria-hidden /></button>
                 : <span className="caption" data-testid="ag-sem-evolucao">Sem conjunto real elegível que melhorou de 2024 para 2025 no mesmo grupo.</span>}
               <button type="button" className={s.link} data-testid="ag-cmp-livre" onClick={() => comparar(null)}>Abrir no Comparador A × B <ArrowRight size={13} aria-hidden /></button>
