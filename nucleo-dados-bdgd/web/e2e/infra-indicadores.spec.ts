@@ -88,11 +88,13 @@ test.describe("Explorar — família Infraestrutura", () => {
     await expect(page.getByTestId("ind-tabela").locator("tbody tr")).toHaveCount(50);
     await page.getByTestId("ind-mais").click();
     await expect(page.getByTestId("ind-tabela").locator("tbody tr")).toHaveCount(100);
-    // detalhe do objeto: todos os indicadores dele
+    // "Todos" segue a ordem decrescente (maior primeiro); detalhe do objeto: todos os indicadores dele
+    const primeiro = esperado[0];
+    await expect(page.getByTestId("ind-tabela").locator("tbody tr").first().locator("td").nth(2)).toHaveText(doc.objetos.chave[primeiro]);
     await page.getByTestId("ind-tabela").locator("tbody tr").first().click();
     await expect(page.getByTestId("ind-detalhe")).toBeVisible();
-    await expect.poll(() => params(page).get("ind_sel")).toBe(`${doc.objetos.dist[men[0]]}:${doc.objetos.chave[men[0]]}`);
-    await expect(page.getByTestId("ind-detalhe-alimentadores")).toContainText(fmtNum(doc.valores.alimentadores[men[0]] as number, "itens"));
+    await expect.poll(() => params(page).get("ind_sel")).toBe(`${doc.objetos.dist[primeiro]}:${doc.objetos.chave[primeiro]}`);
+    await expect(page.getByTestId("ind-detalhe-alimentadores")).toContainText(fmtNum(doc.valores.alimentadores[primeiro] as number, "itens"));
   });
 
   test("Alimentadores numa distribuidora: razão consumidores/km MT só da DIST, ordem do produto e método documentado", async ({ page }) => {
