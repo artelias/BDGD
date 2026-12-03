@@ -24,8 +24,8 @@ const EIXOS: Array<[string, string, boolean]> = [
 ];
 const ROT = Object.fromEntries(EIXOS.map(([id, r]) => [id, r]));
 const LOG = new Set(EIXOS.filter(([, , l]) => l).map(([id]) => id));
-// Razões contra limite só são comparáveis com apuração completa do indicador.
-const v = (l: LinhaCl, id: string): number | null => (id === "__dl" ? (l.des ? razao(l.dec, l.ld) : null) : id === "__fl" ? (l.des ? razao(l.fec, l.lf) : null) : typeof l[id] === "number" && Number.isFinite(l[id]) ? (l[id] as number) : null);
+// Razões contra limite só são comparáveis com apuração completa; ruralidade é fração (0–1) na origem e % (0–100) nos eixos.
+const v = (l: LinhaCl, id: string): number | null => (id === "__dl" ? (l.des ? razao(l.dec, l.ld) : null) : id === "__fl" ? (l.des ? razao(l.fec, l.lf) : null) : typeof l[id] === "number" && Number.isFinite(l[id]) ? (id === "pct_uc_rural" ? (l[id] as number) * 100 : l[id] as number) : null);
 const escapeHTML = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 const identidade = (l: LinhaCl) => `${l.dist}:${l.c}:${l.ano}`;
 /** Amostragem determinística e proporcional por grupo, sem afetar tabela/CSV. O conjunto em foco nunca é omitido. */
