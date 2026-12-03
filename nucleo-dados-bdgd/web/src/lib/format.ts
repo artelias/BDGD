@@ -90,6 +90,15 @@ export function fmtDate(iso: string): string {
   return `${d}/${m}/${y}`;
 }
 
+/** Área física/geográfica não é contagem nem comprimento: suporta decimais com unidade própria.
+ * A origem publica SUB em m² (1 casa) e CONJ em km² (até 6 casas para não virar zero visual). */
+const nfAreaM2 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
+const nfAreaKm2 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 6 });
+export function fmtAreaObjeto(v: number | null | undefined, unidade: "m²" | "km²"): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return ND;
+  return (unidade === "m²" ? nfAreaM2 : nfAreaKm2).format(v);
+}
+
 export function fmtArea(km2: number | null | undefined) {
   if (km2 === null || km2 === undefined) return ND;
   return `${nf0.format(km2)} km²`;

@@ -8,7 +8,7 @@ import { displayName, type Dataset } from "@/lib/dataset";
 import { useAsset, useInventario } from "@/lib/data-context";
 import { useInventarioNacional } from "@/lib/filtros-universais-hooks";
 import type { InventarioData } from "@/lib/types";
-import { fmt } from "@/lib/format";
+import { fmt, fmtAreaObjeto } from "@/lib/format";
 import { useQueryState } from "@/lib/url-state";
 import { niveisAtivos, ROTULO_UNIVERSAL, selecaoPorDist, UNIVERSAL_VAZIO, type FiltroUniversal } from "@/lib/filtros-universais";
 import s from "./explorar.module.css";
@@ -36,7 +36,9 @@ const COLUNAS: Record<Tipo, string[]> = {
 };
 /** NUC-34: além das colunas de referência (na ordem acima), todas as demais medidas que o inventário publica para o objeto. */
 const colunasDe = (tipo: Tipo, cols: string[]) => [...COLUNAS[tipo], ...METRICAS.map(([c]) => c).filter((c) => !COLUNAS[tipo].includes(c))].filter((c) => cols.includes(c));
-const medidaDe = (un: string) => (un === "km" || un === "km²" ? "extensao_km" : un === "kVA" ? "potencia_kva" : "quantidade") as "extensao_km" | "potencia_kva" | "quantidade";
+const medidaDe = (un: string) => (un === "km" ? "extensao_km" : un === "kVA" ? "potencia_kva" : "quantidade") as "extensao_km" | "potencia_kva" | "quantidade";
+const fmtInventario = (v: number | null | undefined, un: "itens" | "km" | "kVA" | "m²" | "km²") =>
+  un === "m²" || un === "km²" ? fmtAreaObjeto(v, un) : fmt(v, medidaDe(un));
 /** Codex R4 #2: contagens de códigos DISTINTOS por objeto que se repetem entre objetos (um alimentador atende vários conjuntos):
  *  a soma entre linhas não é a contagem da distribuidora; total e participação ficam N/D com motivo. */
 export const NAO_ADITIVAS: Partial<Record<Tipo, Set<string>>> = { conj: new Set(["subestacoes", "alimentadores"]) };
@@ -241,7 +243,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
                 <td style={multi ? ESQ : undefined}><span className={s.invName} title={nomeDe(x)}>{nomeDe(x)}</span>{!(x.chave in ESPECIAL) && <span className={s.code} style={{ marginLeft: 0 }}>{x.chave}</span>}</td>
                 {tipo === "ctmt" && <td style={{ textAlign: "left" }}>{subDe(x) || <span className="faint">—</span>}</td>}
                 {ativoSel && <td>{(() => { const v = x.get(ativoSel); return typeof v === "number" && denPart > 0 ? pctTxt(v / denPart) : <span className="faint">—</span>; })()}</td>}
-                {cols.map((c) => <td key={c}>{x.get(c) === null ? <span className="faint" title="nenhum registro vinculado">—</span> : fmt(x.get(c), medidaDe(meta(c)[2]))}</td>)}
+                {cols.map((c) => <td key={c}>{x.get(c) === null ? <span className="faint" title="nenhum registro vinculado">—</span> : fmtInventario(x.get(c), meta(c)[2])}</td>)}
                 {colsMun.map((k) => <td key={k.c} style={{ textAlign: "left" }}>{munDe(x, k) ?? <span className="faint">—</span>}</td>)}
               </tr>
             ))}
@@ -252,7 +254,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
               <th scope="row" style={multi ? ESQ : undefined}>Total de {reais.length.toLocaleString("pt-BR")} {TITULO[tipo].toLowerCase()} com vínculo{multi ? ` (${nDists} distribuidoras)` : ""}</th>
               {tipo === "ctmt" && <td />}
               {ativoSel && <td>{totVin[ativoSel] !== null ? pctTxt(cob(ativoSel)) : "N/D"}</td>}
-              {cols.map((c) => <td key={c} data-testid={`inv-total-${c}`} title={naoAd.has(c) ? MOTIVO_NAO_ADITIVA : totVin[c] === null ? `nenhum registro deste ativo ${multi ? "nas distribuidoras do escopo" : "na distribuidora"}` : undefined}>{naoAd.has(c) ? <>N/D<span className="sr-only">: {MOTIVO_NAO_ADITIVA}</span></> : totVin[c] === null ? "N/D" : fmt(totVin[c], medidaDe(meta(c)[2]))}</td>)}
+              {cols.map((c) => <td key={c} data-testid={`inv-total-${c}`} title={naoAd.has(c) ? MOTIVO_NAO_ADITIVA : totVin[c] === null ? `nenhum registro deste ativo ${multi ? "nas distribuidoras do escopo" : "na distribuidora"}` : undefined}>{naoAd.has(c) ? <>N/D<span className="sr-only">: {MOTIVO_NAO_ADITIVA}</span></> : totVin[c] === null ? "N/D" : fmtInventario(totVin[c], meta(c)[2])}</td>)}
               {colsMun.map((k) => <td key={k.c} />)}
             </tr>
             {especiais.length > 0 && (
@@ -261,7 +263,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
                 <th scope="row" style={multi ? ESQ : undefined}>Sem vínculo identificável ({[...new Set(especiais.map((x) => ESPECIAL[x.chave].toLowerCase()))].join("; ")})</th>
                 {tipo === "ctmt" && <td />}
                 {ativoSel && <td />}
-                {cols.map((c) => <td key={c} data-testid={`inv-semvinculo-${c}`}>{naoAd.has(c) || totEsp[c] === null ? <span className="faint">—</span> : fmt(totEsp[c], medidaDe(meta(c)[2]))}</td>)}
+                {cols.map((c) => <td key={c} data-testid={`inv-semvinculo-${c}`}>{naoAd.has(c) || totEsp[c] === null ? <span className="faint">—</span> : fmtInventario(totEsp[c], meta(c)[2])}</td>)}
                 {colsMun.map((k) => <td key={k.c} />)}
               </tr>
             )}
@@ -289,7 +291,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
             {METRICAS.filter(([c]) => t.cols.includes(c)).map(([c, label, un]) => (
               <div key={c} className={s.detailItem}>
                 <div className={s.detailLabel}>{label}</div>
-                <div className={s.detailValue}>{fmt(sel.get(c), medidaDe(un))}{un !== "itens" && <span className="caption"> {un}</span>}</div>
+                <div className={s.detailValue}>{fmtInventario(sel.get(c), un)}{un !== "itens" && <span className="caption"> {un}</span>}</div>
               </div>
             ))}
           </div>
