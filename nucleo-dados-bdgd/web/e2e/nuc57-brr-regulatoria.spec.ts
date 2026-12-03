@@ -8,6 +8,7 @@ test.describe("NUC-57 — BRR divulgada no Panorama Patrimonial", () => {
     await expect(sec.getByRole("heading", { name: /Base de Remuneração Regulatória/ })).toBeVisible();
     await expect(sec.locator("tbody tr")).toHaveCount(9);
     await expect(sec).toContainText("03/12/2026");
+    await expect(sec.getByRole("link", { name: /Baixar BRR divulgada por distribuidora/ })).toHaveAttribute("href", /brr-divulgada\.csv$/);
     const epb = sec.locator("tbody tr").filter({ hasText: "EPB · DIST 6600" });
     await expect(epb).toContainText("R$ 3.018,9 mi");
     await expect(epb).toContainText("28/08/2025");
