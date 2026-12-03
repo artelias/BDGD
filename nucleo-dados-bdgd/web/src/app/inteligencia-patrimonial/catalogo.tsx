@@ -14,6 +14,7 @@ function Itens({grupo}:{grupo:Grupo}) {
   const [erro,setErro] = useState("");
   const [busca,setBusca] = useState("");
   const [pagina,setPagina] = useState(0);
+  const [filtros,setFiltros] = useState<Record<number,string>>({});
   useEffect(()=>{
     const controle = new AbortController();
     async function ler() {
@@ -32,16 +33,18 @@ function Itens({grupo}:{grupo:Grupo}) {
     if (!colunas) return [];
     const termos = normalizar(busca).trim().split(/\s+/).filter(Boolean);
     return Array.from({length:grupo.quantidade},(_,i)=>i).filter(i=>{
+      if (Object.entries(filtros).some(([k,v])=>v && String(colunas[+k].v[colunas[+k].i[i]??0]??"N/D") !== v)) return false;
       if(!termos.length) return true;
       const ficha = normalizar([0,1,2,3,7,10,11,12].map(k=>colunas[k].v[colunas[k].i[i]??0]).join(" "));
       return termos.every(t=>ficha.includes(t));
     });
-  },[colunas,grupo.quantidade,busca]);
+  },[colunas,grupo.quantidade,busca,filtros]);
   if(erro) return <DataError error={erro}/>;
   if(!colunas) return <LoadingBlock label="Carregando referências do recorte"/>;
   const valor = (k:number,i:number) => colunas[k].v[colunas[k].i[i]??0];
   const limite=20;
-  return <><div className={s.filters}><label>Buscar neste recorte<input type="search" value={busca} onChange={e=>{setBusca(e.target.value);setPagina(0);}} placeholder="Potência, tensão, material, TUC ou data"/></label></div>
+  return <><div className={s.filters}>{([[1,"Tensão"],[2,"TUC"],[3,"Data-base"],[10,"Confiabilidade"]] as const).map(([k,label])=><label key={k}>{label}<select value={filtros[k]??""} onChange={e=>{setFiltros({...filtros,[k]:e.target.value});setPagina(0);}}><option value="">Todos</option>{colunas[k].v.map(v=><option key={String(v)}>{v??"N/D"}</option>)}</select></label>)}
+    <label>Buscar neste recorte<input type="search" value={busca} onChange={e=>{setBusca(e.target.value);setPagina(0);}} placeholder="Potência, tensão, material, TUC ou data"/></label></div>
     <p>{itens.length.toLocaleString("pt-BR")} referências encontradas</p>
     <div>{itens.slice(pagina*limite,(pagina+1)*limite).map(i=>{
       const preco=valor(5,i), atualizado=valor(13,i);

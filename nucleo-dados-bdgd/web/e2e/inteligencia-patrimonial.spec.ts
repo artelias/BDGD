@@ -12,6 +12,10 @@ async function conferirPiloto(page:Page){
   await item.locator("summary").click();
   await expect(item.getByRole("link")).toHaveAttribute("href",/diariomunicipal/);
   await page.getByRole("radio",{name:"Comparador",exact:true}).click();
+  await page.getByLabel("Classe de correspondência").selectOption("D");
+  await expect(page.getByRole("cell",{name:"Município sem referência local"}).first()).toBeVisible();
+  await page.getByLabel("Classe de correspondência").selectOption("A");
+  await expect(page.getByText("Nenhum poste do piloto atende aos critérios desta classe.")).toBeVisible();
   await page.getByLabel("Categoria de ativo").selectOption("rede_mt");
   await expect(page.getByRole("cell",{name:"N/D",exact:true}).first()).toBeVisible();
   await page.getByRole("radio",{name:"Evolução",exact:true}).click();

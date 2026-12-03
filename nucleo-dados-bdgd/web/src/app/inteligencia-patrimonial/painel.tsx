@@ -43,12 +43,21 @@ function Panorama(){
 function Territorio(){
   return <Produto<Local> nome="territorio">{rows=><Tabela colunas={["Município","Conjunto","Área","Postes","Subtotal nominal","Mês-base"]} linhas={rows.map(r=>[localidades[r.MUN]??r.MUN,r.CONJ,r.ARE_LOC==="UB"?"Urbana":r.ARE_LOC==="NU"?"Não urbana":r.ARE_LOC,numero(r.quantidade),reais(r.valor),mes(r.data_base_monetaria)])}/>}</Produto>;
 }
+type Razao = {dist:number;classe:string;motivo:string;quantidade:number};
+type Ficha = {dist:number;descricao:string;url:string;origem:string;base:string;escopo:string;preco:number;material:number;assentamento:number|null;quantidade:number;subtotal:number};
+function Correspondencias(){
+  const [classe,setClasse] = useState("C");
+  return <section className={s.section}><h2>Correspondências dos postes</h2>
+    <div className={s.filters}><label>Classe de correspondência<select value={classe} onChange={e=>setClasse(e.target.value)}>{["A","B","C","D"].map(c=><option key={c}>{c}</option>)}</select></label></div>
+    {classe==="C"?<Produto<Ficha> nome="atribuicoes">{rows=><Tabela colunas={["Distribuidora","Especificação","Quantidade","Material por poste","Assentamento por poste","Subtotal","Base","Documento"]} linhas={rows.map(r=>[nomes[r.dist],r.descricao,numero(r.quantidade),reais(r.material),reais(r.assentamento),reais(r.subtotal),mes(r.base),<a href={r.url} key={r.origem}>{r.origem}</a>])}/>}</Produto>:
+      <Produto<Razao> nome="motivos">{rows=>rows.some(r=>r.classe===classe)?<Tabela colunas={["Distribuidora","Critério","Postes"]} linhas={rows.filter(r=>r.classe===classe).map(r=>[nomes[r.dist],r.motivo,numero(r.quantidade)])}/>:<p>Nenhum poste do piloto atende aos critérios desta classe.</p>}</Produto>}</section>;
+}
 function Comparador(){
   const [ativo,setAtivo]=useState("postes");
   return <section className={s.section}><h2>Cobertura por categoria e distribuidora</h2><Produto<Cob> nome="cobertura">{rows=><>
     <div className={s.filters}><label>Categoria de ativo<select value={ativo} onChange={e=>setAtivo(e.target.value)}>{[...new Set(rows.map(r=>r.ativo))].map(a=><option key={a} value={a}>{a.replaceAll("_"," ")}</option>)}</select></label></div>
     <Tabela colunas={["Distribuidora","Estoque físico","Com preço (C)","Sem preço (D)","Cobertura","Subtotal","Escopo e mês-base"]} linhas={rows.filter(r=>r.ativo===ativo).map(r=>[nomes[r.dist],numero(r.estoque,3)+" "+r.unidade,numero(r.valorados),numero(r.sem_preco,3),r.cobertura_pct==null?"N/D":numero(r.cobertura_pct,4)+"%",reais(r.subtotal),r.base?r.escopo+" · "+mes(r.base):"N/D"])}/></>}</Produto>
-    <p className="muted">As três distribuidoras pertencem ao Grupo Energisa. A cobertura e os escopos atuais impedem comparar intensidade de capital por empresa, grupo, consumidor, alimentador ou quilômetro.</p></section>;
+    <p className="muted">As três distribuidoras pertencem ao Grupo Energisa. A cobertura e os escopos atuais impedem comparar intensidade de capital por empresa, grupo, consumidor, alimentador ou quilômetro.</p>{ativo==="postes"&&<Correspondencias/>}</section>;
 }
 function Evolucao(){
   const [dist,setDist]=useState(6600);

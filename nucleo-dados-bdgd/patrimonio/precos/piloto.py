@@ -71,6 +71,7 @@ def executar(memoria=768):
     if dict(db.sql("select dist,sum(quantidade) from avaliado group by dist").fetchall()) != registros:
         raise ValueError("Reconciliação do estoque falhou")
     salvar("ativos_valorados", "select * from avaliado order by all")
+    auditar_correspondencia(db)
     medidas = "classe,escopo,data_base_monetaria,sum(quantidade)::bigint quantidade,sum(valor_nominal) valor_nominal"
     for produto, dimensoes in [("distribuidora","dist"),("municipio","dist,mun"),("conjunto","dist,conj"),
                                 ("area","dist,are_loc"),("piloto","'Piloto de três distribuidoras' universo")]:
@@ -117,6 +118,26 @@ def executar(memoria=768):
     publicar("hipoteses", hipoteses_piloto())
     publicar_catalogo(db)
     db.close()
+
+
+def auditar_correspondencia(db):
+    # Uma razão primária por grupo mantém as contagens mutuamente exclusivas.
+    criterio = """case when a.classe='C' then 'Referência local com especificação compatível'
+        when a.mun is null or a.mun not in (select mun from regras) then 'Município sem referência local'
+        when a.pos is distinct from 'PD' then 'Propriedade diferente de PD ou ausente'
+        when a.sitcont is distinct from 'AT1' then 'Situação contábil diferente de AT1 ou ausente'
+        when a.tuc is distinct from '255' then 'TUC diferente de 255 ou ausente'
+        when a.mat is distinct from 'CO' then 'Material diferente de concreto ou ausente'
+        else 'Sem combinação equivalente de seção, altura e esforço no município' end"""
+    sql = f"""select a.dist dist, a.classe, {criterio} motivo, sum(a.quantidade)::bigint quantidade
+              from avaliado a group by all order by a.dist,a.classe,quantidade desc"""
+    publicar("motivos",linhas(db,sql))
+    sql = """select a.dist dist,c.descricao,c.url,c.origem,a.data_base_monetaria base,a.escopo,
+        a.preco_nominal preco, cast(json_extract_string(c.especificacoes,'$.material_unitario') as decimal(16,2)) material,
+        cast(json_extract_string(c.especificacoes,'$.assentamento_unitario') as decimal(16,2)) assentamento,
+        sum(a.quantidade)::int quantidade,sum(a.valor_nominal) subtotal
+        from avaliado a join catalogo c on a.referencia=c.id where a.classe='C' group by all order by dist,descricao"""
+    publicar("atribuicoes",linhas(db,sql))
 
 
 def publicar_catalogo(db):
