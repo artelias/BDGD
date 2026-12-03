@@ -9,7 +9,7 @@ async function conferirPiloto(page:Page){
   await expect(page.getByText("R$ 115.000,00",{exact:true})).toBeVisible();
   expect(urls.some(u=>u.endsWith("/index.json") || u.includes("/catalogo/"))).toBe(false);
   await page.getByRole("radio",{name:"Catálogo",exact:true}).click();
-  await page.getByRole("searchbox").fill("75 kVA");
+  await page.getByRole("searchbox",{name:"Buscar neste recorte"}).fill("75 kVA");
   const item=page.locator("details").filter({hasText:"17.560,50"}).first();
   await item.locator("summary").click();
   await expect(item.getByRole("link")).toHaveAttribute("href",/diariomunicipal/);
