@@ -46,6 +46,7 @@ function BaseRemuneracaoRegulatoria(){
     <p>BRR líquida divulgada para as nove distribuidoras. É uma informação regulatória de cada empresa, não uma precificação por ativo da BDGD nem um orçamento de expansão.</p>
     <Produto<BRRRegulatoria> nome="brr-divulgada">{rows=><>
       <p className="caption">Fonte: Relações com Investidores da Energisa · consulta de 03/12/2026 · valores em R$ milhões.</p>
+      <p><a download href={arquivos+"brr-divulgada.csv"}>Baixar BRR divulgada por distribuidora (CSV)</a></p>
       <Tabela colunas={["Distribuidora","BRR líquida (R$ milhões)","Última revisão","Próxima revisão","Documento"]} linhas={rows.map(r=>[
         r.empresa+" · DIST "+r.dist,
         "R$ "+numero(r.brr_liquida_milhoes,1)+" mi",

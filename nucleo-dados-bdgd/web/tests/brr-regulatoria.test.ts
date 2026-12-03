@@ -20,6 +20,25 @@ describe("NUC-57 — BRR líquida divulgada no RI da Energisa", () => {
     expect(data.every(x=>x.moeda==="BRL" && x.unidade==="milhoes_de_reais")).toBe(true);
     expect(data.every(x=>x.fonte==="https://ri.energisa.com.br/a-energisa/areas-de-atuacao-2/")).toBe(true);
   });
+  it("exporta o CSV estático da BRR, com nove empresas, fonte e data da revisão, sem cálculos no browser", () => {
+    const csv = readFileSync(resolve(__dirname, "../public/data/2025-12-31/inteligencia-patrimonial/brr-divulgada.csv"), "utf8").replace(/^\\uFEFF/, "");
+    const linhas = csv.trim().split(/\\r?\\n/).map(s => s.split(";"));
+    expect(linhas).toHaveLength(10);
+    expect(linhas[0]).toEqual(["empresa","dist","brr_liquida_milhoes_brl","ultima_revisao","proxima_revisao","fonte","consultado_em","brr_bruta_milhoes_brl","fonte_bruta","observacao"]);
+    expect(linhas.slice(1).every(c => c.length === 10)).toBe(true);
+    const brr = rows();
+    for (let i = 0; i < brr.length; i++) {
+      const row = linhas[i + 1], item = brr[i];
+      expect(row[0]).toBe(item.empresa);
+      expect(Number(row[1])).toBe(item.dist);
+      expect(Number(row[2].replace(",", "."))).toBe(item.brr_liquida_milhoes);
+      expect(row[3]).toBe(item.ultima_revisao);
+      expect(row[5]).toBe(item.fonte);
+    }
+    const epb = linhas.slice(1).find(x => x[0] === "EPB");
+    expect(epb?.[7]).toBe("5023,691");
+  });
+
   it("não confunde valores de data-base heterogênea nem os R$ mil do documento original", () => {
     const data = rows();
     expect(new Set(data.map(x=>x.ultima_revisao.slice(0,4)))).toEqual(new Set(["2023","2025","2026"]));
