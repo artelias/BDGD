@@ -15,6 +15,9 @@ export interface Grupo {
 export interface Excelencia {
   validada: boolean; motivo?: string; dist?: number; c?: string; n?: string; ano?: number; dec?: number; fec?: number; ld?: number; lf?: number;
   pct_dec_lim?: number; pct_fec_lim?: number; elegiveis?: number; candidatos?: number; criterio?: string;
+  dec_2024?: number; fec_2024?: number; uc?: number; escore?: number; alerta?: string | null;
+  top3?: Array<{ dist: number; c: string; n: string; escore: number; uc: number | null }>;
+  sensibilidade?: { so_2025: { dist: number; c: string; n: string; mesma: boolean }; sem_conjuntos_abaixo_de_1000_uc: { dist: number; c: string; n: string; mesma: boolean } | null };
 }
 export interface Destaque { cl: number; dist: number; medida: "dec_lim" | "fec_lim"; c: string; n: string; valor: number; conjuntos_da_empresa_no_grupo: number }
 export interface ClustersProduto {

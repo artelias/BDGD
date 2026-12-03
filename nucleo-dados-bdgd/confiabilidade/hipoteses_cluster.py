@@ -89,7 +89,7 @@ def executar(B=200):
                 item.update(ic95=E.ic(boot[:, 0]) if len(boot) else None, parcial_ic95=a["parcial_ic95"], dentro_dist_ic95=a["dentro_dist_ic95"],
                             veredito=E.veredito(a, sinal), reamostragens=int(len(boot)))
             pn = item.get("parcial_nacional")
-            item["sinal_diferente_do_nacional"] = (pn is not None and item["parcial"] is not None and abs(item["parcial"]) >= 0.05 and abs(pn) >= 0.05 and np.sign(pn) != np.sign(item["parcial"]))
+            item["sinal_diferente_do_nacional"] = bool(pn is not None and item["parcial"] is not None and abs(item["parcial"]) >= 0.05 and abs(pn) >= 0.05 and np.sign(pn) != np.sign(item["parcial"]))
             resultados.append(item)
     qs = bh([r.get("p_bruto") for r in resultados])
     for r, q in zip(resultados, qs):

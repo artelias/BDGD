@@ -55,7 +55,9 @@ export function ReferenciaCluster({ indice, produto, idx, a, nomeA, ano, ind }: 
         <tbody>{linhas.map((l) => <tr key={l[0]}><td>{l[0]}</td><td className={s.vA}>{l[1]}</td><td>{l[2]}</td><td>{l[3]}</td><td>{l[4]}</td></tr>)}</tbody>
       </table>
       <p className={s.nota}><Info size={13} aria-hidden />Grupos formados só por contexto (porte, rede MT, densidade e ruralidade em {produto.ano_referencia}); DEC e FEC não entram na formação. Percentil baixo de {NOME_IND[ind]} = menos interrupção que os pares do grupo, não prova de eficiência causal.
-        {exc?.validada ? <> Referência real de excelência 2025 do grupo: <b>{exc.n}</b> ({indice.distribuidoras.find((d) => d.dist === exc.dist)?.nome}), escolhível em “Conjunto B”.</> : <> Sem referência real de excelência validada neste grupo: {exc?.motivo}.</>}</p>
+        {exc?.validada ? <> Referência real de excelência do grupo (desempenho sustentado 2024–2025): <b>{exc.n}</b> ({indice.distribuidoras.find((d) => d.dist === exc.dist)?.nome}), escolhível em “Conjunto B”{exc.alerta ? ` — atenção: ${exc.alerta}` : ""}.
+          {exc.sensibilidade && <> Sensibilidade: {exc.sensibilidade.so_2025.mesma ? "mesma escolha" : `outra escolha (${exc.sensibilidade.so_2025.n})`} usando só 2025; {exc.sensibilidade.sem_conjuntos_abaixo_de_1000_uc === null ? "sem candidato" : exc.sensibilidade.sem_conjuntos_abaixo_de_1000_uc.mesma ? "mesma escolha" : `outra escolha (${exc.sensibilidade.sem_conjuntos_abaixo_de_1000_uc.n})`} excluindo conjuntos com menos de 1.000 UCs.</>}</>
+          : <> Sem referência real de excelência validada neste grupo: {exc?.motivo}.</>}</p>
     </div>
   );
 }
