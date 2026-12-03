@@ -70,7 +70,7 @@ export function ConsultaPrecos() {
     <p className="muted">Preços documentais de compras, atas, propostas e tabelas públicas de custos orçamentários, por especificação e local. Valores propostos ou comprados não são intercambiáveis com custos orçamentários de referência.</p>
     {erro ? <DataError error={erro}/> : !dados ? <LoadingBlock label="Carregando preços documentais"/> : <>
       <p className="caption" data-testid="consulta-precos-cobertura">
-        {dados.length.toLocaleString("pt-BR")} referências documentais: 22 compras/atas/propostas e 11 custos orçamentários SEOP/PA (sem BDI). Valores nominais de meses-base distintos; cobertura patrimonial parcial.
+        {dados.length.toLocaleString("pt-BR")} referências documentais: 22 compras/atas/propostas e 18 custos orçamentários SEOP/PA (sem BDI). Valores nominais de meses-base distintos; cobertura patrimonial parcial.
       </p>
       <div className={s.filters} style={{ margin: "14px 0" }}>
         <label>Tipo de ativo
