@@ -29,16 +29,19 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Testar parser e agregações sem dados artificiais publicados
+      - name: Testar parser e agregações sem dados artificiais publicados (sempre)
         working-directory: nucleo-dados-bdgd/web
         run: python scripts/pdd_aneel.py --self-test
-      - name: Baixar CSV original ANEEL e materializar por agente e ano
+      - name: Baixar CSV original ANEEL e materializar por agente e ano (execução manual)
+        if: github.event_name == 'workflow_dispatch'
         working-directory: nucleo-dados-bdgd/web
         run: python scripts/pdd_aneel.py --ingest
       - name: Verificar integridade dos arquivos gerados
+        if: github.event_name == 'workflow_dispatch'
         working-directory: nucleo-dados-bdgd/web
         run: python scripts/pdd_aneel.py --check
       - name: Publicar dados SOMENTE na branch de desenvolvimento
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           set -euo pipefail
