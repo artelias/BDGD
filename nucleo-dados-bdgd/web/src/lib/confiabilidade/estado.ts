@@ -5,12 +5,12 @@ import { useQueryPatch } from "@/lib/url-state";
 import type { ModoCor } from "./escala";
 import type { Indicador } from "./tipos";
 
-export type Aba = "mapa" | "comparar" | "benchmarking" | "fatores" | "metodologia";
+export type Aba = "mapa" | "grupos" | "comparar" | "benchmarking" | "fatores" | "metodologia";
 export type FiltroSituacao = "todos" | "acima" | "dentro";
 export type Referencia = "brasil" | "dist";
 export interface Lado { dist: number; conj: number }
 
-const ABAS: Aba[] = ["mapa", "comparar", "benchmarking", "fatores", "metodologia"];
+const ABAS: Aba[] = ["mapa", "grupos", "comparar", "benchmarking", "fatores", "metodologia"];
 const inteiro = (s: string | null) => (s && /^\d+$/.test(s) ? Number(s) : null);
 export function lerLado(s: string | null): Lado | null {
   const m = s?.match(/^(\d+)-(\d+)$/);
@@ -40,6 +40,8 @@ export function useEstadoConf(anos: number[]) {
       grupo: grupo && /^[a-z0-9_]+$/.test(grupo) ? grupo : null,
       dist: inteiro(q.get("dist")), conj: inteiro(q.get("conj")),
       a: lerLado(q.get("a")), b: lerLado(q.get("b")),
+      /** NUC-43 (homologação 03/12): conjunto em foco na aba Grupos comparáveis (posição entre os pares do seu grupo) */
+      foco: lerLado(q.get("foco")),
       /** NUC-45: referência automática escolhida no seletor Empresa B (cluster = perfil estatístico; ideal = B real de evolução) */
       bref: (q.get("bref") === "cluster" ? "cluster" : q.get("bref") === "ideal" ? "ideal" : null) as "cluster" | "ideal" | null,
       set: (p: Record<string, string | number | null>, push = false) => patch(Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v === null ? null : String(v)])), push),
