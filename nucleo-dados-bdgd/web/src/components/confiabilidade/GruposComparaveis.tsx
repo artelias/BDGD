@@ -1,6 +1,6 @@
 "use client";
 import { Download, Info, Search, X as Xi } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { EChart, type ChartTokens } from "@/components/charts/EChart";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, LoadingBlock, downloadText } from "@/components/ui/Feedback";
@@ -61,8 +61,11 @@ export function GruposComparaveis({ indice, e, grupos: gruposC, onGrupos, foco, 
 }) {
   const cl = useClusters(), cc = useConjuntosCluster();
   const idx = useIndiceClusters(cc.dados);
-  const [x, setX] = useState("uc"), [y, setY] = useState("km_mt"), [z, setZ] = useState<string>(e.ind);
-  useEffect(() => { setZ(e.ind); }, [e.ind]); // alternar DEC/FEC atualiza o Z padrão sem alterar a identidade dos clusters
+  const [x, setX] = useState("uc"), [y, setY] = useState("km_mt");
+  // A troca do indicador usa Z=DEC/FEC por padrão, sem atualizar estado dentro de efeito.
+  const [zEscolhido, setZEscolhido] = useState<{ ind: string; valor: string }>({ ind: e.ind, valor: e.ind });
+  const z = zEscolhido.ind === e.ind ? zEscolhido.valor : e.ind;
+  const setZ = (valor: string) => setZEscolhido({ ind: e.ind, valor });
   const [gruposL, setGruposL] = useState<string[]>([]);
   const grupos = gruposC ?? gruposL, setGrupos = onGrupos ?? setGruposL;
   const [so, setSo] = useState<"elegiveis" | "todos">("elegiveis");
@@ -81,7 +84,7 @@ export function GruposComparaveis({ indice, e, grupos: gruposC, onGrupos, foco, 
     if (nacional) return escopo === "brasil" || (escopo === "grupo" ? grupoSel !== null && dists.get(l.dist)?.grupo === grupoSel : distSel !== null && l.dist === distSel);
     return e.dist !== null ? l.dist === e.dist : e.grupo ? dists.get(l.dist)?.grupo === e.grupo : true;
   }, [nacional, escopo, grupoSel, distSel, e.dist, e.grupo, dists]);
-  const nomes = cc.dados?.nomes ?? {};
+  const nomes = useMemo(() => cc.dados?.nomes ?? {}, [cc.dados]);
   const universo = useMemo(() => [...idx.values()].filter((l) => l.ano === e.ano && noEscopo(l)
     && (so === "todos" || (typeof l.cl === "number" && l.cl > 0 && Boolean(l.des)))
     && (!grupos.length || grupos.includes(String(l.cl)))), [idx, e.ano, noEscopo, so, grupos]);
