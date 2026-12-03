@@ -38,7 +38,7 @@ export function MetodologiaEconomica() {
     <code> DIST</code> já existentes nos produtos públicos do site. O universo BDGD 2025 contém
     99 distribuidoras; neste módulo foram catalogadas BRRs divulgadas para nove e avaliadas três
     carteiras físicas (EAC, EMR, EPB). Apenas duas empresas piloto têm custo documental parcial
-    de postes. Para outras 96, "fora do piloto" não significa ausência de preços, patrimônio
+    de postes. Para outras 96, &ldquo;fora do piloto&rdquo; não significa ausência de preços, patrimônio
     ou BRR na realidade; significa apenas <b>que não houve estudo monetário neste projeto</b>.
     BRRs de revisões diferentes não são somadas, e a ausência de BRR catalogada não é tratada
     como valor zero. A matriz nacional é pré-calculada e exportável em CSV.</p>
