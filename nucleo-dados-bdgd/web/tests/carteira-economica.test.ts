@@ -62,6 +62,21 @@ describe("NUC-61 — economia real da infraestrutura física, não calculadora h
       });
     }
   });
+  it("toda parcela monetária informa as fichas verificáveis dos postes, centavos e URL",()=>{
+    const p=d();
+    for(const e of p.empresas)for(const parcela of e.parcelas_monetarias){
+      const linhas=parcela.itens_precificados;
+      expect(linhas.length).toBeGreaterThan(0);
+      expect(linhas.reduce((v,x)=>v+x.quantidade,0)).toBe(parcela.quantidade);
+      expect(linhas.reduce((v,x)=>v+x.subtotal_centavos,0)).toBe(parcela.subtotal_nominal_centavos);
+      for(const item of linhas){
+        expect(item.url).toMatch(/^https:\/\//);
+        expect(item.preco_unitario_centavos).toBeGreaterThan(0);
+        expect(item.origem).not.toBe("");
+      }
+    }
+    expect(p.empresas.flatMap(e=>e.parcelas_monetarias.flatMap(p=>p.itens_precificados))).toHaveLength(5);
+  });
   it("o CSV exportado preserva 63 linhas, números, N/D monetário e unidades",()=>{
     const raw=readFileSync(resolve(raiz,"carteira-economica.csv"),"utf8");
     const lines=raw.replace(/^\uFEFF/,"").trim().split(/\r?\n/);
