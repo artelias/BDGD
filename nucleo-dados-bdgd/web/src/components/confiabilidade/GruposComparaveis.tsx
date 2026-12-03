@@ -1,6 +1,6 @@
 "use client";
 import { Download, Info, Search, X as Xi } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { EChart, type ChartTokens } from "@/components/charts/EChart";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, LoadingBlock, downloadText } from "@/components/ui/Feedback";
@@ -62,6 +62,7 @@ export function GruposComparaveis({ indice, e, grupos: gruposC, onGrupos, foco, 
   const cl = useClusters(), cc = useConjuntosCluster();
   const idx = useIndiceClusters(cc.dados);
   const [x, setX] = useState("uc"), [y, setY] = useState("km_mt"), [z, setZ] = useState<string>(e.ind);
+  useEffect(() => { setZ(e.ind); }, [e.ind]); // alternar DEC/FEC atualiza o Z padrão sem alterar a identidade dos clusters
   const [gruposL, setGruposL] = useState<string[]>([]);
   const grupos = gruposC ?? gruposL, setGrupos = onGrupos ?? setGruposL;
   const [so, setSo] = useState<"elegiveis" | "todos">("elegiveis");
@@ -83,7 +84,7 @@ export function GruposComparaveis({ indice, e, grupos: gruposC, onGrupos, foco, 
   const nomes = cc.dados?.nomes ?? {};
   const universo = useMemo(() => [...idx.values()].filter((l) => l.ano === e.ano && noEscopo(l)
     && (so === "todos" || (typeof l.cl === "number" && l.cl > 0 && Boolean(l.des)))
-    && (!grupos.length || grupos.includes(String(l.cl)))), [idx, e.ano, noEscopo, so, grupos, z]);
+    && (!grupos.length || grupos.includes(String(l.cl)))), [idx, e.ano, noEscopo, so, grupos]);
   const lista = useMemo(() => {
     const t = q.trim().toLowerCase();
     const xs = universo.filter((l) => !t || `${nomes[`${l.dist}:${l.c}`] ?? ""} ${l.c} ${dists.get(l.dist)?.nome ?? ""}`.toLowerCase().includes(t));
@@ -139,7 +140,7 @@ export function GruposComparaveis({ indice, e, grupos: gruposC, onGrupos, foco, 
       </div>
       <div className={s.bloco}>
         <p className={s.blocoSub}>Cada ponto é um conjunto real (DIST, conjunto) em {e.ano}; cor = grupo de contexto; tamanho = {ROT[z]}. {pontos.length > MAX_PONTOS ? `Exibidos ${pontosGrafico.length.toLocaleString("pt-BR")} de ${pontos.length.toLocaleString("pt-BR")} pontos (amostragem proporcional por grupo, com o conjunto destacado preservado); a tabela e o CSV trazem todos. ` : ""}{universo.length - pontos.length > 0 ? `${universo.length - pontos.length} conjunto(s) sem valor em X, Y ou Z ficam fora do gráfico (na tabela). ` : ""}<b>Visualização 2D</b>: o gráfico 3D com rotação exige a biblioteca echarts-gl, ainda não autorizada.</p>
-        {pontos.length ? <EChart build={build} height={420} ariaLabel={`Dispersão de ${ROT[x]} × ${ROT[y]} por conjunto, cor por grupo de contexto; os valores estão na tabela abaixo`} testId="gc-grafico" /> : <EmptyState title="Sem pontos">Nenhum conjunto do recorte tem os dois eixos.</EmptyState>}
+        {pontos.length ? <EChart build={build} height={420} ariaLabel={`Dispersão de ${ROT[x]} × ${ROT[y]} por conjunto, cor por grupo de contexto; os valores estão na tabela abaixo`} testId="gc-grafico" /> : <EmptyState title="Sem pontos">Nenhum conjunto do recorte possui valores válidos para os três eixos.</EmptyState>}
       </div>
       <div className={s.filtros} role="toolbar" aria-label="Tabela dos grupos comparáveis" style={{ marginTop: 12 }}>
         <label className={s.busca}><Search size={14} aria-hidden /><input value={q} onChange={(ev) => { setQ(ev.target.value); setN(PAG); }} placeholder="Buscar conjunto, código ou distribuidora" aria-label="Buscar conjunto" data-testid="gc-busca" />{q && <button onClick={() => setQ("")} aria-label="Limpar"><Xi size={13} /></button>}</label>
