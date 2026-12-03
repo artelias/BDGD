@@ -75,7 +75,7 @@ def executar(entrada, saida, memoria=768):
                 n,unicos,nulos,outra_dist = db.execute("""
                     SELECT count(*), count(DISTINCT COD_ID), count(*) FILTER (WHERE nullif(trim(COD_ID),'') IS NULL),
                            count(*) FILTER (WHERE DIST IS DISTINCT FROM ?)
-                    FROM pontos WHERE TIP_PN='POS'""",[int(dist)]).fetchone()
+                    FROM pontos WHERE TIP_PN='POS'""",[int(dist)]).fetchall()[0]
                 if n!=totais[dist] or n!=unicos or nulos or outra_dist:
                     raise ValueError(f"Falha de reconciliação ou identidade em DIST {dist}: {n}/{unicos}/{totais[dist]}")
                 db.sql("""SELECT DIST,2025 AS ano,MUN,CONJ,ARE_LOC,TUC,POS,SITCONT,ESTR,MAT,ALT,ESF,count(*) AS quantidade
