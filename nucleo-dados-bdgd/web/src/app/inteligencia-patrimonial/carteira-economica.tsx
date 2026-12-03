@@ -9,7 +9,7 @@ type Categoria = {
   com_preco:number; sem_preco:number; cobertura_pct:number;
   subtotal_nominal_centavos:number|null; escopo:string|null; mes_base:string|null; motivo:string|null;
 };
-type Parcela = { municipio:string; escopo:string; mes_base:string; quantidade:number; subtotal_nominal_centavos:number; };
+type Parcela = { municipio:string; escopo:string; mes_base:string; quantidade:number; subtotal_nominal_centavos:number; itens_precificados:{descricao:string; quantidade:number; preco_unitario_centavos:number; subtotal_centavos:number; origem:string; url:string}[]; };
 type Empresa = {
   dist:number; empresa:string; categorias:Categoria[]; qtd_categorias:number; categorias_com_preco:string[];
   fisicos_base_expansao:Record<string,number|null>;
@@ -89,6 +89,15 @@ export function CarteiraEconomica() {
             <p className="caption">{municipios[p.municipio]??p.municipio} · {periodo(p.mes_base)}</p>
             <strong className={s.amount}>{money(p.subtotal_nominal_centavos)}</strong>
             <p className="caption">{n(p.quantidade)} postes · {p.escopo}</p>
+            <details className={s.item}>
+              <summary>Modelos de postes e documentos utilizados</summary>
+              {p.itens_precificados.map((item,j)=><div key={j} className={s.item}>
+                <p><strong>{item.descricao}</strong></p>
+                <p>{n(item.quantidade)} postes × {money(item.preco_unitario_centavos)} = {money(item.subtotal_centavos)}</p>
+                <p className="caption">{item.origem}</p>
+                <p><a href={item.url} target="_blank" rel="noopener noreferrer">Ver documento original</a></p>
+              </div>)}
+            </details>
           </article>)}
         </div>}
       <p className="caption" style={{marginTop:12}}>São subtotais documentais de parte do estoque, não o valor econômico de todos os ativos da concessionária. Valores de meses-base e/ou escopos diferentes não são somados como patrimônio.</p>
@@ -103,7 +112,7 @@ export function CarteiraEconomica() {
           <tbody>{e.categorias.map(r=><tr key={r.ativo}>
             <th scope="row">{nomes[r.ativo]??r.ativo}</th>
             <td>{fisico(r.estoque,r.unidade)}</td>
-            <td>{n(r.com_preco)}</td>
+            <td>{fisico(r.com_preco,r.unidade)}</td>
             <td>{fisico(r.sem_preco,r.unidade)}</td>
             <td>{pct(r.cobertura_pct)}</td>
             <td>{r.subtotal_nominal_centavos!==null?money(r.subtotal_nominal_centavos):r.com_preco>0?"Ver parcelas por data-base":"N/D"}</td>
