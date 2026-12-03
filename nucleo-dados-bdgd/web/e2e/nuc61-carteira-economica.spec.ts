@@ -10,6 +10,8 @@ test.describe("NUC-61 — carteira econômica de estoques BDGD, sem calculadora"
     await expect(sec).toContainText("13.936");
     await expect(sec).toContainText("1,11%");
     await expect(sec).toContainText("18.751.800,00");
+    await sec.getByText("Modelos de postes e documentos utilizados").first().click();
+    await expect(sec.getByRole("link",{name:"Ver documento original"}).first()).toHaveAttribute("href",/^https:\/\//);
     await expect(sec).toContainText("115.000,00");
     await expect(sec).toContainText("Valor referencial da empresa inteira");
     await expect(sec).toContainText("N/D");
