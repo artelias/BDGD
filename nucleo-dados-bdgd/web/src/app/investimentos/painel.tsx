@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { DATA_ROOT, useAsset } from "@/lib/data-context";
 import { downloadText, EmptyState, LoadingBlock } from "@/components/ui/Feedback";
 import { anoPdd, csvPdd, formatarMontanteFonte, selecionarPdd, validarPddIndex,
- type PddIndex, type PddProduto, type PddLinha } from "@/lib/investimentos-pdd";
+ type PddIndex, type PddProduto } from "@/lib/investimentos-pdd";
 import css from "./painel.module.css";
 
 type Aba="visao"|"pdd"|"patrimonio"|"custos"|"metodologia";
@@ -80,7 +80,7 @@ export function PainelInvestimentos(){
  const serie=source?.projecoes.filter(r=>r.ano!=="*"&&r.tipo==="*"&&r.classe==="*")??[];
  const emp=carteira.data?.empresas.find(x=>x.dist===dist)??null;
  const empresaBrr=brr.data?.find(x=>x.dist===dist)??null;
- useEffect(()=>{setAno("*");setTipo("*");setClasse("*");},[pddAgente]);
+
  const troca=(x:Aba)=>{setAba(x);};
  const avisoPdd=man.error?"Falha de acesso ao manifesto PDD: "+man.error:
    pddIndex?.nota??"O processamento primário da ANEEL ainda está pendente.";
@@ -136,7 +136,7 @@ export function PainelInvestimentos(){
      <div className={css.section}>
       <div className={css.controls}>
        <label>Agente / distribuidora
-        <select aria-label="Agente PDD" value={pddAgente} onChange={e=>setPddAgente(e.target.value)}>
+        <select aria-label="Agente PDD" value={pddAgente} onChange={e=>{setPddAgente(e.target.value);setAno("*");setTipo("*");setClasse("*");}}>
          <option value="brasil">Brasil · agentes reportados</option>
          {pddIndex?.agentes.map(a=><option key={a.id} value={a.id}>{a.sigla} · {a.uf} · {a.cnpj||"CNPJ N/D"}</option>)}
         </select>
