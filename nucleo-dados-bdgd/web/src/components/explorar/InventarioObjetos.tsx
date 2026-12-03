@@ -88,22 +88,27 @@ export function InventarioObjetos({ ds, tipo, dists: distsEscopo, u = UNIVERSAL_
   const inv = useInventario(uma);
   const attr = useAsset<AtributosObjeto>(uma !== null && (tipo === "sub" || tipo === "conj") ? `inventario/atributos/${tipo}.json` : null);
   const munAttr = useAsset<MunicipioObjeto>(uma !== null ? `inventario/atributos/${tipo}_municipio.json` : null);
+  // NUC-49: subestação — municípios ATENDIDOS (rede MT dos alimentadores da SE), coluna separada do município da instalação
+  const munAtend = useAsset<MunicipioObjeto>(uma !== null && tipo === "sub" ? "inventario/atributos/sub_municipio_atendido.json" : null);
   const nac = useInventarioNacional(uma === null && dists.length ? tipo : null);
   const nacSub = useInventarioNacional(uma === null && dists.length && tipo === "ctmt" ? "sub" : null);
   const chaveVis = visiveis.join(",");
   const fonte = useMemo<Fonte | null>(() => {
     if (uma !== null) {
-      const f = fonteDaDist(inv.data, tipo, uma, attr.data);
-      if (!f || !munAttr.data) return f;
-      // consulta por chave (DIST, código) do produto espacial publicado; ausente -> nada é inferido
-      const ic = f.cols.indexOf("chave"), m = munAttr.data;
-      const val = new Map(m.rows.filter((r) => r[0] === uma).map((r) => [String(r[1]), [r[2] ? m.nomes[r[2]] ?? r[2] : null, r[3]] as const]));
-      return { cols: [...f.cols, "mun_espacial", "mun_espacial_fracao"], rows: f.rows.map((r) => { const v = val.get(String(r[ic])); return [...r, v?.[0] ?? null, v?.[1] ?? null]; }) };
+      let f = fonteDaDist(inv.data, tipo, uma, attr.data);
+      // consulta por chave (DIST, código) dos produtos espaciais publicados; ausente -> nada é inferido
+      for (const [m, c1, c2] of [[munAttr.data, "mun_espacial", "mun_espacial_fracao"], [munAtend.data, "mun_atendido", "mun_atendido_fracao"]] as const) {
+        if (!f || !m) continue;
+        const ic = f.cols.indexOf("chave");
+        const val = new Map(m.rows.filter((r) => r[0] === uma).map((r) => [String(r[1]), [r[2] ? m.nomes[r[2]] ?? r[2] : null, r[3]] as const]));
+        f = { cols: [...f.cols, c1, c2], rows: f.rows.map((r) => { const v = val.get(String(r[ic])); return [...r, v?.[0] ?? null, v?.[1] ?? null]; }) };
+      }
+      return f;
     }
     if (!nac.data) return null;
     const S = new Set(chaveVis.split(",").map(Number));
     return { cols: nac.data.cols, rows: nac.data.rows.filter((r) => S.has(r[0] as number)) };
-  }, [uma, inv.data, attr.data, munAttr.data, nac.data, tipo, chaveVis]);
+  }, [uma, inv.data, attr.data, munAttr.data, munAtend.data, nac.data, tipo, chaveVis]);
   const subNome = useMemo(() => {
     const m = new Map<string, string>();
     if (uma !== null) for (const r of inv.data?.sub?.rows ?? []) m.set(chaveLinha(uma, String(r[0])), String(r[1] ?? ""));
@@ -183,10 +188,11 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
   const meta = (c: string) => METRICAS.find((x) => x[0] === c)!;
   const nomeDe = (x: { chave: string; nome: string }) => ESPECIAL[x.chave] ?? (x.nome || x.chave);
   const subDe = (x: { dist: number; r: Array<string | number | null> }) => subNome.get(chaveLinha(x.dist, String(x.r[t.cols.indexOf("sub")])));
-  const iMun = t.cols.indexOf("mun_espacial"), iMunF = t.cols.indexOf("mun_espacial_fracao");
-  const temMun = iMun >= 0;
-  const munDe = (x: { r: Array<string | number | null> }) => {
-    const n = temMun ? x.r[iMun] : null, f = iMunF >= 0 ? x.r[iMunF] : null;
+  // NUC-49: colunas de município calculado espacialmente (instalação/predominante e, na SE, atendido), quando publicadas
+  const colsMun = ([["mun_espacial", "mun_espacial_fracao", ROTULO_MUN[tipo]], ["mun_atendido", "mun_atendido_fracao", "Município predominante atendido (km de rede MT dos alimentadores)"]] as const)
+    .map(([c, cf, rot]) => ({ i: t.cols.indexOf(c), iF: t.cols.indexOf(cf), rot, c })).filter((x) => x.i >= 0);
+  const munDe = (x: { r: Array<string | number | null> }, k: (typeof colsMun)[number]) => {
+    const n = x.r[k.i], f = k.iF >= 0 ? x.r[k.iF] : null;
     return n ? `${n}${typeof f === "number" && f < 0.9995 ? ` · ${(f * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : ""}` : null;
   };
   const exportCSV = () => {
@@ -217,7 +223,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
               {multi && <th scope="col">Distribuidora</th>}
               <th scope="col" style={multi ? ESQ : undefined}>{SINGULAR[tipo][0].toUpperCase() + SINGULAR[tipo].slice(1)}</th>
               {tipo === "ctmt" && <th scope="col">Subestação</th>}
-              {temMun && <th scope="col" style={{ textAlign: "left" }} data-testid="inv-mun-cab">{ROTULO_MUN[tipo]}</th>}
+              {colsMun.map((k) => <th key={k.c} scope="col" style={{ textAlign: "left" }} data-testid={k.c === "mun_espacial" ? "inv-mun-cab" : "inv-mun-atendido-cab"}>{k.rot}</th>)}
               {ativoSel && <th scope="col" data-testid="inv-part-cab">Participação em {meta(ativoSel)[1].toLowerCase()}</th>}
               {cols.map((c) => (
                 <th key={c} scope="col" aria-sort={(ativoSel ?? ord) === c ? "descending" : "none"}>
@@ -233,7 +239,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
                 {multi && <td title={`DIST ${x.dist}`}>{sigla(x.dist)}</td>}
                 <td style={multi ? ESQ : undefined}><span className={s.invName} title={nomeDe(x)}>{nomeDe(x)}</span>{!(x.chave in ESPECIAL) && <span className={s.code} style={{ marginLeft: 0 }}>{x.chave}</span>}</td>
                 {tipo === "ctmt" && <td style={{ textAlign: "left" }}>{subDe(x) || <span className="faint">—</span>}</td>}
-                {temMun && <td style={{ textAlign: "left" }}>{munDe(x) ?? <span className="faint">—</span>}</td>}
+                {colsMun.map((k) => <td key={k.c} style={{ textAlign: "left" }}>{munDe(x, k) ?? <span className="faint">—</span>}</td>)}
                 {ativoSel && <td>{(() => { const v = x.get(ativoSel); return typeof v === "number" && denPart > 0 ? pctTxt(v / denPart) : <span className="faint">—</span>; })()}</td>}
                 {cols.map((c) => <td key={c}>{x.get(c) === null ? <span className="faint" title="nenhum registro vinculado">—</span> : fmt(x.get(c), medidaDe(meta(c)[2]))}</td>)}
               </tr>
@@ -244,7 +250,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
               {multi && <td />}
               <th scope="row" style={multi ? ESQ : undefined}>Total de {reais.length.toLocaleString("pt-BR")} {TITULO[tipo].toLowerCase()} com vínculo{multi ? ` (${nDists} distribuidoras)` : ""}</th>
               {tipo === "ctmt" && <td />}
-              {temMun && <td />}
+              {colsMun.map((k) => <td key={k.c} />)}
               {ativoSel && <td>{totVin[ativoSel] !== null ? pctTxt(cob(ativoSel)) : "N/D"}</td>}
               {cols.map((c) => <td key={c} data-testid={`inv-total-${c}`} title={naoAd.has(c) ? MOTIVO_NAO_ADITIVA : totVin[c] === null ? `nenhum registro deste ativo ${multi ? "nas distribuidoras do escopo" : "na distribuidora"}` : undefined}>{naoAd.has(c) ? <>N/D<span className="sr-only">: {MOTIVO_NAO_ADITIVA}</span></> : totVin[c] === null ? "N/D" : fmt(totVin[c], medidaDe(meta(c)[2]))}</td>)}
             </tr>
@@ -253,7 +259,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
                 {multi && <td />}
                 <th scope="row" style={multi ? ESQ : undefined}>Sem vínculo identificável ({[...new Set(especiais.map((x) => ESPECIAL[x.chave].toLowerCase()))].join("; ")})</th>
                 {tipo === "ctmt" && <td />}
-                {temMun && <td />}
+                {colsMun.map((k) => <td key={k.c} />)}
                 {ativoSel && <td />}
                 {cols.map((c) => <td key={c} data-testid={`inv-semvinculo-${c}`}>{naoAd.has(c) || totEsp[c] === null ? <span className="faint">—</span> : fmt(totEsp[c], medidaDe(meta(c)[2]))}</td>)}
               </tr>
@@ -262,7 +268,7 @@ function Tabela({ ds, tipo, fonte: t, multi, subNome, chaves, subs, nota, nDists
               {multi && <td />}
               <th scope="row" style={multi ? ESQ : undefined}>Cobertura do vínculo</th>
               {tipo === "ctmt" && <td />}
-              {temMun && <td />}
+              {colsMun.map((k) => <td key={k.c} />)}
               {ativoSel && <td />}
               {cols.map((c) => <td key={c} data-testid={`inv-cobertura-${c}`}>{naoAd.has(c) ? "N/D" : pctTxt(cob(c))}</td>)}
             </tr>

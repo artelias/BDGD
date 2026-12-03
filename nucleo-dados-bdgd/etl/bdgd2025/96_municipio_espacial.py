@@ -177,7 +177,7 @@ def processa(dist, st, M):
 
 def publicar(saida, web, M):
     nome = {c: f"{n} ({u})" for c, n, u in zip(M["cods"], M["nomes"], M["ufs"])}
-    sub_rows, ct, cj = [], {"ctmt": [], "ctat": []}, []
+    sub_rows, ct, cj, atend = [], {"ctmt": [], "ctat": []}, [], []
     for f in sorted((saida / "municipio").glob("*.json"), key=lambda p: int(p.stem)):
         r = json.loads(f.read_text(encoding="utf-8")); d = r["dist"]
         for k, v in r["sub"].items():
@@ -190,6 +190,26 @@ def publicar(saida, web, M):
             (web / "territorial" / "municipio_espacial" / t / f"{d}.json").write_text(json.dumps(dict(dist=d, campos=["municipio", "km", "fracao"], objetos=det), separators=(",", ":")), encoding="utf-8")
         for k, v in r["conj"].items():
             cj.append([d, k, v["predominante"], v["pct_predominante"], len(v["mun"]), v["motivo"]])
+        # SUB — municípios ATENDIDOS (outra métrica, nunca misturada com o município da instalação): km de rede MT dos alimentadores
+        # cujo CTMT.SUB (inventário publicado) é a subestação, somados por município; inclui o km sem município no total da fração
+        invp = web / "inventario" / f"{d}.json"
+        inv = json.loads(invp.read_text(encoding="utf-8")) if invp.exists() else {}
+        t = inv.get("ctmt")
+        if t and "sub" in t["cols"]:
+            ic, isub = t["cols"].index("chave"), t["cols"].index("sub")
+            sub_de = {str(x[ic]): str(x[isub]) for x in t["rows"] if x[isub] not in (None, "")}
+            por_sub, tot_sub = defaultdict(lambda: defaultdict(float)), defaultdict(float)
+            for k, v in r["ctmt"].items():
+                sb = sub_de.get(k)
+                if not sb:
+                    continue
+                tot_sub[sb] += v["km"]
+                for m, km, _f in v["mun"]:
+                    por_sub[sb][m] += km
+            for sb, tot in tot_sub.items():
+                reais = sorted(por_sub[sb].items(), key=lambda x: (-x[1], x[0]))
+                atend.append([d, sb, reais[0][0] if reais else None, round(reais[0][1] / tot, 6) if reais and tot else None, len(reais), round(tot, 6),
+                              round(tot - sum(x for _, x in reais), 6)])
         (web / "territorial" / "municipio_espacial" / "conj").mkdir(parents=True, exist_ok=True)
         (web / "territorial" / "municipio_espacial" / "conj" / f"{d}.json").write_text(json.dumps(dict(dist=d, campos=["municipio", "area_km2", "fracao"], objetos={k: v["mun"] for k, v in r["conj"].items()}), separators=(",", ":")), encoding="utf-8")
     fonte = dict(malha=M["shp"], crs=M["crs"], municipios=M["n"], versao=VERSAO)
@@ -200,7 +220,9 @@ def publicar(saida, web, M):
     for t in ("ctmt", "ctat"):
         dump(f"{t}_municipio.json", dict(fonte=fonte, criterio="município com maior extensão de rede do circuito (COMP rateado pela fração geodésica)", campos=["dist", "chave", "municipio", "fracao_km", "n_municipios", "km", "km_sem_municipio", "empate"], rows=ct[t], nomes=nome))
     dump("conj_municipio.json", dict(fonte=fonte, criterio="município com maior área de interseção com o polígono do conjunto", campos=["dist", "chave", "municipio", "fracao_area", "n_municipios", "motivo"], rows=cj, nomes=nome))
-    print(json.dumps(dict(sub=len(sub_rows), ctmt=len(ct["ctmt"]), ctat=len(ct["ctat"]), conj=len(cj))))
+    dump("sub_municipio_atendido.json", dict(fonte=fonte, criterio="município com maior extensão de rede MT dos alimentadores da subestação (CTMT.SUB do inventário; COMP rateado pela fração geodésica); municípios ATENDIDOS, não o da instalação",
+         campos=["dist", "chave", "municipio", "fracao_km", "n_municipios", "km_mt", "km_sem_municipio"], rows=atend, nomes=nome))
+    print(json.dumps(dict(sub=len(sub_rows), ctmt=len(ct["ctmt"]), ctat=len(ct["ctat"]), conj=len(cj), sub_atendido=len(atend))))
 
 
 def main():

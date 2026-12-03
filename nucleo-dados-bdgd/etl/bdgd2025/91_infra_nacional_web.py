@@ -62,16 +62,17 @@ def main():
             for r in rows:
                 r.append(val.get((r[0], str(r[ic]))))
         # NUC-49: município espacial (96_municipio_espacial.py): nome "Município (UF)" e fração (área ou km), pela chave (DIST, código)
-        mun = WEB / "inventario" / "atributos" / f"{tipo}_municipio.json"
-        if mun.exists():
-            mu = json.loads(mun.read_text(encoding="utf-8"))
-            nomes = mu.get("nomes", {})
-            val = {(r[0], str(r[1])): (nomes.get(r[2], r[2]) if r[2] else None, r[3]) for r in mu["rows"]}
-            ic = cols.index("chave") + 1
-            cols += ["mun_espacial", "mun_espacial_fracao"]
-            for r in rows:
-                v = val.get((r[0], str(r[ic])), (None, None))
-                r += [v[0], v[1]]
+        for sufixo, colunas in (("municipio", ["mun_espacial", "mun_espacial_fracao"]), ("municipio_atendido", ["mun_atendido", "mun_atendido_fracao"])):
+            mun = WEB / "inventario" / "atributos" / f"{tipo}_{sufixo}.json"
+            if mun.exists():
+                mu = json.loads(mun.read_text(encoding="utf-8"))
+                nomes = mu.get("nomes", {})
+                val = {(r[0], str(r[1])): (nomes.get(r[2], r[2]) if r[2] else None, r[3]) for r in mu["rows"]}
+                ic = cols.index("chave") + 1
+                cols += colunas
+                for r in rows:
+                    v = val.get((r[0], str(r[ic])), (None, None))
+                    r += [v[0], v[1]]
         dists = sorted({r[0] for r in rows})
         dump(WEB / "inventario" / "nacional" / f"{tipo}.json", {"versao": VERSAO, "tipo": tipo, "cols": ["dist", *cols], "dists": dists, "rows": rows})
         # reconciliacao coluna a coluna com os arquivos por DIST

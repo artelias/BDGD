@@ -15,7 +15,8 @@ describe.skipIf(!existsSync(ARQ))("lista materializada de municípios (NUC-47)",
   it("é idêntica à calculada pela função do app sobre o cubo de consumidores publicado", () => {
     const bruto = readFileSync(FONTE);
     const arq = JSON.parse(readFileSync(ARQ, "utf8")) as ListaMunicipiosArquivo;
-    expect(arq.sha256_fonte).toBe(createHash("sha256").update(bruto).digest("hex"));
+    // sha256 com o fim de linha normalizado: o mesmo arquivo pode ter CRLF no checkout Windows e LF no CI
+    expect(arq.sha256_fonte).toBe(createHash("sha256").update(bruto.toString("utf8").replace(/\r\n/g, "\n")).digest("hex"));
     const ref = listaMunicipios(JSON.parse(bruto.toString("utf8")) as ConceitoData)!;
     expect(arq.campos).toEqual(["code", "label", "uf", "dists"]);
     expect(arq.rows).toEqual(ref.map((m) => [m.code, m.label, m.uf, m.dists]));

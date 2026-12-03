@@ -20,7 +20,9 @@ const lista = (cd.valores.municipio ?? []).map((code, i) => {
   const uf = /\(([A-Z]{2})\)\s*$/.exec(label)?.[1] ?? "—";
   return { code, label, uf, dists: [...(pres.get(i) ?? [])].sort((a, b) => a - b) };
 }).sort((a, b) => a.uf.localeCompare(b.uf) || a.label.localeCompare(b.label, "pt-BR"));
-const out = { versao: "municipios-2025-12-31/1", fonte: "conceitos/consumidores.json (cubo municipio)", sha256_fonte: createHash("sha256").update(bruto).digest("hex"),
+// sha256 com o fim de linha normalizado: o mesmo arquivo tem CRLF no checkout Windows e LF no CI
+const sha = createHash("sha256").update(bruto.toString("utf8").replace(/\r\n/g, "\n")).digest("hex");
+const out = { versao: "municipios-2025-12-31/1", fonte: "conceitos/consumidores.json (cubo municipio)", sha256_fonte: sha,
   campos: ["code", "label", "uf", "dists"], rows: lista.map((m) => [m.code, m.label, m.uf, m.dists]) };
 writeFileSync(resolve(DATA, "territorial/municipios.json"), JSON.stringify(out));
 console.log(JSON.stringify({ municipios: out.rows.length, bytes: Buffer.byteLength(JSON.stringify(out)) }));
