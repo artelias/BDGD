@@ -29,16 +29,21 @@ const DESFECHO = new Set(["dec", "fec", "__dl", "__fl"]);
 const PAG = 50;
 const MAX_PONTOS = 4000;
 
-export function GruposComparaveis({ indice, e }: { indice: Indice; e: EstadoConf }) {
+export function GruposComparaveis({ indice, e, grupos: gruposC, onGrupos, foco, nacional = false }: {
+  indice: Indice; e: EstadoConf; grupos?: string[]; onGrupos?: (g: string[]) => void;
+  /** conjunto destacado no gráfico ("dist:c"); padrão: a seleção do mapa */ foco?: string | null;
+  /** aba Grupos comparáveis: universo nacional, sem o recorte de distribuidora/grupo econômico do mapa */ nacional?: boolean;
+}) {
   const cl = useClusters(), cc = useConjuntosCluster();
   const idx = useIndiceClusters(cc.dados);
   const [x, setX] = useState("uc"), [y, setY] = useState("km_mt"), [z, setZ] = useState<string>(e.ind);
-  const [grupos, setGrupos] = useState<string[]>([]);
+  const [gruposL, setGruposL] = useState<string[]>([]);
+  const grupos = gruposC ?? gruposL, setGrupos = onGrupos ?? setGruposL;
   const [so, setSo] = useState<"elegiveis" | "todos">("elegiveis");
   const [ord, setOrd] = useState<"maiores" | "menores">("maiores");
   const [q, setQ] = useState(""), [n, setN] = useState(PAG);
   const dists = useMemo(() => new Map(indice.distribuidoras.map((d) => [d.dist, d])), [indice]);
-  const noEscopo = useCallback((l: LinhaCl) => (e.dist !== null ? l.dist === e.dist : e.grupo ? dists.get(l.dist)?.grupo === e.grupo : true), [e.dist, e.grupo, dists]);
+  const noEscopo = useCallback((l: LinhaCl) => (nacional ? true : e.dist !== null ? l.dist === e.dist : e.grupo ? dists.get(l.dist)?.grupo === e.grupo : true), [nacional, e.dist, e.grupo, dists]);
   const nomes = cc.dados?.nomes ?? {};
   const universo = useMemo(() => [...idx.values()].filter((l) => l.ano === e.ano && noEscopo(l)
     && (so === "todos" || (l.cl !== null && (!DESFECHO.has(z) || l.des)))
@@ -51,7 +56,7 @@ export function GruposComparaveis({ indice, e }: { indice: Indice; e: EstadoConf
   const pontos = useMemo(() => universo.filter((l) => v(l, x) !== null && v(l, y) !== null && (!LOG.has(x) || v(l, x)! > 0) && (!LOG.has(y) || v(l, y)! > 0)), [universo, x, y]);
   const zs = pontos.map((l) => v(l, z)).filter((w): w is number => w !== null);
   const zmin = zs.length ? Math.min(...zs) : 0, zmax = zs.length ? Math.max(...zs) : 1;
-  const alvo = e.dist !== null && e.conj !== null ? `${e.dist}:${e.conj}` : null;
+  const alvo = foco !== undefined ? foco : e.dist !== null && e.conj !== null ? `${e.dist}:${e.conj}` : null;
   const build = useCallback((t: ChartTokens) => {
     const porG = new Map<number, LinhaCl[]>();
     for (const l of pontos.slice(0, MAX_PONTOS)) { const g = typeof l.cl === "number" ? l.cl : -1; if (!porG.has(g)) porG.set(g, []); porG.get(g)!.push(l); }
