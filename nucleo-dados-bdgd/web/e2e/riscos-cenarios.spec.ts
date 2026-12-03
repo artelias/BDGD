@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { abrirLegado } from "./previsoes-legado";
 
 /** Riscos da tendência exploratória (truncamento no zero, quatro zeros técnicos) eram exibidos pelo painel "Explorar cenários
  *  2026–2030", retirado no PR #21. A lógica continua coberta no Vitest (tests/risco-cenarios.test.ts) e o produto exploratório
@@ -9,7 +10,7 @@ test.describe("Riscos exploratórios — dados BDGD sem imputação", () => {
     const dados = await (await request.get("/data/previsoes/cenarios-motor.json")).json();
     for (const m of dados.metricas) for (const s of Object.values(m.series) as Record<string, number[] | null>[])
       for (const c of ["conservador", "moderado", "agressivo"]) for (const v of s[c] ?? []) expect(v, `${m.conceito}/${c}`).toBeGreaterThan(0);
-    await page.goto("/previsoes/");
+    await page.goto("/previsoes/"); await abrirLegado(page);
     await expect(page.getByRole("region", { name: "Explorar cenários 2026–2030" })).toHaveCount(0);
     const painel = page.getByTestId("cenarios-motor");
     await painel.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("bancos_capacitores");
@@ -23,14 +24,14 @@ test.describe("Riscos exploratórios — dados BDGD sem imputação", () => {
     const dados = await (await request.get("/data/previsoes/cenarios-motor.json")).json();
     const m = dados.metricas.find((x: { conceito: string }) => x.conceito === "reatores");
     expect(m.series["39"]).toBeUndefined();
-    await page.goto("/previsoes/");
+    await page.goto("/previsoes/"); await abrirLegado(page);
     const painel = page.getByTestId("cenarios-motor");
     await painel.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("reatores");
     await expect(painel.getByRole("combobox", { name: "Distribuidora ou grupo", exact: true }).locator('option[value="dist:39"]')).toHaveCount(0);
   });
 
   test("@mobile o painel de cenários continua acessível e a página não ganha rolagem horizontal", async ({ page }) => {
-    await page.goto("/previsoes/");
+    await page.goto("/previsoes/"); await abrirLegado(page);
     const painel = page.getByTestId("cenarios-motor");
     await painel.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("reatores");
     await expect(painel.getByTestId("cenarios-completude")).toBeVisible();
