@@ -38,3 +38,16 @@ NUC-68: localizar laudos RTP/BRR, VNR e avaliação desagregada por TUC; sem rat
 NUC-70: RIT/BMP/DCR/CVM por concessionária, período e CNPJ; contabilidade societária distinta de regulatória.
 NUC-71: PNCP/SINAPI, preços equivalentes e composições MT/BT. Custo por km depende de cabos/fases, estruturas, postes, instalação e base monetária comum.
 A cobertura atual de preços no estoque BDGD é parcial; patrimônio total e CAPEX incremental permanecem N/D.
+
+
+## Metodologia única e links profundos (03/12/2026)
+A **única página pública de fontes, metodologias, fórmulas e limitações** é `/metodologia/`, seção `#economia`, integrada ao índice lateral já existente.
+Âncoras:
+- `/metodologia/#economia-pdd` — investimento planejado, realizado, execução, ranking, moeda, cobertura e fonte ANEEL.
+- `/metodologia/#economia-brr` — BRR bruta/líquida, PRORET 2.3, RTP, VNR e datas-base.
+- `/metodologia/#economia-estoque` — estoque BDGD, classes de preço A/B/C/D, dados de postos por município, cobertura e escopo.
+- `/metodologia/#economia-custos` — preços locais, BPR, SISBASE-P, PNCP, SINAPI e requisitos para custo de expansão.
+- `/metodologia/#economia-contabil` — RIT/BMP/DCR/CVM e limitações contábeis.
+- `/metodologia/#economia-governanca` — SHA256, de/para CNPJ→DIST, zero versus N/D e materialização offline.
+
+As áreas `/investimentos/` e `/inteligencia-patrimonial/` mantêm **somente funções analíticas**, com links contextuais para os respectivos blocos; antigas abas isoladas de Metodologia foram retiradas. Testes E2E verificam os links, inclusive os atalhos profundos.
