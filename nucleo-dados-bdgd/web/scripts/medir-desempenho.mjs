@@ -34,6 +34,9 @@ const TODOS = [
   { id: "indicador-alimentadores-brasil", url: "/explorar/?ativo=alimentadores&ind=consumidores_por_km_mt", pronto: '[data-testid="ind-tabela"] tbody tr:nth-child(10)' },
   { id: "indicador-subestacoes-brasil", url: "/explorar/?ativo=subestacoes&ind=consumidores_por_alimentador&ind_rk=menores", pronto: '[data-testid="ind-tabela"] tbody tr:nth-child(10)' },
   { id: "indicador-conjuntos-brasil", url: "/explorar/?ativo=conjuntos&ind=consumidores_por_km2", pronto: '[data-testid="ind-tabela"] tbody tr:nth-child(10)' },
+  // candidata v3: Confiabilidade (abertura e nova aba Grupos comparáveis)
+  { id: "confiabilidade-brasil", url: "/confiabilidade/", pronto: '[data-testid="conf-brasil-comparaveis"]' },
+  { id: "confiabilidade-grupos", url: "/confiabilidade/?aba=grupos&ano=2025", pronto: '[data-testid="gc-tabela"] tbody tr:nth-child(10)' },
   { id: "inventario-nacional-alimentadores", url: "/explorar/?ativo=alimentadores&vis=equipamento", pronto: '[data-testid="inv-tabela"] tbody tr:nth-child(20)' },
 ];
 const pedidos = (process.env.CENARIOS ?? "").split(",").filter(Boolean);
