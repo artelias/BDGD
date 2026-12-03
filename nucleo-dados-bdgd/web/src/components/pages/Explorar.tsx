@@ -2,7 +2,7 @@
 import { Patrimonio } from "./Patrimonio";
 import { Code2 } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useMemo } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { FiltrosUniversais } from "@/components/filtros/FiltrosUniversais";
 import { ativoEquivalente, codigoUniversalValido, distsDaInfra, distsTerritoriais, escreverUniversal, MAX_DISTS_RELACOES, opcoesCoerentes, podarInfra, universalAtivo } from "@/lib/filtros-universais";
 import { escreverRecorte, lerRecorte } from "@/lib/cubo";
@@ -20,6 +20,7 @@ import { useData } from "@/lib/data-context";
 import { distsDoEscopo, escreverEscopo, lerEscopo, type Escopo } from "@/lib/escopo";
 import { useStoredValue } from "@/lib/hooks";
 import type { MenuItem } from "@/lib/types";
+import { CIRCUITOS, ehCircuito, menuUnificado } from "@/lib/menu-infra";
 import { useQueryPatch, useQueryState } from "@/lib/url-state";
 import p from "./pages.module.css";
 import s from "@/components/explorar/explorar.module.css";
@@ -38,24 +39,6 @@ function itemDaEntidade(ds: Dataset, ent: string): MenuItem | undefined {
   const itens = itensMenu(ds);
   const porConceito = itens.find((i) => i.conceito && !i.filtro && !i.excluir && (cat.conceitos[i.conceito].entidades.includes(ent) || cat.conceitos[i.conceito].vinculos?.includes(ent)));
   return porConceito ?? itens.find((i) => i.tecnico?.includes(ent));
-}
-
-/* NUC-38: Alimentadores (CTMT, média tensão) e Circuitos de alta tensão (CTAT) numa única entrada "Circuitos", com a escolha
- * Média/Alta tensão no painel. As entidades, chaves e regras continuam separadas; as URLs antigas (ativo=alimentadores e
- * ativo=circuitos_at) continuam valendo. */
-const CIRCUITOS: Array<{ id: string; label: string }> = [{ id: "alimentadores", label: "Média tensão · alimentadores (CTMT)" }, { id: "circuitos_at", label: "Alta tensão · circuitos AT (CTAT)" }];
-const ehCircuito = (id: string) => CIRCUITOS.some((c) => c.id === id);
-function menuUnificado(menu: Array<{ grupo: string; itens: MenuItem[] }>): Array<{ grupo: string; itens: MenuItem[] }> {
-  return menu.map((g) => {
-    const tem = CIRCUITOS.every((c) => g.itens.some((i) => i.id === c.id));
-    if (!tem) return g;
-    const itens: MenuItem[] = [];
-    for (const i of g.itens) {
-      if (i.id === CIRCUITOS[0].id) itens.push({ ...i, nome: "Circuitos" });
-      else if (!ehCircuito(i.id)) itens.push(i);
-    }
-    return { ...g, itens };
-  });
 }
 
 function ExplorarReady({ ds }: { ds: Dataset }) {
@@ -113,10 +96,11 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
     patch({ f: escreverRecorte(resto) || null, ...escreverUniversal({ ...(municipio.length ? { municipio: [...new Set([...u.municipio, ...municipio])] } : {}), ...(area.length ? { area: [...new Set([...u.area, ...area])] } : {}) }) });
   }, [fQ]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ir = (id: string) => patch({ ativo: id, ent: null, f: null, c: null, m: null, por: null, inv: null, inv_dist: null, tec: null, a1: null, c1: null, a2: null }, true);
+  const irRef = useRef<(id: string) => void>(() => {});
+  const ir = (id: string) => patch({ ativo: id, ent: null, f: null, c: null, m: null, por: null, inv: null, inv_dist: null, tec: null, a1: null, c1: null, a2: null, ind: null, ind_rk: null, ind_sel: null }, true);
   const setEscopo = (e: Escopo) => { const w = escreverEscopo(e); patch({ escopo: w.escopo, dists: w.dists, inv: null, inv_dist: null }); };
   // total do ativo principal do item no escopo, para orientar a navegação
-  const resumo = (i: MenuItem) => {
+  const resumo = useCallback((i: MenuItem) => {
     // NUC-27: o número do menu só aparece se o ativo tiver EXATAMENTE a população do item (ex.: o item Consumidores
     // inclui todas as situações; o ativo "consumidores" só as ativadas — números diferentes na mesma tela)
     const a = i.conceito ? ativoEquivalente(ds.raw.conceitos!, i.conceito, recorteDe(i)) : undefined;
@@ -124,7 +108,11 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
     if (!a || universal) return "";
     const t = totalAtivo(ds, a.id, dists);
     return t.v === null ? "" : `${fmtCompact(t.v, a.medida)}`;
-  };
+  }, [ds, universal, dists]);
+  const resumos = useMemo(() => Object.fromEntries(menu.flatMap((g) => g.itens.map((i) => [i.id, resumo(i)]))), [menu, resumo]);
+  useEffect(() => { irRef.current = ir; });
+  const irEstavel = useCallback((id: string) => irRef.current(id), []);
+  const alternarAv = useCallback(() => setAv(avancado ? "0" : "1"), [setAv, avancado]);
 
   return (
     <>
@@ -140,27 +128,12 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
       </div>
 
       <div className={s.layout}>
-        <nav className={s.rail} aria-label="Ativos">
-          {menu.map((g) => (
-            <div key={g.grupo}>
-              <div className={s.railGroup}>{g.grupo}</div>
-              {g.itens.map((i) => (
-                <button key={i.id} type="button" className={s.railItem} aria-current={i.id === item.id || (ehCircuito(i.id) && ehCircuito(item.id))} onClick={() => ir(ehCircuito(i.id) && ehCircuito(item.id) ? item.id : i.id)} data-testid={`menu-${ehCircuito(i.id) ? "circuitos" : i.id}`}>
-                  {(i.id === item.id || (ehCircuito(i.id) && ehCircuito(item.id))) && <motion.span layoutId="ativo-sel" className={s.railActive} transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
-                  <span>{i.nome}</span><span className={s.railMeta}>{ehCircuito(i.id) ? "MT · AT" : resumo(i)}</span>
-                </button>
-              ))}
-            </div>
-          ))}
-          <button type="button" className={s.railItem} aria-pressed={avancado} onClick={() => setAv(avancado ? "0" : "1")} data-testid="modo-avancado" style={{ marginTop: 14 }}>
-            <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><Code2 size={14} aria-hidden /> Modo avançado</span><span className={s.railMeta}>{avancado ? "ligado" : "desligado"}</span>
-          </button>
-        </nav>
+        <Trilho menu={menu} itemId={item.id} resumos={resumos} avancado={avancado} onIr={irEstavel} onAvancado={alternarAv} />
 
         <div style={{ minWidth: 0 }}>
           <div className={s.mobileMenu} style={{ marginBottom: 12 }}>
             <Picker label="Ativo" value={ehCircuito(item.id) ? CIRCUITOS[0].id : item.id} onChange={(v) => ir(ehCircuito(v) && ehCircuito(item.id) ? item.id : v)} testId="menu-mobile"
-              options={menu.flatMap((g) => g.itens.map((i) => ({ value: i.id, label: i.nome, group: g.grupo, meta: ehCircuito(i.id) ? "MT · AT" : resumo(i) })))} />
+              options={menu.flatMap((g) => g.itens.map((i) => ({ value: i.id, label: i.nome, group: g.grupo, meta: resumos[i.id] })))} />
             <button type="button" className={s.advancedMobile} aria-pressed={avancado} onClick={() => setAv(avancado ? "0" : "1")} data-testid="modo-avancado-mobile">
               <Code2 size={14} aria-hidden /> Modo avançado · {avancado ? "ligado" : "desligado"}
             </button>
@@ -176,7 +149,7 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
           ) : (<>
             {ehCircuito(item.id) && (
               <div style={{ marginBottom: 10 }} data-testid="circuitos-nivel">
-                <Segmented label="Nível de tensão dos circuitos" size="sm" value={item.id} onChange={(v) => patch({ ativo: v, f: null, c: null, m: null, por: null, inv: null, inv_dist: null, inv_ativo: null }, true)}
+                <Segmented label="Circuitos: alimentadores de média tensão ou circuitos de alta tensão" size="sm" value={item.id} onChange={(v) => patch({ ativo: v, f: null, c: null, m: null, por: null, inv: null, inv_dist: null, inv_ativo: null, ind: null, ind_sel: null }, true)}
                   options={CIRCUITOS.map((c) => ({ value: c.id, label: c.label }))} testId="circuitos-segmentado" />
               </div>
             )}
@@ -188,3 +161,30 @@ function ExplorarReady({ ds }: { ds: Dataset }) {
     </>
   );
 }
+
+/** Menu lateral de ativos. Isolado e memorizado: o indicador animado (layoutId) faz a biblioteca de animação medir o layout da
+ *  página inteira a cada renderização; antes, cada atualização do painel (dados chegando, URL) disparava essa medição — no celular
+ *  simulado, ~0,45 s de CPU por abertura do Analisar por Alimentador no Brasil. Agora só re-renderiza quando o item muda. */
+const Trilho = memo(function Trilho({ menu, itemId, resumos, avancado, onIr, onAvancado }: {
+  menu: Array<{ grupo: string; itens: MenuItem[] }>; itemId: string; resumos: Record<string, string>; avancado: boolean; onIr: (id: string) => void; onAvancado: () => void;
+}) {
+  const atual = (id: string) => id === itemId || (ehCircuito(id) && ehCircuito(itemId));
+  return (
+    <nav className={s.rail} aria-label="Ativos">
+      {menu.map((g) => (
+        <div key={g.grupo}>
+          <div className={s.railGroup}>{g.grupo}</div>
+          {g.itens.map((i) => (
+            <button key={i.id} type="button" className={s.railItem} aria-current={atual(i.id)} onClick={() => onIr(ehCircuito(i.id) && ehCircuito(itemId) ? itemId : i.id)} data-testid={`menu-${ehCircuito(i.id) ? "circuitos" : i.id}`}>
+              {atual(i.id) && <motion.span layoutId="ativo-sel" className={s.railActive} transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
+              <span>{i.nome}</span><span className={s.railMeta}>{resumos[i.id]}</span>
+            </button>
+          ))}
+        </div>
+      ))}
+      <button type="button" className={s.railItem} aria-pressed={avancado} onClick={onAvancado} data-testid="modo-avancado" style={{ marginTop: 14 }}>
+        <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><Code2 size={14} aria-hidden /> Modo avançado</span><span className={s.railMeta}>{avancado ? "ligado" : "desligado"}</span>
+      </button>
+    </nav>
+  );
+});

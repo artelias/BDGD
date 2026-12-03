@@ -101,9 +101,11 @@ def plano(index, indice_t):
             base = {k for k, v in (it.get("filtro") or {}).items() if v} | {k for k, v in (it.get("excluir") or {}).items() if v}
             fixa = bool(cfg.get("categoria")) and bool((it.get("filtro") or {}).get(cfg["categoria"]))
             card = ("a1" if "a1" in cfg["cubos"]["principal"] else None) if fixa else cfg.get("categoria")
-            b = out.setdefault(cid, {"base": set(), "itens": set(), "dims_t": dims_t})
-            b["base"] |= {d for d in (*base, *([card] if card else [])) if d in dims_t}
+            b = out.setdefault(cid, {"base": set(), "itens": set(), "dims_t": dims_t, "por_item": {}})
+            exato = {d for d in (*base, *([card] if card else [])) if d in dims_t}
+            b["base"] |= exato
             b["itens"].add(it["id"])
+            b["por_item"][it["id"]] = exato
     # uma projecao por agrupamento com a UNIAO das dimensoes-base e de cartoes dos itens do conceito (o navegador reduz o excedente
     # com a mesma regra exata); a variante com localizacao (recorte universal Urbana/Rural) so para SUB, CONJ e municipio - em CTMT
     # ela custaria de 2 a 5 MB por conceito e o caso continua atendido pelo caminho por DIST
@@ -115,6 +117,14 @@ def plano(index, indice_t):
             for extra in ((), ("area",)) if por != "ctmt" else ((),):
                 alvo = {por, *b["base"], *extra}
                 pl.setdefault(cid, {})[tuple(d for d in b["dims_t"] if d in alvo)] = b["itens"]
+            # Explorar Infraestrutura (03/12): a projecao EXATA de cada item no agrupamento por alimentador, quando menor que a uniao.
+            # Ex.: Transformadores pede {ctmt, tipo}; a uniao {ctmt, tipo, a1} (por causa de Transformadores de medida) custava 2,1 MB
+            # e a reducao de a1 na CPU do celular. Mesma regra de reducao; o navegador escolhe a menor projecao que cobre o pedido.
+            if por == "ctmt":
+                for iid, exato in b["por_item"].items():
+                    d = tuple(x for x in b["dims_t"] if x in {por, *exato})
+                    if d not in pl[cid]:
+                        pl[cid][d] = {i for i, e in b["por_item"].items() if e <= set(d)}
     return pl
 
 
