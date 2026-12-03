@@ -1,0 +1,2704 @@
+{
+  "schema": "cobertura-economica-nacional-v1",
+  "competencia_bdgd": "2025-12-31",
+  "fonte_bdgd": "index.json — 99 distribuidores com BDGD 2025",
+  "fonte_brr": "inteligencia-patrimonial/brr-divulgada.json — somente BRR selecionadas do RI Energisa",
+  "fonte_precos": "inteligencia-patrimonial/carteira-economica.json — somente pilotos EAC, EMR e EPB",
+  "criterio": "Sem BRR catalogada não significa BRR inexistente; fora do piloto não significa ausência de preço no mercado. Valor de BRR não equivale a custo do estoque BDGD. Não agregar monetariamente revisões diferentes.",
+  "resumo": {
+    "bdgd_distribuidoras": 99,
+    "com_brr_divulgada": 9,
+    "piloto_precificacao_auditado": 3,
+    "com_preco_compativel": 2,
+    "piloto_sem_preco": 1,
+    "fora_do_piloto": 96
+  },
+  "distribuidoras": [
+    {
+      "dist": 26,
+      "sigla": "Energisa_AC",
+      "nome": "Energisa AC",
+      "grupo": "energisa",
+      "grupo_status": "verificado",
+      "ufs": [
+        "AC",
+        "AM"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "valor_divulgado",
+        "valor_liquido_milhoes": 1043,
+        "data_ultima_revisao": "2023-12-13",
+        "fonte": "https://ri.energisa.com.br/a-energisa/areas-de-atuacao-2/"
+      },
+      "custo_referencial": {
+        "status": "precificacao_parcial",
+        "categorias_auditadas": 21,
+        "postes_estoque": 262866,
+        "postes_com_preco": 1360,
+        "cobertura_postes_pct": 0.5173738710978217
+      }
+    },
+    {
+      "dist": 31,
+      "sigla": "CEA_Equatorial",
+      "nome": "CEA Equatorial",
+      "grupo": "equatorial",
+      "grupo_status": "verificado",
+      "ufs": [
+        "AP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 32,
+      "sigla": "Energisa_TO",
+      "nome": "Energisa TO",
+      "grupo": "energisa",
+      "grupo_status": "verificado",
+      "ufs": [
+        "TO"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "valor_divulgado",
+        "valor_liquido_milhoes": 2998.7,
+        "data_ultima_revisao": "2025-07-04",
+        "fonte": "https://ri.energisa.com.br/a-energisa/areas-de-atuacao-2/"
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 37,
+      "sigla": "Equatorial_MA",
+      "nome": "Equatorial MA",
+      "grupo": "equatorial",
+      "grupo_status": "verificado",
+      "ufs": [
+        "MA"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 38,
+      "sigla": "Equatorial_PI",
+      "nome": "Equatorial PI",
+      "grupo": "equatorial",
+      "grupo_status": "verificado",
+      "ufs": [
+        "PI"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 39,
+      "sigla": "Enel_CE",
+      "nome": "Enel CE",
+      "grupo": "enel",
+      "grupo_status": "verificado",
+      "ufs": [
+        "CE"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 40,
+      "sigla": "Neoenergia_Cosern",
+      "nome": "Neoenergia Cosern",
+      "grupo": "neoenergia",
+      "grupo_status": "verificado",
+      "ufs": [
+        "RN"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 43,
+      "sigla": "Neoenergia_Pernambuco",
+      "nome": "Neoenergia Pernambuco",
+      "grupo": "neoenergia",
+      "grupo_status": "verificado",
+      "ufs": [
+        "PE"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 44,
+      "sigla": "Equatorial_AL",
+      "nome": "Equatorial AL",
+      "grupo": "equatorial",
+      "grupo_status": "verificado",
+      "ufs": [
+        "AL"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 46,
+      "sigla": "Sulgipe",
+      "nome": "Sulgipe",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SE",
+        "BA"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 47,
+      "sigla": "Neoenergia_Coelba",
+      "nome": "Neoenergia Coelba",
+      "grupo": "neoenergia",
+      "grupo_status": "verificado",
+      "ufs": [
+        "BA"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 51,
+      "sigla": "Dmed",
+      "nome": "Dmed",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "MG",
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 63,
+      "sigla": "CPFL_Paulista",
+      "nome": "CPFL Paulista",
+      "grupo": "cpfl",
+      "grupo_status": "verificado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 69,
+      "sigla": "CPFL_Santa_Cruz",
+      "nome": "CPFL Santa Cruz",
+      "grupo": "cpfl",
+      "grupo_status": "verificado",
+      "ufs": [
+        "SP",
+        "PR",
+        "MG"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 82,
+      "sigla": "Cocel",
+      "nome": "Cocel",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "PR"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 83,
+      "sigla": "Forcel",
+      "nome": "Forcel",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "PR"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 86,
+      "sigla": "Eflul",
+      "nome": "Eflul",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 87,
+      "sigla": "Dcelt",
+      "nome": "Dcelt",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 88,
+      "sigla": "Joao_Cesa",
+      "nome": "Joao Cesa",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 95,
+      "sigla": "Demei",
+      "nome": "Demei",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 103,
+      "sigla": "Chesp",
+      "nome": "Chesp",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "GO"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 369,
+      "sigla": "Energisa_RO",
+      "nome": "Energisa RO",
+      "grupo": "energisa",
+      "grupo_status": "verificado",
+      "ufs": [
+        "RO"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "valor_divulgado",
+        "valor_liquido_milhoes": 3004.2,
+        "data_ultima_revisao": "2023-12-13",
+        "fonte": "https://ri.energisa.com.br/a-energisa/areas-de-atuacao-2/"
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 370,
+      "sigla": "Roraima_Energia",
+      "nome": "Roraima Energia",
+      "grupo": "oliveira",
+      "grupo_status": "verificado",
+      "ufs": [
+        "RR"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 371,
+      "sigla": "Equatorial_PA",
+      "nome": "Equatorial PA",
+      "grupo": "equatorial",
+      "grupo_status": "verificado",
+      "ufs": [
+        "PA"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 380,
+      "sigla": "EDP_ES",
+      "nome": "EDP ES",
+      "grupo": "edp",
+      "grupo_status": "verificado",
+      "ufs": [
+        "ES"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 381,
+      "sigla": "Santa_Maria",
+      "nome": "Santa Maria",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "ES"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 382,
+      "sigla": "Light",
+      "nome": "Light",
+      "grupo": "light",
+      "grupo_status": "verificado",
+      "ufs": [
+        "RJ"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 383,
+      "sigla": "Enel_RJ",
+      "nome": "Enel RJ",
+      "grupo": "enel",
+      "grupo_status": "verificado",
+      "ufs": [
+        "RJ"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 385,
+      "sigla": "Neoenergia_Elektro",
+      "nome": "Neoenergia Elektro",
+      "grupo": "neoenergia",
+      "grupo_status": "verificado",
+      "ufs": [
+        "SP",
+        "MS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 390,
+      "sigla": "Enel_SP",
+      "nome": "Enel SP",
+      "grupo": "enel",
+      "grupo_status": "verificado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 391,
+      "sigla": "EDP_SP",
+      "nome": "EDP SP",
+      "grupo": "edp",
+      "grupo_status": "verificado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 396,
+      "sigla": "RGE",
+      "nome": "RGE",
+      "grupo": "cpfl",
+      "grupo_status": "verificado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 398,
+      "sigla": "Eletrocar",
+      "nome": "Eletrocar",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 399,
+      "sigla": "Hidropan",
+      "nome": "Hidropan",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 400,
+      "sigla": "Nova_Palma",
+      "nome": "Nova Palma",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 401,
+      "sigla": "Mux_Energia",
+      "nome": "Mux Energia",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 404,
+      "sigla": "Energisa_MS",
+      "nome": "Energisa MS",
+      "grupo": "energisa",
+      "grupo_status": "verificado",
+      "ufs": [
+        "MS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "valor_divulgado",
+        "valor_liquido_milhoes": 3341.7,
+        "data_ultima_revisao": "2023-04-08",
+        "fonte": "https://ri.energisa.com.br/a-energisa/areas-de-atuacao-2/"
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 405,
+      "sigla": "Energisa_MT",
+      "nome": "Energisa MT",
+      "grupo": "energisa",
+      "grupo_status": "verificado",
+      "ufs": [
+        "MT"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "valor_divulgado",
+        "valor_liquido_milhoes": 6625,
+        "data_ultima_revisao": "2023-04-08",
+        "fonte": "https://ri.energisa.com.br/a-energisa/areas-de-atuacao-2/"
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 504,
+      "sigla": "Cerfox",
+      "nome": "Cerfox",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 527,
+      "sigla": "Certhil",
+      "nome": "Certhil",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 598,
+      "sigla": "Creluz-D",
+      "nome": "Creluz-D",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 2351,
+      "sigla": "Coprel",
+      "nome": "Coprel",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 2381,
+      "sigla": "Cermissoes",
+      "nome": "Cermissoes",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 2763,
+      "sigla": "Ceriluz",
+      "nome": "Ceriluz",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 2783,
+      "sigla": "Creral",
+      "nome": "Creral",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 2866,
+      "sigla": "Copel-Dis",
+      "nome": "Copel-Dis",
+      "grupo": "copel",
+      "grupo_status": "verificado",
+      "ufs": [
+        "PR"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 2937,
+      "sigla": "CPFL_Piratininga",
+      "nome": "CPFL Piratininga",
+      "grupo": "cpfl",
+      "grupo_status": "verificado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 3223,
+      "sigla": "Certaja_Energia",
+      "nome": "Certaja Energia",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 3627,
+      "sigla": "Cooperluz",
+      "nome": "Cooperluz",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 4248,
+      "sigla": "Ceral-Dis",
+      "nome": "Ceral-Dis",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "PR"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 4950,
+      "sigla": "Cemig-D",
+      "nome": "Cemig-D",
+      "grupo": "cemig",
+      "grupo_status": "verificado",
+      "ufs": [
+        "MG",
+        "BA"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5160,
+      "sigla": "Neoenergia_Brasilia",
+      "nome": "Neoenergia Brasilia",
+      "grupo": "neoenergia",
+      "grupo_status": "verificado",
+      "ufs": [
+        "DF",
+        "GO"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5216,
+      "sigla": "Energisa_Sul-Sudeste",
+      "nome": "Energisa Sul-Sudeste",
+      "grupo": "energisa",
+      "grupo_status": "verificado",
+      "ufs": [
+        "SP",
+        "MG",
+        "PR"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "valor_divulgado",
+        "valor_liquido_milhoes": 2253.2,
+        "data_ultima_revisao": "2026-07-12",
+        "fonte": "https://ri.energisa.com.br/a-energisa/areas-de-atuacao-2/"
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5343,
+      "sigla": "Celetro",
+      "nome": "Celetro",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5345,
+      "sigla": "Coopernorte",
+      "nome": "Coopernorte",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5346,
+      "sigla": "Coopersul",
+      "nome": "Coopersul",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5351,
+      "sigla": "Ceral_Anitapolis",
+      "nome": "Ceral Anitapolis",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5352,
+      "sigla": "Cerej",
+      "nome": "Cerej",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5353,
+      "sigla": "Cergal",
+      "nome": "Cergal",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5355,
+      "sigla": "Cergapa",
+      "nome": "Cergapa",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5356,
+      "sigla": "Cegero",
+      "nome": "Cegero",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5363,
+      "sigla": "Cergral",
+      "nome": "Cergral",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5364,
+      "sigla": "Cermoful",
+      "nome": "Cermoful",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5365,
+      "sigla": "Cerpalo",
+      "nome": "Cerpalo",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5366,
+      "sigla": "Cedri",
+      "nome": "Cedri",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5367,
+      "sigla": "Ceprag",
+      "nome": "Ceprag",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC",
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5368,
+      "sigla": "Cersul",
+      "nome": "Cersul",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC",
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5369,
+      "sigla": "Certrel",
+      "nome": "Certrel",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5370,
+      "sigla": "Coopera",
+      "nome": "Coopera",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5371,
+      "sigla": "Coopercocal",
+      "nome": "Coopercocal",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5372,
+      "sigla": "Cejama",
+      "nome": "Cejama",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5373,
+      "sigla": "Coopermila",
+      "nome": "Coopermila",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5374,
+      "sigla": "Cooperzem",
+      "nome": "Cooperzem",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5375,
+      "sigla": "Cervam",
+      "nome": "Cervam",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5377,
+      "sigla": "Cercos",
+      "nome": "Cercos",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SE"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5378,
+      "sigla": "Ceripa",
+      "nome": "Ceripa",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5379,
+      "sigla": "Cetril",
+      "nome": "Cetril",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5381,
+      "sigla": "Cedrap",
+      "nome": "Cedrap",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5382,
+      "sigla": "Ceris",
+      "nome": "Ceris",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5384,
+      "sigla": "Cerpro",
+      "nome": "Cerpro",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5385,
+      "sigla": "Cerrp",
+      "nome": "Cerrp",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5386,
+      "sigla": "Cerim",
+      "nome": "Cerim",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5697,
+      "sigla": "Celesc-Dis",
+      "nome": "Celesc-Dis",
+      "grupo": "celesc",
+      "grupo_status": "verificado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 5707,
+      "sigla": "CEEE_Equatorial",
+      "nome": "CEEE Equatorial",
+      "grupo": "equatorial",
+      "grupo_status": "verificado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 6072,
+      "sigla": "Equatorial_GO",
+      "nome": "Equatorial GO",
+      "grupo": "equatorial",
+      "grupo_status": "verificado",
+      "ufs": [
+        "GO"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 6585,
+      "sigla": "Energisa_Minas_Rio",
+      "nome": "Energisa Minas Rio",
+      "grupo": "energisa",
+      "grupo_status": "verificado",
+      "ufs": [
+        "MG",
+        "RJ"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "valor_divulgado",
+        "valor_liquido_milhoes": 1363.7,
+        "data_ultima_revisao": "2026-06-22",
+        "fonte": "https://ri.energisa.com.br/a-energisa/areas-de-atuacao-2/"
+      },
+      "custo_referencial": {
+        "status": "piloto_sem_precos",
+        "categorias_auditadas": 21,
+        "postes_estoque": 326731,
+        "postes_com_preco": 0,
+        "cobertura_postes_pct": 0
+      }
+    },
+    {
+      "dist": 6587,
+      "sigla": "Energisa_SE",
+      "nome": "Energisa SE",
+      "grupo": "energisa",
+      "grupo_status": "verificado",
+      "ufs": [
+        "SE"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "valor_divulgado",
+        "valor_liquido_milhoes": 1298.1,
+        "data_ultima_revisao": "2023-04-22",
+        "fonte": "https://ri.energisa.com.br/a-energisa/areas-de-atuacao-2/"
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 6600,
+      "sigla": "Energisa_PB",
+      "nome": "Energisa PB",
+      "grupo": "energisa",
+      "grupo_status": "verificado",
+      "ufs": [
+        "PB"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "valor_divulgado",
+        "valor_liquido_milhoes": 3018.9,
+        "data_ultima_revisao": "2025-08-28",
+        "fonte": "https://ri.energisa.com.br/a-energisa/areas-de-atuacao-2/"
+      },
+      "custo_referencial": {
+        "status": "precificacao_parcial",
+        "categorias_auditadas": 21,
+        "postes_estoque": 1260233,
+        "postes_com_preco": 13936,
+        "cobertura_postes_pct": 1.1058272557534996
+      }
+    },
+    {
+      "dist": 6603,
+      "sigla": "Ceral_Araruama",
+      "nome": "Ceral Araruama",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RJ"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 6609,
+      "sigla": "Cernhe",
+      "nome": "Cernhe",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 6610,
+      "sigla": "Cermc",
+      "nome": "Cermc",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 6897,
+      "sigla": "Ceraca",
+      "nome": "Ceraca",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 6898,
+      "sigla": "Cerbranorte",
+      "nome": "Cerbranorte",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 7016,
+      "sigla": "Coorsel",
+      "nome": "Coorsel",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 7019,
+      "sigla": "Amazonas_Energia",
+      "nome": "Amazonas Energia",
+      "grupo": "oliveira",
+      "grupo_status": "verificado",
+      "ufs": [
+        "AM"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 7371,
+      "sigla": "Certel_Energia",
+      "nome": "Certel Energia",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "RS"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 7467,
+      "sigla": "Cemirim",
+      "nome": "Cemirim",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SP"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 7883,
+      "sigla": "Cersad",
+      "nome": "Cersad",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "SC"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    },
+    {
+      "dist": 11825,
+      "sigla": "Castro-Dis",
+      "nome": "Castro-Dis",
+      "grupo": "nao_confirmado",
+      "grupo_status": "nao_confirmado",
+      "ufs": [
+        "PR"
+      ],
+      "bdgd": {
+        "status": "publicada_2025",
+        "competencia": "2025-12-31"
+      },
+      "brr": {
+        "status": "nao_catalogada",
+        "valor_liquido_milhoes": null,
+        "data_ultima_revisao": null,
+        "fonte": null
+      },
+      "custo_referencial": {
+        "status": "nao_avaliado_no_piloto",
+        "categorias_auditadas": null,
+        "postes_estoque": null,
+        "postes_com_preco": null,
+        "cobertura_postes_pct": null
+      }
+    }
+  ]
+}
