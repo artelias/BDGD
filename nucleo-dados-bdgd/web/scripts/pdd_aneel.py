@@ -27,6 +27,53 @@ from pathlib import Path
 SOURCE="https://dadosabertos.aneel.gov.br/dataset/6838f13d-7ea5-4482-a2b9-1515fa56ef42/resource/30b8fbb7-4d7a-49d1-8985-97e9bb7d65e0/download/pdd-distribuicao-aneel.csv"
 DATA=Path(__file__).resolve().parents[1]/"public"/"data"/"2025-12-31"/"investimentos"/"pdd"
 SOURCE_PAGE="https://dadosabertos.aneel.gov.br/dataset/pdd"
+RESOURCE_ID="30b8fbb7-4d7a-49d1-8985-97e9bb7d65e0"
+
+def download_pdd()->tuple[bytes,str]:
+    """Primeiro CSV primário; alternativa: datastore público CKAN, sem floats imprecisos.
+    Na alternativa, SHA256 identifica a reconstrução CSV da API, NÃO o arquivo original.
+    """
+    try:
+        req=urllib.request.Request(SOURCE,headers={"User-Agent":"BDGD-Research-Dashboard/1.0 (public open data ingestion)"})
+        with urllib.request.urlopen(req,timeout=22) as resp:
+            if resp.status!=200: raise ValueError("CSV ANEEL HTTP "+str(resp.status))
+            return resp.read(),"csv_original"
+    except Exception as e:
+        print("CSV original inacessível; tentando CKAN DataStore:",type(e).__name__,str(e)[:120],file=sys.stderr)
+    from urllib.parse import urlencode
+    records=[]
+    offset=0
+    total=None
+    while True:
+        url="https://dadosabertos.aneel.gov.br/api/3/action/datastore_search?"+urlencode({
+            "resource_id":RESOURCE_ID,"limit":1000,"offset":offset
+        })
+        req=urllib.request.Request(url,headers={"User-Agent":"BDGD-Research-Dashboard/1.0"})
+        with urllib.request.urlopen(req,timeout=22) as resp:
+            obj=json.loads(resp.read().decode("utf-8"),parse_float=Decimal)
+        if not obj.get("success"): raise ValueError("CKAN API sem success=true")
+        result=obj.get("result") or {}
+        batch=result.get("records") or []
+        count=int(result.get("total") or 0)
+        if not batch or count==0: break
+        if total is None: total=count
+        if count!=total or total>200_000: raise ValueError("CKAN DataStore alterou contagem durante paginação")
+        records.extend(batch)
+        offset+=len(batch)
+        if offset>=total: break
+    if not records or total!=len(records): raise ValueError("CKAN API incompleta: total diverge dos registros")
+    # Preserva somente campos de origem; IDs técnicos internos CKAN são descartados.
+    fields=[str(k) for k in records[0] if not k.startswith("_")]
+    if not fields: raise ValueError("CKAN API sem cabeçalho")
+    out=io.StringIO(newline="")
+    writer=csv.DictWriter(out,fieldnames=fields,delimiter=";",lineterminator="\n")
+    writer.writeheader()
+    for row in records:
+        if any(isinstance(v,float) for v in row.values()):
+            raise ValueError("CKAN API retornou ponto flutuante; precisão monetária não garantida")
+        writer.writerow({k:"" if row.get(k) is None else str(row[k]) for k in fields})
+    return out.getvalue().encode("utf-8"),"ckan_datastore_reconstruido"
+
 MISSING={"", "N/D", "NA", "N/A", "NULL", "NONE", "-"}
 
 def num_centavos(value: str) -> int|None:
@@ -116,7 +163,7 @@ def projections(rows:list[dict])->list[dict]:
         r["barra_realizado_pct"]=round(100*max(0,r["realizado_centavos"] or 0)/escala,2)
     return sorted(out,key=lambda r:(str(r["ano"]),r["tipo"],r["classe"]))
 
-def export(rows:list[dict],sha:str,now:str)->dict[str,str]:
+def export(rows:list[dict],sha:str,now:str,capture_mode:str="csv_original")->dict[str,str]:
     agents=defaultdict(list)
     for row in rows:
         k=(row["SigAgente"],row["NumCpfCnpj"],row["SigUF"],row["DscRegiao"])
@@ -147,7 +194,7 @@ def export(rows:list[dict],sha:str,now:str)->dict[str,str]:
     if duplicate_count: raise ValueError(f"{duplicate_count} linhas PDD idênticas; somatório não homologado")
     index={
         "schema":"aneel-pdd-v1","status":"publicado","fonte":SOURCE_PAGE,"csv":SOURCE,
-        "sha256":sha,"capturado_em":now,"linhas_origem":len(rows),
+        "sha256":sha,"capturado_em":now,"captura_modo":capture_mode,"linhas_origem":len(rows),
         "agentes_distintos":len(agents_list),"agentes":agents_list,
         "anos":sorted({int(r["AnoReferencia"]) for r in rows}),
         "tipos":sorted({r["DscTipoObra"] or "(não especificado)" for r in rows}),
@@ -207,6 +254,7 @@ def main():
             print("PDD ainda não publicado. Interface usará N/D de maneira explícita.")
             return
         if not x.get("sha256") or not x.get("agentes"): raise ValueError("Manifesto PDD publicado sem evidência")
+        if not (DATA/"brasil.json").exists(): raise ValueError("Produto Brasil não encontrado")
         for a in x["agentes"]:
             path=DATA/a["arquivo"]
             if not path.exists(): raise ValueError("Produto por agente não encontrado: "+str(path))
@@ -214,18 +262,14 @@ def main():
             if d["agente"]["id"]!=a["id"]: raise ValueError("Agente não reconciliado")
         print("PDD publicado: contratos e produtos por agente OK",len(x["agentes"]))
         return
-    if args.input: blob=args.input.read_bytes()
-    else:
-        req=urllib.request.Request(SOURCE,headers={"User-Agent":"BDGD-Research-Dashboard/1.0 (public open data ingestion)"})
-        with urllib.request.urlopen(req,timeout=70) as resp:
-            if resp.status!=200: raise ValueError("Download HTTP "+str(resp.status))
-            blob=resp.read()
+    if args.input: blob=args.input.read_bytes(); capture_mode="arquivo_local_fornecido"
+    else: blob,capture_mode=download_pdd()
     if len(blob)>30_000_000: raise ValueError("Arquivo PDD excede limite de segurança")
     sha=hashlib.sha256(blob).hexdigest()
     rows=parse_csv(blob)
     print("PDD linhas:",len(rows),"SHA256:",sha)
     now=datetime.now(timezone.utc).isoformat().replace("+00:00","Z")
-    exports=export(rows,sha,now)
+    exports=export(rows,sha,now,capture_mode)
     for path,body in exports.items():
         dest=DATA/path;dest.parent.mkdir(parents=True,exist_ok=True)
         dest.write_text(body,encoding="utf-8")
