@@ -11,7 +11,7 @@ test.describe("Comparador A × B — referências automáticas no seletor Empres
     await page.goto("/confiabilidade/?aba=comparar");
     await page.getByTestId("conf-b-dist").click();
     await expect(page.getByRole("option", { name: /Benchmarking do cluster/ })).toHaveAttribute("aria-disabled", "true");
-    await expect(page.getByRole("option", { name: /Ideal \(evolução\)/ })).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("option", { name: /Melhorou 2024→2025/ })).toHaveAttribute("aria-disabled", "true");
     await expect(page.getByRole("option", { name: "Energisa AC" })).toBeVisible();
     await page.keyboard.press("Escape");
   });
@@ -38,7 +38,7 @@ test.describe("Comparador A × B — referências automáticas no seletor Empres
     const [d, c] = chave.split(":");
     await page.goto(`/confiabilidade/?aba=comparar&ano=2025&a=${d}-${c}`);
     await page.getByTestId("conf-b-dist").click();
-    await page.getByRole("option", { name: /Ideal \(evolução\)/ }).click();
+    await page.getByRole("option", { name: /Melhorou 2024→2025/ }).click();
     await expect.poll(() => params(page).get("b")).toBe(`${cands[0].dist}-${cands[0].c}`);
     expect(params(page).get("bref")).toBe("ideal");
     await expect(page.getByTestId("conf-lado-b")).toContainText(cands[0].n);

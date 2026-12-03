@@ -80,7 +80,7 @@ export function EvolucaoAB({ indice, idx, a, b, nomeA, nomeB, candidato, regras 
       return [nome, a0, a1, a0 === null || a1 === null ? null : a1 - a0, b0, b1, b0 === null || b1 === null ? null : b1 - b0, nomeA, nomeB_, "mudança observada, não causal"]; })));
   return (
     <div className={s.bloco} style={{ marginTop: 16 }} data-testid="conf-evolucao">
-      <div className={s.secaoTopo}><p className={s.blocoTitulo} style={{ margin: 0 }}>Ideal (evolução): A e B em 2024 e 2025</p><span className={s.espaco} /><Button size="sm" onClick={csv} data-testid="conf-evolucao-csv"><Download size={14} aria-hidden /> CSV</Button></div>
+      <div className={s.secaoTopo}><p className={s.blocoTitulo} style={{ margin: 0 }}>Melhorou 2024→2025 (referência de evolução): A e B em 2024 e 2025</p><span className={s.espaco} /><Button size="sm" onClick={csv} data-testid="conf-evolucao-csv"><Download size={14} aria-hidden /> CSV</Button></div>
       <p className={s.blocoSub} data-testid="conf-evolucao-por-que">B = <b>{nomeB_}</b>, conjunto real sugerido automaticamente{candidato ? <>: mesmo grupo de contexto de A em 2024, melhora em <b>{candidato.melhora}</b> de 2024 para 2025 acima da variação mediana do grupo, distância de contexto {nf(candidato.dist_contexto)} (intervalos interquartis){candidato.mesma_empresa ? "; da mesma distribuidora de A (não havia candidato de outra empresa mais próximo)" : ""}</> : " (escolhido entre os candidatos do grupo)"}.</p>
       <div className={s.rolagem}>
         <table className={s.tabela} data-testid="conf-evolucao-tabela">

@@ -116,7 +116,7 @@ export function Comparador({ indice, e }: { indice: Indice; e: EstadoConf }) {
         <EscolhaLado k="b" indice={indice} lado={e.bref === "cluster" ? null : e.b} conjuntos={docB.dados?.conjuntos ?? null} carregando={docB.carregando} onChange={(v) => e.set({ b: v, bref: null })}
           extras={[
             { value: "__cluster", label: "Benchmarking do cluster", group: "Referências automáticas", disabled: !e.a, meta: e.a ? "perfil estatístico" : "Selecione primeiro um conjunto A", keywords: "referencia mediana quartis grupo" },
-            { value: "__ideal", label: "Ideal (evolução)", group: "Referências automáticas", disabled: !e.a, meta: e.a ? "conjunto real 2024→2025" : "Selecione primeiro um conjunto A", keywords: "referencia evolucao melhoria" },
+            { value: "__ideal", label: "Melhorou 2024→2025 (evolução)", group: "Referências automáticas", disabled: !e.a, meta: e.a ? "conjunto real 2024→2025" : "Selecione primeiro um conjunto A", keywords: "referencia evolucao melhoria" },
           ]}
           empresaValor={e.bref === "cluster" ? "__cluster" : undefined}
           onEmpresa={(v) => v === "__cluster" ? e.set({ bref: "cluster", b: null })
@@ -127,7 +127,7 @@ export function Comparador({ indice, e }: { indice: Indice; e: EstadoConf }) {
             conjOpcoes: [{ value: "__perfil", label: "Perfil/mediana do cluster de A" }, ...(excA?.validada ? [{ value: `${excA.dist}-${excA.c}`, label: `Excelência 2025: ${excA.n}`, meta: indice.distribuidoras.find((d) => d.dist === excA.dist)?.sigla ?? String(excA.dist) }] : [])],
             conjValor: "__perfil", onConj: (v: string) => (v === "__perfil" ? undefined : e.set({ b: v, bref: null })),
           } : e.bref === "ideal" ? {
-            subtitulo: e.b ? `Ideal (evolução) · sugerido automaticamente · ${indice.distribuidoras.find((d) => d.dist === e.b!.dist)?.nome ?? ""}` : "Ideal (evolução) · sem candidato elegível",
+            subtitulo: e.b ? `Melhorou 2024→2025 · conjunto real sugerido automaticamente · ${indice.distribuidoras.find((d) => d.dist === e.b!.dist)?.nome ?? ""}` : "Melhorou 2024→2025 · sem candidato elegível",
             conjOpcoes: candidatos.map((x) => ({ value: `${x.dist}-${x.c}`, label: x.n, meta: `${indice.distribuidoras.find((d) => d.dist === x.dist)?.sigla ?? x.dist} · melhora ${x.melhora}` })),
             conjValor: e.b ? `${e.b.dist}-${e.b.conj}` : null, onConj: (v: string) => e.set({ b: v }), conjPlaceholder: "Sem candidato elegível",
           } : {})} />
