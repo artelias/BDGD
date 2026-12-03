@@ -32,12 +32,13 @@ describe("NUC-69 — PDD produto regulatório auditável",()=>{
   const doc:PddProduto={schema:"aneel-pdd-v1",agente:{id:"teste",sigla:"TESTE",cnpj:"",uf:"",regiao:""},
     anos:[2025],tipos:["Expansão"],classes:["MT"],projecoes:[{
       ano:2025,tipo:"Expansão",classe:"MT",planejado_centavos:100000,realizado_centavos:0,
-      n_planejado:1,n_realizado:1,linhas:1,execucao_pct:0
+      n_planejado:1,n_realizado:1,n_pares:1,cobertura_pares_pct:100,linhas:1,execucao_pct:0
     },{
       ano:2025,tipo:"*",classe:"*",planejado_centavos:100000,realizado_centavos:null,
-      n_planejado:1,n_realizado:0,linhas:1,execucao_pct:null
+      n_planejado:1,n_realizado:0,n_pares:0,cobertura_pares_pct:0,linhas:1,execucao_pct:null
     }]};
   expect(selecionarPdd(doc,2025,"Expansão","MT")?.realizado_centavos).toBe(0);
+  expect(selecionarPdd(doc,2025,"Expansão","MT")?.cobertura_pares_pct).toBe(100);
   expect(selecionarPdd(doc,2025,"*","*")?.realizado_centavos).toBeNull();
   expect(selecionarPdd(doc,2024,"*","*")).toBeNull();
   expect(formatarMontanteFonte(0)).toBe("0,00");

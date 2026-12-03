@@ -143,8 +143,10 @@ def projections(rows:list[dict])->list[dict]:
                     key=(y,t,c)
                     if key not in groups:
                         groups[key]={"ano":y,"tipo":t,"classe":c,"planejado_centavos":0,
-                                     "realizado_centavos":0,"n_planejado":0,"n_realizado":0,"linhas":0}
+                                     "realizado_centavos":0,"n_planejado":0,"n_realizado":0,"n_pares":0,"linhas":0}
                     z=groups[key];z["linhas"]+=1
+                    if r["VlrTotalPlanejado_centavos"] is not None and r["VlrTotalRealizado_centavos"] is not None:
+                        z["n_pares"]+=1
                     for campo,acc,count in (("VlrTotalPlanejado_centavos","planejado_centavos","n_planejado"),
                                             ("VlrTotalRealizado_centavos","realizado_centavos","n_realizado")):
                         v=r[campo]
@@ -154,8 +156,14 @@ def projections(rows:list[dict])->list[dict]:
     for g in groups.values():
         p=g["planejado_centavos"] if g["n_planejado"] else None
         v=g["realizado_centavos"] if g["n_realizado"] else None
+        # Execução só é comparável quando TODAS as linhas do recorte possuem ambos
+        # os montantes: somas de populações diferentes não são taxa de execução.
+        complete=g["n_pares"]==g["linhas"]
         out.append({**g,"planejado_centavos":p,"realizado_centavos":v,
-                    "execucao_pct":round(v/p*100,4) if p is not None and v is not None and p>0 else None})
+                    "cobertura_planejado_pct":round(100*g["n_planejado"]/g["linhas"],4),
+                    "cobertura_realizado_pct":round(100*g["n_realizado"]/g["linhas"],4),
+                    "cobertura_pares_pct":round(100*g["n_pares"]/g["linhas"],4),
+                    "execucao_pct":round(v/p*100,4) if complete and g["ano"]!=ALL and p is not None and v is not None and p>0 else None})
     yearly=[r for r in out if r["ano"]!=ALL and r["tipo"]==ALL and r["classe"]==ALL]
     escala=max([abs(v) for r in yearly for v in (r["planejado_centavos"],r["realizado_centavos"]) if v is not None] or [1])
     for r in yearly:
@@ -256,7 +264,13 @@ def self_test():
     grand=next(x for x in g if x["ano"]==ALL and x["tipo"]==ALL and x["classe"]==ALL)
     assert grand["planejado_centavos"]==323400 and grand["realizado_centavos"]==100000
     assert grand["n_realizado"]==1 and grand["n_planejado"]==2
-    print("PDD self-test OK: formato, ausência vs zero, agregações e somatório")
+    assert grand["n_pares"]==1 and grand["cobertura_pares_pct"]==50
+    assert grand["execucao_pct"] is None
+    ano2025=next(x for x in g if x["ano"]==2025 and x["tipo"]==ALL and x["classe"]==ALL)
+    assert ano2025["execucao_pct"]==50 and ano2025["cobertura_pares_pct"]==100
+    ano2026=next(x for x in g if x["ano"]==2026 and x["tipo"]==ALL and x["classe"]==ALL)
+    assert ano2026["execucao_pct"] is None and ano2026["cobertura_pares_pct"]==0
+    print("PDD self-test OK: centavos, ausência vs zero, pares comparáveis e somatório")
 
 def main():
     ap=argparse.ArgumentParser()

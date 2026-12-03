@@ -175,9 +175,9 @@ export function PainelInvestimentos(){
          <Stat name="Investimento realizado · fonte" value={formatarMontanteFonte(picked?.realizado_centavos??null)}
            detail={"Registros com valor: "+(picked?.n_realizado??0)+" · não confundir com BRR"}/>
          <Stat name="Execução do planejado" value={filtroAno==="*"||picked?.execucao_pct==null?"N/D":pct(picked.execucao_pct)}
-           detail="Realizado ÷ planejado do mesmo recorte; indisponível com denominador zero ou ausência"/>
-         <Stat name="Linhas de origem" value={integer(picked?.linhas??0)}
-           detail="Mesmo período, tipo e classe. Não é número de obras individualizadas."/>
+           detail="100 × realizado ÷ planejado; exige cobertura integral dos mesmos registros, ano único e denominador positivo"/>
+         <Stat name="Cobertura comparável" value={picked?.cobertura_pares_pct==null?"N/D":pct(picked.cobertura_pares_pct)}
+           detail={(picked?.n_pares??0)+" de "+(picked?.linhas??0)+" registros com planejado e realizado; não é quantidade de obras"} />
         </div>
         <div className={css.controls}>
          <button className={css.button} type="button" disabled={!picked} onClick={()=>{
@@ -187,7 +187,8 @@ export function PainelInvestimentos(){
         </div>
         <div className={css.warning}>
          <strong>Qualidade e comparabilidade.</strong> Valores nominais, registrados por ano/tipo/classe; totais de
-         períodos diferentes não constituem um único investimento anual. O PDD não permite deduzir custo por poste ou
+         períodos diferentes não constituem um único investimento anual. Percentual de execução fica N/D se algum registro do recorte estiver sem planejado ou realizado.
+         O PDD não permite deduzir custo por poste ou
          quilômetro apenas com esses campos. A correspondência CNPJ↔DIST deve ser homologada antes de calcular
          indicadores cruzados com a BDGD.
         </div>

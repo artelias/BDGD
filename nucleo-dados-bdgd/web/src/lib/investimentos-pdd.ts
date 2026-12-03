@@ -1,7 +1,8 @@
 /** NUC-69 — leitura estrita dos agregados PDD materializados, sem somas financeiras no navegador. */
 export type PddLinha = {
  ano: number | "*"; tipo: string; classe: string; planejado_centavos: number | null;
- realizado_centavos: number | null; n_planejado: number; n_realizado: number;
+ realizado_centavos: number | null; n_planejado: number; n_realizado: number; n_pares?: number;
+ cobertura_planejado_pct?: number; cobertura_realizado_pct?: number; cobertura_pares_pct?: number;
  linhas: number; execucao_pct: number | null; barra_planejado_pct?: number; barra_realizado_pct?: number;
 };
 export type PddAgente = { id:string; sigla:string; cnpj:string; uf:string; regiao:string; arquivo?:string; anos?:number[]; linhas?:number };
