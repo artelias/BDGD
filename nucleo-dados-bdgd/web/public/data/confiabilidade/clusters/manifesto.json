@@ -1,0 +1,25 @@
+{
+ "versao": "clusters-contexto-1",
+ "arquivos": [
+  {
+   "caminho": "clusters.json",
+   "bytes": 85879,
+   "sha256": "c52f4d253d70ecd01a67bd3143218864fdbab1e0834bc338847c00be01f58590"
+  },
+  {
+   "caminho": "conjuntos.json",
+   "bytes": 2334064,
+   "sha256": "27bb7627166462df97d3594f38b23e19e942e4a87ae39792949acb1937c00632"
+  },
+  {
+   "caminho": "evolucao.json",
+   "bytes": 1627602,
+   "sha256": "edf532cb87bf709f64ad20060a40c8b44ca9133da17467570fe442dd45286c96"
+  },
+  {
+   "caminho": "hipoteses.json",
+   "bytes": 17001,
+   "sha256": "bd85cb64c2d882e4a6e34e1bfd1cf08e875776e9b0ac34871304e49030ac55ad"
+  }
+ ]
+}
