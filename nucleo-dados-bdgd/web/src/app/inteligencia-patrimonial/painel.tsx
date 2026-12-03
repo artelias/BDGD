@@ -5,6 +5,7 @@ import { DATA_ROOT, useAsset } from "@/lib/data-context";
 import { Segmented } from "@/components/ui/Segmented";
 import { LoadingBlock, DataError } from "@/components/ui/Feedback";
 import { Catalogo } from "./catalogo";
+import { CarteiraEconomica } from "./carteira-economica";
 import s from "./painel.module.css";
 
 const secoes = [
@@ -133,7 +134,7 @@ export function Inteligencia(){
   const inicial=params.get("aba");
   const [aba,setAba]=useState(secoes.some(s=>s.value===inicial)?inicial!:"panorama");
   return <div className={s.page}><header><p className="eyebrow">BDGD · Piloto 2025</p><h1 className="display">Inteligência Patrimonial</h1>
-    <p className="lede">Quanto custa repor um ativo da rede? Consulte as referências de preço e a parcela do estoque que elas permitem valorar.</p></header>
+    <p className="lede">Quanto existe na rede, qual parcela da infraestrutura tem custo referencial documentado e o que falta para estimar a expansão? Consulte o estoque BDGD e a cobertura econômica por distribuidora.</p></header>
     <div className={s.tabs}><Segmented label="Área patrimonial" options={secoes} value={aba} onChange={setAba}/></div>
-    {aba==="panorama"?<><BaseRemuneracaoRegulatoria/><Panorama/></>:aba==="catalogo"?<Catalogo/>:aba==="comparador"?<Comparador/>:aba==="historico"?<Evolucao/>:aba==="qualidade"?<QualidadePainel/>:<Metodo/>}</div>;
+    {aba==="panorama"?<><CarteiraEconomica/><BaseRemuneracaoRegulatoria/><Panorama/></>:aba==="catalogo"?<Catalogo/>:aba==="comparador"?<Comparador/>:aba==="historico"?<Evolucao/>:aba==="qualidade"?<QualidadePainel/>:<Metodo/>}</div>;
 }
