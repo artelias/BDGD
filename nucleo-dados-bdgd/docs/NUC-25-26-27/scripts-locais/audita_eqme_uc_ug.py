@@ -6,7 +6,8 @@ Por DIST:
     - UC_UG vazio; UC_UG que casa com UC (UCBT/UCMT/UCAT), so com UG, com as duas ou com nenhuma;
     - cardinalidade do alvo: codigos UC/UG apontados com mais de um registro e, entre eles, com SUB/CTMT/CONJ/MUN/ARE_LOC divergentes;
     - UCs/UGs com mais de um medidor (permitido: nao duplica o medidor).
-  saida do gerador (vias_medidores.csv): medidores vinculados por UC_UG, pela reserva PAC e sem vinculo;
+  saida do gerador (vias_medidores.csv): medidores por via de vinculo - UC_UG, PAC_UNICO, PAC_CONCORDANTE (territorio inequivoco,
+    UC nao unica), PAC_AMBIGUO (atributo divergente fica AMBIGUO) e SEM_VINCULO; a soma das vias tem de ser o total de EQME;
   cubo publicado (territorial/medidores/<dist>.json): resultado por dimensao (vinculado, SEM_VINCULO, AMBIGUO, SEM_CODIGO, NA)
   e a checagem de nao duplicacao (soma do cubo = linhas EQME; sai com codigo 1 se divergir).
 
@@ -59,7 +60,9 @@ for pasta in sorted(ST.glob("DIST=*"), key=lambda p: int(p.name.split("=")[1])):
                            "alvos_com_mais_de_um_registro", "alvos_com_atributo_divergente", "ucs_com_mais_de_um_medidor"], [int(x or 0) for x in q])))
     con.close()
     v = vias.get(d, {})
-    r.update({"via_uc_ug": int(v.get("uc_ug", 0) or 0), "via_pac": int(v.get("pac", 0) or 0), "via_sem_vinculo": int(v.get("sem_vinculo", 0) or 0)})
+    VIAS_C = ("uc_ug", "pac_unico", "pac_concordante", "pac_ambiguo", "sem_vinculo")
+    r.update({f"via_{k}": int(v.get(k, 0) or 0) for k in VIAS_C})
+    soma_vias = sum(r[f"via_{k}"] for k in VIAS_C)
     cubo = WEB / "territorial" / "medidores" / f"{d}.json"
     if cubo.exists():
         o = json.loads(cubo.read_text(encoding="utf-8"))
@@ -76,11 +79,11 @@ for pasta in sorted(ST.glob("DIST=*"), key=lambda p: int(p.name.split("=")[1])):
                 cont[k] = cont.get(k, 0) + (x[iq] or 0)
             for k in ("VINCULADO", "SEM_VINCULO", "AMBIGUO", "SEM_CODIGO", "NA"):
                 r[f"{dim}_{k.lower()}"] = cont.get(k, 0)
-        if r["soma_cubo"] != r["medidores"] or (v and r["via_uc_ug"] + r["via_pac"] + r["via_sem_vinculo"] != r["medidores"]):
+        if r["soma_cubo"] != r["medidores"] or (v and soma_vias != r["medidores"]):
             falhas += 1
-            print(f"DIST {d}: cubo {r['soma_cubo']} / vias {r['via_uc_ug'] + r['via_pac'] + r['via_sem_vinculo']} x EQME {r['medidores']}")
+            print(f"DIST {d}: cubo {r['soma_cubo']} / vias {soma_vias} x EQME {r['medidores']}")
     linhas.append(r)
-    print(d, r["medidores"], r.get("via_pac"), r.get("via_sem_vinculo"), r.get("alvos_com_atributo_divergente"), flush=True)
+    print(d, r["medidores"], r.get("via_pac_unico"), r.get("via_pac_concordante"), r.get("via_pac_ambiguo"), r.get("via_sem_vinculo"), r.get("alvos_com_atributo_divergente"), flush=True)
 
 campos = list(dict.fromkeys(k for r in linhas for k in r))
 with open(OUT, "w", newline="", encoding="utf-8") as fh:

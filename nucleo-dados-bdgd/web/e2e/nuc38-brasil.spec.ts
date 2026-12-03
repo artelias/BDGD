@@ -228,6 +228,8 @@ test.describe("NUC-38 — Por equipamento respeita o escopo", () => {
     await page.getByTestId("cartao-por-equipamento").click();
     await expect(page.getByTestId("inv-tabela").locator("thead")).toContainText("Rede de alta tensão");
     await page.getByTestId("circuitos-segmentado").getByRole("radio", { name: /Média tensão/ }).click();
+    // mesma espera do passo de Alta tensão: o cartão grava "vis" sobre a URL; clicar antes da troca de ativo regrava circuitos_at
+    await expect.poll(() => params(page).get("ativo")).toBe("alimentadores");
     await page.getByTestId("cartao-por-equipamento").click();
     await expect(page.getByTestId("inv-tabela").locator("thead")).toContainText("Rede de média tensão");
     await expect(page.getByTestId("inv-tabela").locator("thead")).toContainText("Subestação");

@@ -21,10 +21,10 @@ import { distsDoEscopo, noEscopo, rotuloEscopo, type Escopo } from "@/lib/escopo
 import { fmt, fmtCompact, toCSV } from "@/lib/format";
 import type { ConceitoData, InventarioData, MedidaConceito, MenuItem } from "@/lib/types";
 import {
-  ativoEquivalente, codigoUniversal, codigoUniversalValido, escreverUniversal, CUBO_TERRITORIAL, LIMIAR_CUBO_COMPLETO, descreverFonte, dimsUniversaisAtivas, distsTerritoriais, divergenciasCobertura, ehTecnico, filtroTerritorial, lacunasVinculo, lerChaveInfra,
+  ativoEquivalente, codigoUniversal, codigoUniversalValido, escolherProjecao, escreverUniversal, CUBO_TERRITORIAL, LIMIAR_CUBO_COMPLETO, descreverFonte, dimsUniversaisAtivas, distsTerritoriais, divergenciasCobertura, ehTecnico, filtroTerritorial, lacunasVinculo, lerChaveInfra,
   MOTIVO_SEM_ALCANCE, planoUniversal, ROTULO_UNIVERSAL, UNIVERSAL_VAZIO, universalAtivo, type FiltroUniversal, type IndiceTerritorial, type Plano,
 } from "@/lib/filtros-universais";
-import { useIndiceTerritorial, useTerritorial } from "@/lib/filtros-universais-hooks";
+import { useIndiceProjecoes, useIndiceTerritorial, useTerritorial } from "@/lib/filtros-universais-hooks";
 import fu from "@/components/filtros/filtros.module.css";
 import { useQueryPatch, useQueryState } from "@/lib/url-state";
 import { EntidadeTecnica } from "./EntidadeTecnica";
@@ -79,22 +79,34 @@ export function ConceitoPainel({ ds, item, escopo, avancado, u = UNIVERSAL_VAZIO
   const usaTerr = usaTerrU || porInfra;
   // recorte universal territorial: DISTs que contêm o recorte (completo); só o agrupamento: as DISTs do escopo
   const alcance = useMemo(() => (usaTerrU ? distsTerritoriais(u, indice) : porInfra ? new Set(distsEsc) : null), [usaTerrU, porInfra, u, indice, distsEsc]);
-  /* NUC-38: acima de LIMIAR_CUBO_COMPLETO DISTs (Brasil, grupos grandes) o cubo é carregado de forma progressiva e REDUZIDO às
-   * dimensões em uso — agrupamento, características escolhidas, cartão, recorte do item e recorte universal —, sem limite de
-   * distribuidoras e sem reter os arquivos completos. Escolher outra característica recarrega com a nova dimensão. */
-  const manter = useMemo(() => {
-    if (!alcance || alcance.size <= LIMIAR_CUBO_COMPLETO || !dimsTerr || !asset.data) return null;
+  /* NUC-38: acima de LIMIAR_CUBO_COMPLETO DISTs (Brasil, grupos grandes) o cubo é REDUZIDO às dimensões em uso — agrupamento,
+   * características escolhidas, cartão, recorte do item e recorte universal —, sem limite de distribuidoras. Escolher outra
+   * característica recarrega com a nova dimensão.
+   * NUC-46/47: o cubo reduzido vem da projeção nacional materializada (um arquivo); com 2 a LIMIAR DISTs (grupos) a projeção
+   * também substitui os cubos completos quando cobre as dimensões em uso. Uma DIST só continua com o cubo completo dela. */
+  const dimsUsadas = useMemo(() => {
+    if (!alcance || !dimsTerr || !asset.data) return null;
     const { cardsDim } = cartoes(cfg, item, asset.data, cQ);
     const ds0 = new Set([...(porInfra ? [porQ0] : []), ...dimsEscolhidas, ...dimsDoRecorte(base0), ...dimsUniversaisAtivas(u), ...(cardsDim ? [cardsDim] : [])]);
     return dimsTerr.filter((d) => ds0.has(d));
   }, [alcance, dimsTerr, asset.data, cfg, item, cQ, porInfra, porQ0, dimsEscolhidas, base0, u]);
-  const terrT = useTerritorial(usaTerr && alcance ? indiceT.data : undefined, usaTerr ? [item.conceito!] : [], alcance, manter);
+  const grupoP = usaTerr && !!alcance && alcance.size > 1 && alcance.size <= LIMIAR_CUBO_COMPLETO;
+  const ixP = useIndiceProjecoes(grupoP);
+  const manter = useMemo(() => {
+    if (!alcance || !dimsUsadas) return null;
+    if (alcance.size > LIMIAR_CUBO_COMPLETO) return dimsUsadas;
+    return grupoP && escolherProjecao(ixP.data, indiceT.data?.versao, item.conceito!, dimsUsadas) ? dimsUsadas : null;
+  }, [alcance, dimsUsadas, grupoP, ixP.data, indiceT.data, item]);
+  // só começa a baixar com as dimensões em uso conhecidas (conceito carregado) e, em grupos, com o índice das projeções lido:
+  // antes, a primeira leva de cubos COMPLETOS era baixada e descartada assim que o conceito chegava
+  const prontoT = !!asset.data && (!grupoP || !ixP.loading);
+  const terrT = useTerritorial(usaTerr && alcance && prontoT ? indiceT.data : undefined, usaTerr ? [item.conceito!] : [], alcance, manter);
   if (asset.loading || indiceT.loading) return <LoadingBlock lines={6} label="Carregando o conceito" />;
   if (asset.error || !asset.data) return <EmptyState title="Conceito indisponível" tone="warn">{asset.error ?? "Arquivo do conceito não encontrado."}</EmptyState>;
   if (usaTerr) {
     if (!alcance) return <EmptyState title="Recorte sem fonte carregável" tone="warn">{MOTIVO_SEM_ALCANCE}.</EmptyState>;
-    if (terrT.loading) return <div data-testid="carregando-territorial"><LoadingBlock lines={6} label={terrT.total > LIMIAR_CUBO_COMPLETO ? `Carregando o cubo territorial: ${terrT.feitos} de ${terrT.total} distribuidoras` : "Carregando o cubo territorial das distribuidoras do recorte"} />
-      {terrT.total > LIMIAR_CUBO_COMPLETO && <p className="caption" role="status" aria-live="polite" data-testid="progresso-territorial">{terrT.feitos} de {terrT.total} distribuidoras carregadas; cada arquivo é reduzido às dimensões em uso assim que chega.</p>}</div>;
+    if (terrT.loading) return <div data-testid="carregando-territorial"><LoadingBlock lines={6} label={terrT.projecao ? `Carregando o resultado pré-calculado de ${terrT.total} distribuidoras` : terrT.total > LIMIAR_CUBO_COMPLETO ? `Carregando o cubo territorial: ${terrT.feitos} de ${terrT.total} distribuidoras` : "Carregando o cubo territorial das distribuidoras do recorte"} />
+      {!terrT.projecao && terrT.total > LIMIAR_CUBO_COMPLETO && <p className="caption" role="status" aria-live="polite" data-testid="progresso-territorial">{terrT.feitos} de {terrT.total} distribuidoras carregadas; cada arquivo é reduzido às dimensões em uso assim que chega.</p>}</div>;
     const cdT = terrT.data[item.conceito!];
     if (terrT.error || !cdT) return <EmptyState title="Cubo territorial indisponível" tone="warn">{terrT.error ?? "Arquivo do cubo territorial não encontrado."} Nenhum número é exibido sem a fonte do recorte.</EmptyState>;
     return <Painel key={`${item.id}|t`} ds={ds} item={item} cfg={cfg} cd={cdT} cdNacional={asset.data} escopo={escopo} avancado={avancado} u={u} inventarios={inventarios} indice={indice} territorial parcial={!usaTerrU} infraOpcoes={infraOpcoes} agrupaveis={agrupaveis} onU={onU}
