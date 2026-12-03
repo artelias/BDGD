@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""NUC-69 | PDD/ANEEL -> agregados publicados para o dashboard.
+
+Fonte primária: https://dadosabertos.aneel.gov.br/dataset/pdd
+Sem dependências externas, sem preços inferidos, não confunde PDD com BRR ou BDGD.
+Uso:
+  python scripts/pdd_aneel.py --ingest [--input arquivo.csv]
+  python scripts/pdd_aneel.py --self-test
+  python scripts/pdd_aneel.py --check
+Os valores são mantidos como CENTAVOS da unidade monetária reportada; a moeda
+não foi confirmada pelo dicionário do PDD, e o frontend não os rotula como BRL.
+"""
+from __future__ import annotations
+import argparse
+import csv
+import hashlib
+import io
+import json
+import re
+import sys
+import urllib.request
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from pathlib import Path
+
+SOURCE="https://dadosabertos.aneel.gov.br/dataset/6838f13d-7ea5-4482-a2b9-1515fa56ef42/resource/30b8fbb7-4d7a-49d1-8985-97e9bb7d65e0/download/pdd-distribuicao-aneel.csv"
+DATA=Path(__file__).resolve().parents[1]/"public"/"data"/"2025-12-31"/"investimentos"/"pdd"
+SOURCE_PAGE="https://dadosabertos.aneel.gov.br/dataset/pdd"
+MISSING={"", "N/D", "NA", "N/A", "NULL", "NONE", "-"}
+
+def num_centavos(value: str) -> int|None:
+    s=str(value or "").strip().upper().replace("\u00a0","").replace(" ","")
+    if s in MISSING: return None
+    s=s.replace("R$","")
+    if not re.fullmatch(r"-?[\d.,]+",s): raise ValueError(f"Valor não numérico: {value!r}")
+    if "," in s and "." in s:
+        sep="," if s.rfind(",")>s.rfind(".") else "."
+        sep_thou="." if sep=="," else ","
+        if not re.fullmatch(r"-?\d{1,3}(?:\"+re.escape(sep_thou)+r\"\d{3})*\"+re.escape(sep)+r\"\d{1,2}",s):
+            raise ValueError(f"Agrupamento monetário ambíguo: {value!r}")
+        s=s.replace(sep_thou,"").replace(sep,".")
+    elif "," in s or "." in s:
+        sep="," if "," in s else "."
+        if s.count(sep)!=1: raise ValueError(f"Separador monetário ambíguo: {value!r}")
+        a,b=s.split(sep)
+        if not (a.lstrip("-").isdigit() and b.isdigit() and 1<=len(b)<=2):
+            raise ValueError(f"Formato monetário de escala ambígua: {value!r}")
+        s=a+"."+b
+    try:
+        c=Decimal(s)*Decimal(100)
+        n=int(c.quantize(Decimal(1),rounding=ROUND_HALF_UP))
+    except InvalidOperation as ex: raise ValueError(f"Decimal inválido: {value!r}") from ex
+    if abs(n)>9_000_000_000_000_000: raise ValueError("Valor excede a precisão segura do navegador")
+    return n
+
+def parse_csv(data:bytes)->list[dict[str,str]]:
+    try: text=data.decode("utf-8-sig")
+    except UnicodeError: text=data.decode("cp1252")
+    first=text.splitlines()[0]
+    delimiter=";" if first.count(";")>first.count(",") else ","
+    reader=csv.DictReader(io.StringIO(text,newline=""),delimiter=delimiter)
+    if not reader.fieldnames: raise ValueError("Cabeçalho ausente")
+    def canon(s:str)->str: return re.sub(r"[^a-z0-9]","",s.lower().replace("\ufeff",""))
+    wanted=["SigAgente","NumCpfCnpj","SigUF","DscRegiao","AnoReferencia",
+            "DscTipoObra","DscTipoObraClasse","VlrTotalRealizado","VlrTotalPlanejado"]
+    field={canon(x):x for x in reader.fieldnames}
+    missing=[x for x in wanted if canon(x) not in field]
+    if missing: raise ValueError("Contrato PDD mudou; campos ausentes: "+", ".join(missing))
+    rows=[]
+    for idx,row in enumerate(reader,start=2):
+        if None in row: raise ValueError(f"Colunas excedentes na linha {idx}")
+        obj={x:(row.get(field[canon(x)]) or "").strip() for x in wanted}
+        if not obj["SigAgente"] or not re.fullmatch(r"\d{4}",obj["AnoReferencia"]):
+            raise ValueError(f"Agente/ano inválido na linha {idx}")
+        obj["NumCpfCnpj"]=re.sub(r"\D","",obj["NumCpfCnpj"])
+        for k in ("VlrTotalRealizado","VlrTotalPlanejado"):
+            obj[k+"_centavos"]=num_centavos(obj.pop(k))
+        rows.append(obj)
+    if not rows: raise ValueError("CSV PDD sem registros")
+    return rows
+
+ALL="*"
+def projections(rows:list[dict])->list[dict]:
+    groups={}
+    years=sorted({int(r["AnoReferencia"]) for r in rows})
+    tipos=sorted({r["DscTipoObra"] or "(não especificado)" for r in rows})
+    classes=sorted({r["DscTipoObraClasse"] or "(não especificada)" for r in rows})
+    for r in rows:
+        year=int(r["AnoReferencia"])
+        tipo=r["DscTipoObra"] or "(não especificado)"
+        classe=r["DscTipoObraClasse"] or "(não especificada)"
+        for y in (ALL,year):
+            for t in (ALL,tipo):
+                for c in (ALL,classe):
+                    key=(y,t,c)
+                    if key not in groups:
+                        groups[key]={"ano":y,"tipo":t,"classe":c,"planejado_centavos":0,
+                                     "realizado_centavos":0,"n_planejado":0,"n_realizado":0,"linhas":0}
+                    z=groups[key];z["linhas"]+=1
+                    for campo,acc,count in (("VlrTotalPlanejado_centavos","planejado_centavos","n_planejado"),
+                                            ("VlrTotalRealizado_centavos","realizado_centavos","n_realizado")):
+                        v=r[campo]
+                        if v is not None:
+                            z[acc]+=v;z[count]+=1
+    out=[]
+    for g in groups.values():
+        p=g["planejado_centavos"] if g["n_planejado"] else None
+        v=g["realizado_centavos"] if g["n_realizado"] else None
+        out.append({**g,"planejado_centavos":p,"realizado_centavos":v,
+                    "execucao_pct":round(v/p*100,4) if p is not None and v is not None and p>0 else None})
+    return sorted(out,key=lambda r:(str(r["ano"]),r["tipo"],r["classe"]))
+
+def export(rows:list[dict],sha:str,now:str)->dict[str,str]:
+    agents=defaultdict(list)
+    for row in rows:
+        k=(row["SigAgente"],row["NumCpfCnpj"],row["SigUF"],row["DscRegiao"])
+        agents[k].append(row)
+    exports={}
+    agents_list=[]
+    for key,parts in sorted(agents.items()):
+        sig,cnpj,uf,regiao=key
+        tag=hashlib.sha256(("|".join(key)).encode()).hexdigest()[:16]
+        file=f"agentes/{tag}.json"
+        proj=projections(parts)
+        years=sorted({int(r["AnoReferencia"]) for r in parts})
+        agents_list.append({"id":tag,"sigla":sig,"cnpj":cnpj,"uf":uf,"regiao":regiao,
+                            "arquivo":file,"anos":years,"linhas":len(parts)})
+        content={"schema":"aneel-pdd-v1","agente":{"id":tag,"sigla":sig,"cnpj":cnpj,"uf":uf,"regiao":regiao},
+                 "anos":years,"tipos":sorted({r["DscTipoObra"] or "(não especificado)" for r in parts}),
+                 "classes":sorted({r["DscTipoObraClasse"] or "(não especificada)" for r in parts}),
+                 "projecoes":proj}
+        exports[file]=json.dumps(content,ensure_ascii=False,separators=(",",":"))+"\n"
+        grand=next(p for p in proj if p["ano"]==ALL and p["tipo"]==ALL and p["classe"]==ALL)
+        # Somatório por CNPJ e agente, nunca atribui DIST sem de/para auditado
+        if grand["linhas"]!=len(parts): raise ValueError(f"Reconciliação falhou: {sig}")
+    ambiguous=Counter((r["SigAgente"],r["NumCpfCnpj"],r["SigUF"],r["DscRegiao"],r["AnoReferencia"],
+                       r["DscTipoObra"],r["DscTipoObraClasse"],r["VlrTotalPlanejado_centavos"],r["VlrTotalRealizado_centavos"])
+                      for r in rows)
+    duplicate_count=sum(n-1 for n in ambiguous.values() if n>1)
+    # Registros idênticos são um risco monetário grave. Não publicar até verificar no arquivo original.
+    if duplicate_count: raise ValueError(f"{duplicate_count} linhas PDD idênticas; somatório não homologado")
+    index={
+        "schema":"aneel-pdd-v1","status":"publicado","fonte":SOURCE_PAGE,"csv":SOURCE,
+        "sha256":sha,"capturado_em":now,"linhas_origem":len(rows),
+        "agentes_distintos":len(agents_list),"agentes":agents_list,
+        "anos":sorted({int(r["AnoReferencia"]) for r in rows}),
+        "tipos":sorted({r["DscTipoObra"] or "(não especificado)" for r in rows}),
+        "classes":sorted({r["DscTipoObraClasse"] or "(não especificada)" for r in rows}),
+        "unidade_monetaria":"não confirmada no dicionário do dataset; valores centesimais originais sem conversão",
+        "conversao_brr":"proibida","identidade_bdgd":"sem de/para CNPJ-DIST aprovado; análise contextual independente",
+        "granularidade":"agente/CNPJ/UF/região/ano/tipo/classe; sem identificador de obra ou ativo BDGD",
+        "nota":"Série nominal conforme arquivo ANEEL; não é custo unitário, BRR, CAPEX da BDGD nem índice de eficiência. O dicionário não comprova a unidade monetária; não rotular os valores como R$ sem confirmação."
+    }
+    exports["index.json"]=json.dumps(index,ensure_ascii=False,indent=2)+"\n"
+    return exports
+
+def self_test():
+    assert num_centavos("0")==0
+    assert num_centavos("1.234,56")==123456
+    assert num_centavos("1,234.56")==123456
+    assert num_centavos("2,5")==250
+    assert num_centavos("") is None
+    for invalid in ("1.234","x","1,2,3"):
+        try: num_centavos(invalid);raise AssertionError(invalid)
+        except ValueError: pass
+    sample=("SigAgente;NumCpfCnpj;SigUF;DscRegiao;AnoReferencia;DscTipoObra;DscTipoObraClasse;VlrTotalRealizado;VlrTotalPlanejado\n"
+            "EMPRESA TESTE;00000000000001;PB;Nordeste;2025;Expansão;MT;1.000,00;2.000,00\n"
+            "EMPRESA TESTE;00000000000001;PB;Nordeste;2026;Renovação;BT;;1.234,00\n").encode()
+    rows=parse_csv(sample);assert len(rows)==2
+    blob=export(rows,hashlib.sha256(sample).hexdigest(),"2026-12-03T00:00:00Z")
+    idx=json.loads(blob["index.json"])
+    assert idx["agentes_distintos"]==1
+    file=idx["agentes"][0]["arquivo"]
+    g=json.loads(blob[file])["projecoes"]
+    grand=next(x for x in g if x["ano"]==ALL and x["tipo"]==ALL and x["classe"]==ALL)
+    assert grand["planejado_centavos"]==323400 and grand["realizado_centavos"]==100000
+    assert grand["n_realizado"]==1 and grand["n_planejado"]==2
+    print("PDD self-test OK: formato, ausência vs zero, agregações e somatório")
+
+def main():
+    ap=argparse.ArgumentParser()
+    a=ap.add_mutually_exclusive_group(required=True)
+    a.add_argument("--ingest",action="store_true")
+    a.add_argument("--self-test",action="store_true")
+    a.add_argument("--check",action="store_true")
+    ap.add_argument("--input",type=Path,help="CSV ANEEL local; omitido para download da fonte original")
+    args=ap.parse_args()
+    if args.self_test: self_test();return
+    if args.check:
+        p=DATA/"index.json"
+        if not p.exists(): raise ValueError("Manifesto PDD ausente")
+        x=json.loads(p.read_text(encoding="utf-8"))
+        if x.get("status")!="publicado":
+            print("PDD ainda não publicado. Interface usará N/D de maneira explícita.")
+            return
+        if not x.get("sha256") or not x.get("agentes"): raise ValueError("Manifesto PDD publicado sem evidência")
+        for a in x["agentes"]:
+            path=DATA/a["arquivo"]
+            if not path.exists(): raise ValueError("Produto por agente não encontrado: "+str(path))
+            d=json.loads(path.read_text(encoding="utf-8"))
+            if d["agente"]["id"]!=a["id"]: raise ValueError("Agente não reconciliado")
+        print("PDD publicado: contratos e produtos por agente OK",len(x["agentes"]))
+        return
+    if args.input: blob=args.input.read_bytes()
+    else:
+        req=urllib.request.Request(SOURCE,headers={"User-Agent":"BDGD-Research-Dashboard/1.0 (public open data ingestion)"})
+        with urllib.request.urlopen(req,timeout=70) as resp:
+            if resp.status!=200: raise ValueError("Download HTTP "+str(resp.status))
+            blob=resp.read()
+    if len(blob)>30_000_000: raise ValueError("Arquivo PDD excede limite de segurança")
+    sha=hashlib.sha256(blob).hexdigest()
+    rows=parse_csv(blob)
+    print("PDD linhas:",len(rows),"SHA256:",sha)
+    now=datetime.now(timezone.utc).isoformat().replace("+00:00","Z")
+    exports=export(rows,sha,now)
+    for path,body in exports.items():
+        dest=DATA/path;dest.parent.mkdir(parents=True,exist_ok=True)
+        dest.write_text(body,encoding="utf-8")
+    print("PDD materializado:",len(exports)-1,"agentes; registros reais, sem imputação monetária.")
+if __name__=="__main__":
+    try: main()
+    except Exception as exc:
+        print("PDD ETL bloqueado:",exc,file=sys.stderr);sys.exit(1)
