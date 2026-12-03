@@ -96,7 +96,7 @@ export function ConsultaPrecos() {
           <input aria-label="Buscar preço por especificação" type="search" value={busca} placeholder="Ex.: 75 kVA, poste 11 m..." onChange={e=>mudar(setBusca,e.target.value)}/>
         </label>
       </div>
-      <p role="status" aria-live="polite">{filtrados.length.toLocaleString("pt-BR")} referências correspondentes</p>
+      <p role="status" aria-live="polite">{filtrados.length.toLocaleString("pt-BR")} {filtrados.length === 1 ? "referência correspondente" : "referências correspondentes"}</p>
       {!exibidos.length ? <p className="muted">Nenhuma referência documentada atende a esses filtros. Isso não significa custo zero.</p> :
         <div className={s.cards} data-testid="consulta-precos-lista" style={{ marginTop: 12 }}>
           {exibidos.map((x,i)=><article key={x.fonte+"|"+x.origem+"|"+x.descricao+"|"+i} className={s.box}>
