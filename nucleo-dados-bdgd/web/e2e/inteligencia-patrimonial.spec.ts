@@ -4,9 +4,11 @@ async function conferirPiloto(page:Page){
   const urls:string[]=[];
   page.on("request",r=>urls.push(new URL(r.url()).pathname));
   await page.goto("/inteligencia-patrimonial/");
-  await expect(page.getByText("R$ 3.644.981,87",{exact:true})).toBeVisible();
-  await expect(page.getByText("R$ 18.751.800,00",{exact:true})).toBeVisible();
-  await expect(page.getByText("R$ 115.000,00",{exact:true})).toBeVisible();
+  // Valores locais documentados: não confundir com subtotais da carteira econômica.
+  const referenciaLocal = page.locator("section").filter({ has: page.getByRole("heading", { name: "Postes com referência local", exact: true }) });
+  await expect(referenciaLocal.getByText("R$ 3.644.981,87",{exact:true})).toBeVisible();
+  await expect(referenciaLocal.getByText("R$ 18.751.800,00",{exact:true})).toBeVisible();
+  await expect(referenciaLocal.getByText("R$ 115.000,00",{exact:true})).toBeVisible();
   expect(urls.some(u=>u.endsWith("/index.json") || u.includes("/catalogo/"))).toBe(false);
   await page.getByRole("radio",{name:"Catálogo",exact:true}).click();
   await page.getByRole("searchbox",{name:"Buscar neste recorte"}).fill("75 kVA");
