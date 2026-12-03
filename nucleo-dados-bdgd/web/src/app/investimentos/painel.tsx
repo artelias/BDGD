@@ -9,11 +9,10 @@ import { anoPdd, csvPdd, formatarMontanteFonte, selecionarPdd, validarPddIndex,
  type PddIndex, type PddProduto } from "@/lib/investimentos-pdd";
 import css from "./painel.module.css";
 
-type Aba="visao"|"pdd"|"patrimonio"|"custos"|"metodologia";
+type Aba="visao"|"pdd"|"patrimonio"|"custos";
 const abas:{id:Aba;nome:string}[]=[
   {id:"visao",nome:"Visão econômica"},{id:"pdd",nome:"Investimentos PDD"},
-  {id:"patrimonio",nome:"Patrimônio e BRR"},{id:"custos",nome:"Custos e expansão"},
-  {id:"metodologia",nome:"Fontes e metodologia"}
+  {id:"patrimonio",nome:"Patrimônio e BRR"},{id:"custos",nome:"Custos e expansão"}
 ];
 type Categoria={ativo:string;unidade:string;estoque:number;com_preco:number;sem_preco:number;
  cobertura_pct:number;subtotal_nominal_centavos:number|null};
@@ -40,8 +39,6 @@ const names:Record<string,string>={postes:"Postes",medidores:"Medidores",trafo_d
  religadores:"Religadores",chaves:"Chaves",iluminacao:"Iluminação",ramais:"Ramais",
  trafo_forca:"Transformadores de força",geradores:"Geradores"};
 const sourcePdd="https://dadosabertos.aneel.gov.br/dataset/pdd";
-const sourceRIT="https://www.gov.br/aneel/pt-br/centrais-de-conteudos/relatorios-e-indicadores/tarifas-e-informacoes-economico-financeiras";
-const sourcePRORET="https://www.gov.br/aneel/pt-br/centrais-de-conteudos/procedimentos-regulatorios/proret";
 const sourcePNCP="https://www.gov.br/pncp/pt-br";
 const sourceSINAPI="https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/Paginas/default.aspx";
 function Stat({name,value,detail}: {name:string;value:string;detail:string}) {
@@ -94,6 +91,7 @@ export function PainelInvestimentos(){
    <h1>Infraestrutura, patrimônio e investimentos</h1>
    <p className={css.lede}>Quanto existe na rede? Que capital é reconhecido regulatoriamente? Quanto foi planejado e realizado?
     Quais custos podemos demonstrar — e onde ainda faltam evidências?</p>
+   <p className={css.note}><Link href="/metodologia/#economia">Ver metodologia econômica completa: fontes, fórmulas e limitações</Link></p>
   </header>
   <nav className={css.tabs} aria-label="Seções da inteligência econômica" role="tablist">
    {abas.map(x=><button key={x.id} role="tab" type="button" aria-selected={aba===x.id}
@@ -134,6 +132,7 @@ export function PainelInvestimentos(){
 
   {aba==="pdd"&&<div className={css.section} data-testid="pdd-investimentos">
    <Block title="PDD — planejamento e execução de investimentos">
+    <p className={css.note}><Link href="/metodologia/#economia-pdd">Ver origem, regras de cálculo e cobertura do PDD</Link></p>
     <p className={css.note}>Fonte: ANEEL / Plano de Desenvolvimento da Distribuição. Os registros são agregados por agente e obra;
      não representam obras individualizadas, TUCs ou COD_ID da BDGD. A unidade monetária específica permanece em verificação.</p>
     {!valido?<EmptySource reason={avisoPdd}/>:
@@ -236,6 +235,7 @@ export function PainelInvestimentos(){
 
   {aba==="patrimonio"&&<div className={css.section} data-testid="patrimonio-investimentos">
    <Block title="Carteira econômica do estoque existente">
+    <p className={css.note}><Link href="/metodologia/#economia-estoque">Ver metodologia da cobertura e dos custos da BDGD</Link></p>
     <p className={css.note}>Os ativos físicos da BDGD de 2025 não equivalem ao patrimônio contábil;
      apenas parte deles dispõe de preço documentado equivalente.</p>
     <div className={css.controls}>
@@ -269,6 +269,7 @@ export function PainelInvestimentos(){
      </div>}
    </Block>
    <Block title="Base de Remuneração Regulatória (BRR) divulgada">
+    <p className={css.note}><Link href="/metodologia/#economia-brr">Ver fonte e metodologia da BRR</Link></p>
     <p className={css.note}>BRR líquida em R$ milhões divulgada pela concessionária. Valores de revisões tarifárias diferentes; não são preços de reposição extraídos da BDGD.</p>
     {brr.error?<EmptyState title="BRR indisponível">{brr.error}</EmptyState>:
      !brr.data?<LoadingBlock label="Carregando dados regulatórios"/>:
@@ -291,6 +292,7 @@ export function PainelInvestimentos(){
 
   {aba==="custos"&&<div className={css.section} data-testid="custos-expansao">
    <Block title="Custo de ampliar a rede: composição técnica antes do preço">
+    <p className={css.note}><Link href="/metodologia/#economia-custos">Ver fontes e critérios do custo de expansão</Link></p>
     <p className={css.note}>Uma extensão de rede não equivale a um número arbitrário de postes.
      O orçamento depende da tipologia elétrica, da geometria, do traçado, dos materiais e das condições de instalação.</p>
     <div className={css.controls}>
@@ -330,33 +332,6 @@ export function PainelInvestimentos(){
    </Block>
   </div>}
 
-  {aba==="metodologia"&&<div className={css.section} data-testid="metodologia-investimentos">
-   <Block title="Governança das fontes e limites dos indicadores">
-    <div className={css.scroll}><table className={css.table}>
-     <thead><tr><th>Fonte</th><th>Granularidade acessível</th><th>O que permite</th><th>O que não permite</th></tr></thead>
-     <tbody>
-      <tr><th><a href={sourcePdd} target="_blank" rel="noopener noreferrer">PDD / ANEEL</a></th><td>Agente, CNPJ, ano, tipo/classe de obra</td><td>Planejamento e execução reportados</td><td>Preço de poste, obra identificada ou associação automática a COD_ID</td></tr>
-      <tr><th>BDGD / ANEEL</th><td>Empresa, ativo, rede e recorte físico</td><td>Estoque, localização e especificação física</td><td>Valor financeiro individual sem preço documental</td></tr>
-      <tr><th><a href={sourcePRORET} target="_blank" rel="noopener noreferrer">BRR / PRORET 2.3</a></th><td>Capital regulatório por revisão e detalhamento quando disponível</td><td>BRR publicada, reconciliação e VNR se disponível</td><td>Valoração direta de cada objeto da BDGD a partir de total</td></tr>
-      <tr><th><a href={sourceRIT} target="_blank" rel="noopener noreferrer">RIT / BMP / DCR</a></th><td>Entidade e período contábil</td><td>Ativos e investimentos financeiros com escopo contábil</td><td>Matching por TUC/COD_ID sem laudo ou registro individual</td></tr>
-      <tr><th><a href={sourcePNCP} target="_blank" rel="noopener noreferrer">PNCP / Compras.gov</a></th><td>Contrato, item e data-base</td><td>Preço de compra e fornecimento específico</td><td>Reaplicação generalizada em qualquer distribuidora sem equivalência</td></tr>
-      <tr><th><a href={sourceSINAPI} target="_blank" rel="noopener noreferrer">SINAPI / CAIXA</a></th><td>Insumo ou composição e região</td><td>Custos referenciais de construção</td><td>CAPEX efetivo de distribuidora sem projeto e orçamento completo</td></tr>
-     </tbody>
-    </table></div>
-   </Block>
-   <Block title="Contrato de publicação e rastreabilidade">
-    <div className={css.steps}>
-     <div className={css.step}><strong>1 · Origem e integridade</strong><p className={css.note}>URL primária, SHA-256 do arquivo, data de captura, versão e sem substituição por amostras fictícias.</p></div>
-     <div className={css.step}><strong>2 · Identificação</strong><p className={css.note}>Agente/CNPJ da fonte e de/para DIST auditado antes de qualquer comparação quantitativa.</p></div>
-     <div className={css.step}><strong>3 · Competência e moeda</strong><p className={css.note}>Manter ano e base monetária original. Não apresentar R$ sem confirmação oficial da unidade.</p></div>
-     <div className={css.step}><strong>4 · Disponibilidade</strong><p className={css.note}>0 verdadeiro preservado; nulos exibidos como N/D; renda, BRR e CAPEX nunca imputados.</p></div>
-    </div>
-    <p className={css.note}>PDD: {pddIndex?.status==="publicado"?"arquivo publicado e SHA "+pddIndex.sha256:"fonte identificada, aguarda captura e reconciliação"}
-     {pddIndex?.capturado_em?" · Capturado em "+pddIndex.capturado_em:""}.</p>
-    <p className={css.note}>Os produtos são gerados offline. No frontend, a seleção consulta o agregado já materializado por agente, ano, tipo e classe.
-      Nenhuma conta pesada ou treinamento de modelo ocorre no navegador.</p>
-   </Block>
-  </div>}
   <p className={css.footer}>Painel analítico independente, não oficial da ANEEL. Competência física BDGD: 31/12/2025. PDD, BRR, preços e contabilidade possuem conceitos e datas-base distintos; consulte cada fonte antes de compará-los.</p>
  </main>;
 }

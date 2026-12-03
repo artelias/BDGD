@@ -6,9 +6,13 @@ test.describe("NUC-69 — inteligência econômica e investimentos",()=>{
    const p=page.getByTestId("modulo-investimentos");
    await expect(p).toBeVisible({timeout:60000});
    await expect(p.getByRole("heading",{name:"Infraestrutura, patrimônio e investimentos"})).toBeVisible();
-   await p.getByRole("tab",{name:"Fontes e metodologia"}).click();
-   await expect(p.getByTestId("metodologia-investimentos")).toBeVisible();
-   await expect(p.getByRole("link",{name:/PDD.*ANEEL/}).first()).toHaveAttribute("href",/dadosabertos.aneel.gov.br\/dataset\/pdd/);
+   await expect(p.getByRole("tab",{name:"Fontes e metodologia"})).toHaveCount(0);
+   await p.getByRole("link",{name:/Ver metodologia econômica completa/}).click();
+   await expect(page).toHaveURL(/\/metodologia\/#economia$/);
+   await expect(page.getByTestId("metodologia-economica")).toBeVisible();
+   await expect(page.locator("#economia-pdd")).toBeVisible();
+   await expect(page.locator("#economia-brr")).toBeVisible();
+   await expect(page.getByTestId("metodologia-economica").getByRole("link",{name:"PDD/ANEEL"})).toHaveAttribute("href","https://dadosabertos.aneel.gov.br/dataset/pdd");
  });
  test("PDD sem captura não inventa moeda; com captura usa agregados reais",async({page})=>{
    await page.goto("/investimentos/");
