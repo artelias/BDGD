@@ -51,7 +51,6 @@ function amostrarPontos(pontos: LinhaCl[], alvo: string | null): LinhaCl[] {
   if (foco && !utilizados.has(identidade(foco))) candidatos[candidatos.length - 1] = foco;
   return candidatos;
 }
-const DESFECHO = new Set(["dec", "fec", "__dl", "__fl"]);
 const PAG = 50;
 const MAX_PONTOS = 4000;
 
@@ -153,8 +152,8 @@ export function GruposComparaveis({ indice, e, grupos: gruposC, onGrupos, foco, 
         <table className={s.tabela} data-testid="gc-tabela">
           <thead><tr><th scope="col">Conjunto</th><th scope="col">Grupo</th><th scope="col">Consumidores</th><th scope="col">Rede MT (km)</th><th scope="col">DEC</th><th scope="col">FEC</th><th scope="col">DEC ÷ lim.</th><th scope="col">FEC ÷ lim.</th><th scope="col">Dist. ao centro</th>{![ "uc", "km_mt", "dec", "fec", "__dl", "__fl"].includes(z) && <th scope="col">{ROT[z]}</th>}</tr></thead>
           <tbody>{lista.slice(0, n).map((l) => (
-            <tr key={`${l.dist}:${l.c}`} style={{ cursor: "pointer" }} title="Abrir na comparação A × B" onClick={() => e.set({ aba: "comparar", a: `${l.dist}-${l.c}`, b: null, bref: null }, true)} data-testid={`gc-linha-${l.dist}-${l.c}`}>
-              <td>{nomes[`${l.dist}:${l.c}`] ?? l.c}<span className={s.sub}>{dists.get(l.dist)?.nome} · {l.c}{l.motivo ? ` · ${l.motivo}` : ""}</span></td>
+            <tr key={`${l.dist}:${l.c}`} data-testid={`gc-linha-${l.dist}-${l.c}`}>
+              <td><button type="button" className={s.link} aria-label={`Comparar conjunto ${nomes[`${l.dist}:${l.c}`] ?? l.c}`} onClick={() => e.set({ aba: "comparar", a: `${l.dist}-${l.c}`, b: null, bref: null }, true)}>{nomes[`${l.dist}:${l.c}`] ?? l.c}</button><span className={s.sub}>{dists.get(l.dist)?.nome} · {l.c}{l.motivo ? ` · ${l.motivo}` : ""}</span></td>
               <td><span aria-hidden style={{ display: "inline-block", width: 9, height: 9, borderRadius: 9, background: typeof l.cl === "number" ? COR_GRUPO[l.cl % COR_GRUPO.length] : "var(--text-3)", marginRight: 6 }} />{l.cl === null ? "—" : l.cl === 0 ? "Atípico" : `G${l.cl}`}</td>
               <td>{nf(l.uc, 0)}</td><td>{nf(l.km_mt, 1)}</td><td>{nf(l.dec)}</td><td>{nf(l.fec)}</td>
               <td>{razao(l.dec, l.ld) === null || !l.des ? "N/D" : `${Math.round(razao(l.dec, l.ld)! * 100)}%`}</td><td>{razao(l.fec, l.lf) === null || !l.des ? "N/D" : `${Math.round(razao(l.fec, l.lf)! * 100)}%`}</td>
@@ -162,7 +161,7 @@ export function GruposComparaveis({ indice, e, grupos: gruposC, onGrupos, foco, 
             </tr>))}</tbody>
         </table>
         {lista.length > n && <p className="caption" data-testid="gc-paginacao">Mostrando {n} de {lista.length.toLocaleString("pt-BR")}. <button type="button" className={s.link} onClick={() => setN(n + PAG)} data-testid="gc-mais">Mostrar mais {PAG}</button></p>}
-        <p className={s.nota}><Info size={13} aria-hidden />Grupo = contexto parecido, não desempenho; nenhum grupo é “bom” ou “ruim”. N/D em ÷ limite: apuração com menos de 12 meses ou sem limite publicado (fora dos rankings). Clique numa linha para comparar o conjunto como A.</p>
+        <p className={s.nota}><Info size={13} aria-hidden />Grupo = contexto parecido, não desempenho; nenhum grupo é “bom” ou “ruim”. N/D em ÷ limite: apuração com menos de 12 meses ou sem limite publicado (fora dos rankings). Ative o nome do conjunto para compará-lo como A (também pelo teclado).</p>
       </div>
     </section>
   );
