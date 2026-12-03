@@ -21,8 +21,8 @@ describe("NUC-57 — BRR líquida divulgada no RI da Energisa", () => {
     expect(data.every(x=>x.fonte==="https://ri.energisa.com.br/a-energisa/areas-de-atuacao-2/")).toBe(true);
   });
   it("exporta o CSV estático da BRR, com nove empresas, fonte e data da revisão, sem cálculos no browser", () => {
-    const csv = readFileSync(resolve(__dirname, "../public/data/2025-12-31/inteligencia-patrimonial/brr-divulgada.csv"), "utf8").replace(/^\\uFEFF/, "");
-    const linhas = csv.trim().split(/\\r?\\n/).map(s => s.split(";"));
+    const csv = readFileSync(resolve(__dirname, "../public/data/2025-12-31/inteligencia-patrimonial/brr-divulgada.csv"), "utf8").replace(/^\uFEFF/, "");
+    const linhas = csv.trim().split(/\r?\n/).map(s => s.split(";"));
     expect(linhas).toHaveLength(10);
     expect(linhas[0]).toEqual(["empresa","dist","brr_liquida_milhoes_brl","ultima_revisao","proxima_revisao","fonte","consultado_em","brr_bruta_milhoes_brl","fonte_bruta","observacao"]);
     expect(linhas.slice(1).every(c => c.length === 10)).toBe(true);
