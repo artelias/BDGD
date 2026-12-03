@@ -104,7 +104,7 @@ test.describe("Explorar — família Infraestrutura", () => {
     const esperado = top(doc, "consumidores_por_km_mt", "maiores", new Set([31])).slice(0, 10);
     const rows = await linhasTabela(page);
     expect(rows.length).toBe(Math.min(10, esperado.length));
-    rows.forEach((r, k) => { expect(r[2]).toBe(doc.objetos.chave[esperado[k]]); expect(r[4]).toBe(fmtNum(doc.valores.consumidores_por_km_mt[esperado[k]] as number, "UC/km")); });
+    rows.forEach((r, k) => { expect(r[2]).toBe(doc.objetos.chave[esperado[k]]); expect(r[4].split("⚠")[0]).toBe(fmtNum(doc.valores.consumidores_por_km_mt[esperado[k]] as number, "UC/km")); });
     await expect(page.getByTestId("ind-metodo")).toContainText("consumidores ÷ rede MT (km)");
     await expect(page.getByTestId("ind-resumo")).toContainText("não aditivo");
     // auditoria 03/12: numerador e denominador ao lado do quociente; extensão ínfima sinalizada, valor mantido
