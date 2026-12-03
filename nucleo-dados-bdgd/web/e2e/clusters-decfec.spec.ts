@@ -166,7 +166,7 @@ test.describe("NUC-43 — recortes auditáveis e seleção acessível", () => {
     const csv = Buffer.concat(chunks).toString("utf8");
     expect(csv.split("\n")[0]).toContain("dist");
     expect(csv.split("\n").slice(1).filter(Boolean).every((line) => line.startsWith("2025,6600,"))).toBe(true);
-    sec.getByTestId("gc-busca").fill("zzzz-nao-existe-cluster");
+    await sec.getByTestId("gc-busca").fill("zzzz-nao-existe-cluster");
     await expect(sec.getByTestId("gc-contagem")).toHaveText("0 conjuntos");
     await expect(sec.getByTestId("gc-grafico")).toHaveCount(0);
   });
