@@ -1,0 +1,339 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { DATA_ROOT, useAsset } from "@/lib/data-context";
+import { downloadText, EmptyState, LoadingBlock } from "@/components/ui/Feedback";
+import { anoPdd, csvPdd, formatarMontanteFonte, selecionarPdd, validarPddIndex,
+ type PddIndex, type PddProduto, type PddLinha } from "@/lib/investimentos-pdd";
+import css from "./painel.module.css";
+
+type Aba="visao"|"pdd"|"patrimonio"|"custos"|"metodologia";
+const abas:{id:Aba;nome:string}[]=[
+  {id:"visao",nome:"Visão econômica"},{id:"pdd",nome:"Investimentos PDD"},
+  {id:"patrimonio",nome:"Patrimônio e BRR"},{id:"custos",nome:"Custos e expansão"},
+  {id:"metodologia",nome:"Fontes e metodologia"}
+];
+type Categoria={ativo:string;unidade:string;estoque:number;com_preco:number;sem_preco:number;
+ cobertura_pct:number;subtotal_nominal_centavos:number|null};
+type Parte={municipio:string;escopo:string;mes_base:string;quantidade:number;subtotal_nominal_centavos:number;
+ itens_precificados?:{descricao:string;quantidade:number;preco_unitario_centavos:number;subtotal_centavos:number;url:string;origem:string}[]};
+type Empresa={
+ dist:number;empresa:string;qtd_categorias:number;categorias:Categoria[];
+ categorias_com_preco:string[];fisicos_base_expansao:Record<string,number|null>;
+ postes:{estoque:number;com_preco:number;sem_preco:number;cobertura_pct:number};
+ parcelas_monetarias:Parte[];subtotal_postes_unificado_centavos:number|null;
+ motivo_sem_total:string|null;
+};
+type Carteira={schema:string;competencia_bdgd:string;empresas:Empresa[];
+ cobertura_postes_piloto:{estoque:number;com_preco:number;pct:number}};
+type Brr={dist:number;empresa:string;brr_liquida_milhoes:number;ultima_revisao:string;
+ proxima_revisao:string;fonte:string;brr_bruta_milhoes:number|null;brr_bruta_fonte:string|null};
+const money=(n:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(n);
+const integer=(n:number,dec=0)=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:dec}).format(n);
+const dateBR=(s:string)=>s.split("-").reverse().join("/");
+const pct=(n:number)=>integer(n,2)+"%";
+const names:Record<string,string>={postes:"Postes",medidores:"Medidores",trafo_dist:"Transformadores MT/BT",
+ rede_mt:"Rede MT",rede_bt:"Rede BT",rede_at:"Rede AT",subestacoes:"Subestações",
+ religadores:"Religadores",chaves:"Chaves",iluminacao:"Iluminação",ramais:"Ramais",
+ trafo_forca:"Transformadores de força",geradores:"Geradores"};
+const sourcePdd="https://dadosabertos.aneel.gov.br/dataset/pdd";
+const sourceRIT="https://www.gov.br/aneel/pt-br/centrais-de-conteudos/relatorios-e-indicadores/tarifas-e-informacoes-economico-financeiras";
+const sourcePRORET="https://www.gov.br/aneel/pt-br/centrais-de-conteudos/procedimentos-regulatorios/proret";
+const sourcePNCP="https://www.gov.br/pncp/pt-br";
+const sourceSINAPI="https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/Paginas/default.aspx";
+function Stat({name,value,detail}: {name:string;value:string;detail:string}) {
+ return <article className={css.card}><span className={css.title}>{name}</span>
+ <strong className={css.kpi}>{value}</strong><p className={css.note}>{detail}</p></article>;
+}
+function Block({title,children}: {title:string;children:ReactNode}) {
+ return <section className={css.section}><h2>{title}</h2>{children}</section>;
+}
+function EmptySource({reason}: {reason:string}) {
+ return <EmptyState title="PDD ainda não homologado para exibição">
+   {reason} Nenhum valor foi preenchido artificialmente.
+   {" "}<a href={sourcePdd} target="_blank" rel="noopener noreferrer">Consultar fonte pública na ANEEL</a>.
+ </EmptyState>;
+}
+
+export function PainelInvestimentos(){
+ const params=useSearchParams();
+ const inicial=params.get("aba");
+ const [aba,setAba]=useState<Aba>(abas.some(x=>x.id===inicial)?inicial as Aba:"visao");
+ const [dist,setDist]=useState(6600);
+ const [pddAgente,setPddAgente]=useState("brasil");
+ const [ano,setAno]=useState("*");
+ const [tipo,setTipo]=useState("*");
+ const [classe,setClasse]=useState("*");
+ const man=useAsset<PddIndex>("investimentos/pdd/index.json");
+ const carteira=useAsset<Carteira>("inteligencia-patrimonial/carteira-economica.json");
+ const brr=useAsset<Brr[]>("inteligencia-patrimonial/brr-divulgada.json");
+ const pddIndex=man.data ? validarPddIndex(man.data) : null;
+ const valido=pddIndex?.status==="publicado";
+ const file=valido ? pddAgente==="brasil"?"brasil.json":
+   pddIndex?.agentes.find(a=>a.id===pddAgente)?.arquivo??null : null;
+ const doc=useAsset<PddProduto>(file ? "investimentos/pdd/"+file : null);
+ const source=doc.data;
+ const filtroAno=anoPdd(ano);
+ const picked=source?selecionarPdd(source,filtroAno,tipo,classe):null;
+ const serie=source?.projecoes.filter(r=>r.ano!=="*"&&r.tipo==="*"&&r.classe==="*")??[];
+ const emp=carteira.data?.empresas.find(x=>x.dist===dist)??null;
+ const empresaBrr=brr.data?.find(x=>x.dist===dist)??null;
+ useEffect(()=>{setAno("*");setTipo("*");setClasse("*");},[pddAgente]);
+ const troca=(x:Aba)=>{setAba(x);};
+ const avisoPdd=man.error?"Falha de acesso ao manifesto PDD: "+man.error:
+   pddIndex?.nota??"O processamento primário da ANEEL ainda está pendente.";
+ return <main className={css.page} data-testid="modulo-investimentos">
+  <header>
+   <p className={css.eyebrow}>Inteligência Econômica · Setor Elétrico</p>
+   <h1>Infraestrutura, patrimônio e investimentos</h1>
+   <p className={css.lede}>Quanto existe na rede? Que capital é reconhecido regulatoriamente? Quanto foi planejado e realizado?
+    Quais custos podemos demonstrar — e onde ainda faltam evidências?</p>
+  </header>
+  <nav className={css.tabs} aria-label="Seções da inteligência econômica" role="tablist">
+   {abas.map(x=><button key={x.id} role="tab" type="button" aria-selected={aba===x.id}
+     onClick={()=>troca(x.id)}>{x.nome}</button>)}
+  </nav>
+
+  {aba==="visao"&&<div className={css.section} data-testid="visao-economica">
+   <div className={css.cards}>
+    <Stat name="Estoque físico BDGD — piloto" value={carteira.data?"3 distribuidoras":"N/D"} detail="EPB, EAC e EMR · 21 categorias por empresa · competência 2025"/>
+    <Stat name="Postes com referência de preço" value={carteira.data?integer(carteira.data.cobertura_postes_piloto.com_preco):"N/D"}
+      detail={carteira.data?pct(carteira.data.cobertura_postes_piloto.pct)+" do estoque de postes piloto":"Aguardando carteira física"} />
+    <Stat name="BRR regulatória divulgada" value={brr.data?integer(brr.data.length)+" empresas":"N/D"}
+      detail="Referências de distintas revisões tarifárias, não valor de reposição BDGD"/>
+    <Stat name="PDD — investimentos" value={valido?integer(pddIndex?.agentes_distintos??0)+" agentes":"Em validação"}
+      detail="Plano de desenvolvimento da distribuição; não é preço unitário do equipamento"/>
+   </div>
+   <Block title="Quatro dimensões financeiras que não devem ser confundidas">
+    <div className={css.steps}>
+     <div className={css.step}><strong>01 · Infraestrutura física</strong><p className={css.note}>BDGD: redes, postes, transformadores e equipamentos existentes; unidade e data-base específicas.</p></div>
+     <div className={css.step}><strong>02 · Capital regulatório</strong><p className={css.note}>BRR divulgada: valor reconhecido no processo tarifário, não preço individual de ativo.</p></div>
+     <div className={css.step}><strong>03 · Plano de investimentos</strong><p className={css.note}>PDD: totais planejados e realizados por empresa, ano e classe de obra, após conciliação do dado.</p></div>
+     <div className={css.step}><strong>04 · Custo de expansão</strong><p className={css.note}>Requer composição técnica e preços compatíveis. Indisponível onde não há dados verificáveis.</p></div>
+    </div>
+   </Block>
+   <Block title="Visão comercial">
+    <div className={css.warning}>
+     O objetivo não é uma calculadora manual. A plataforma cruza a <strong>base física existente</strong> com referências oficiais
+     de capital e de investimento, mantendo cobertura, competências, valores e limites de comparação.
+     Os valores financeiros ainda não sustentados permanecem <strong>N/D</strong>.
+    </div>
+    <div className={css.controls}>
+      <button className={css.button} onClick={()=>troca("pdd")}>Investimentos planejados × realizados</button>
+      <button className={css.button} onClick={()=>troca("patrimonio")}>Examinar estoque e BRR</button>
+      <button className={css.button} onClick={()=>troca("custos")}>Custos e expansão</button>
+    </div>
+   </Block>
+  </div>}
+
+  {aba==="pdd"&&<div className={css.section} data-testid="pdd-investimentos">
+   <Block title="PDD — planejamento e execução de investimentos">
+    <p className={css.note}>Fonte: ANEEL / Plano de Desenvolvimento da Distribuição. Os registros são agregados por agente e obra;
+     não representam obras individualizadas, TUCs ou COD_ID da BDGD. A unidade monetária específica permanece em verificação.</p>
+    {!valido?<EmptySource reason={avisoPdd}/>:
+     <div className={css.section}>
+      <div className={css.controls}>
+       <label>Agente / distribuidora
+        <select aria-label="Agente PDD" value={pddAgente} onChange={e=>setPddAgente(e.target.value)}>
+         <option value="brasil">Brasil · agentes reportados</option>
+         {pddIndex?.agentes.map(a=><option key={a.id} value={a.id}>{a.sigla} · {a.uf} · {a.cnpj||"CNPJ N/D"}</option>)}
+        </select>
+       </label>
+       <label>Ano de referência
+        <select aria-label="Ano PDD" value={ano} onChange={e=>setAno(e.target.value)}>
+         <option value="*">Todos os anos (somatório do horizonte)</option>
+         {source?.anos.map(a=><option value={String(a)} key={a}>{a}</option>)}
+        </select>
+       </label>
+       <label>Tipo de obra
+        <select aria-label="Tipo de obra PDD" value={tipo} onChange={e=>setTipo(e.target.value)}>
+         <option value="*">Todos os tipos</option>
+         {source?.tipos.map(t=><option key={t}>{t}</option>)}
+        </select>
+       </label>
+       <label>Classe de obra
+        <select aria-label="Classe de obra PDD" value={classe} onChange={e=>setClasse(e.target.value)}>
+         <option value="*">Todas as classes</option>
+         {source?.classes.map(t=><option key={t}>{t}</option>)}
+        </select>
+       </label>
+      </div>
+      {doc.error?<EmptySource reason={"Produto selecionado não pôde ser carregado: "+doc.error}/>:
+       doc.loading?<LoadingBlock label="Carregando produto PDD pré-agregado"/>:
+       <div className={css.section}>
+        <div className={css.cards}>
+         <Stat name="Investimento planejado · fonte" value={formatarMontanteFonte(picked?.planejado_centavos??null)}
+           detail={"Registros com valor: "+(picked?.n_planejado??0)+" · unidade monetária original a confirmar"}/>
+         <Stat name="Investimento realizado · fonte" value={formatarMontanteFonte(picked?.realizado_centavos??null)}
+           detail={"Registros com valor: "+(picked?.n_realizado??0)+" · não confundir com BRR"}/>
+         <Stat name="Execução do planejado" value={picked?.execucao_pct==null?"N/D":pct(picked.execucao_pct)}
+           detail="Realizado ÷ planejado do mesmo recorte; indisponível com denominador zero ou ausência"/>
+         <Stat name="Linhas de origem" value={integer(picked?.linhas??0)}
+           detail="Mesmo período, tipo e classe. Não é número de obras individualizadas."/>
+        </div>
+        <div className={css.controls}>
+         <button className={css.button} type="button" disabled={!picked} onClick={()=>{
+          if(picked)downloadText("pdd_aneel_"+pddAgente+"_"+ano+".csv",csvPdd(picked,source?.agente.sigla??pddAgente));
+         }}>Exportar recorte PDD (CSV)</button>
+         <a className={css.button} href={sourcePdd} target="_blank" rel="noopener noreferrer">Abrir dados originais ANEEL</a>
+        </div>
+        <div className={css.warning}>
+         <strong>Qualidade e comparabilidade.</strong> Valores nominais, registrados por ano/tipo/classe; totais de
+         períodos diferentes não constituem um único investimento anual. O PDD não permite deduzir custo por poste ou
+         quilômetro apenas com esses campos. A correspondência CNPJ↔DIST deve ser homologada antes de calcular
+         indicadores cruzados com a BDGD.
+        </div>
+        <h3>Evolução anual — totais já calculados na ingestão</h3>
+        <div className={css.legend}><span>Planejado</span><span>Realizado</span></div>
+        {serie.length>0?<div className={css.card}>
+         <div className={css.barRows}>
+          {serie.map(y=><div className={css.barYear} key={String(y.ano)}>
+            <span>{y.ano}</span><div className={css.barPair}>
+             <div className={css.barTrack} title={"Planejado: "+formatarMontanteFonte(y.planejado_centavos)}>
+              <div className={css.barFill} style={{width:(y.barra_planejado_pct??0)+"%"}}/>
+             </div>
+             <div className={css.barTrack} title={"Realizado: "+formatarMontanteFonte(y.realizado_centavos)}>
+              <div className={css.barFillSecondary} style={{width:(y.barra_realizado_pct??0)+"%"}}/>
+             </div>
+            </div>
+           </div>)}
+         </div>
+        </div>:<EmptyState title="Série anual indisponível">A fonte não contém registros anuais conciliados para este agente.</EmptyState>}
+        <div className={css.scroll}><table className={css.table}>
+         <thead><tr><th>Ano</th><th>Planejado · fonte</th><th>Realizado · fonte</th><th>Execução</th><th>Registros</th></tr></thead>
+         <tbody>{serie.map(r=><tr key={String(r.ano)}><td>{r.ano}</td><td>{formatarMontanteFonte(r.planejado_centavos)}</td>
+          <td>{formatarMontanteFonte(r.realizado_centavos)}</td><td>{r.execucao_pct===null?"N/D":pct(r.execucao_pct)}</td><td>{r.linhas}</td></tr>)}</tbody>
+        </table></div>
+       </div>}
+     </div>}
+   </Block>
+  </div>}
+
+  {aba==="patrimonio"&&<div className={css.section} data-testid="patrimonio-investimentos">
+   <Block title="Carteira econômica do estoque existente">
+    <p className={css.note}>Os ativos físicos da BDGD de 2025 não equivalem ao patrimônio contábil;
+     apenas parte deles dispõe de preço documentado equivalente.</p>
+    <div className={css.controls}>
+     <label>Distribuidora piloto BDGD
+      <select aria-label="Distribuidora física BDGD" value={dist} onChange={e=>setDist(Number(e.target.value))}>
+       {carteira.data?.empresas.map(e=><option key={e.dist} value={e.dist}>{e.empresa} · DIST {e.dist}</option>)}
+       {!carteira.data&&<option value={6600}>EPB · DIST 6600</option>}
+      </select>
+     </label>
+     <Link className={css.button} href="/inteligencia-patrimonial/?aba=panorama">Abrir detalhamento patrimonial</Link>
+    </div>
+    {carteira.error?<EmptyState title="Inventário econômico indisponível">{carteira.error}</EmptyState>:
+     !emp?<LoadingBlock label="Carregando estoque BDGD 2025"/>:
+     <div className={css.section}>
+      <div className={css.cards}>
+       <Stat name="Categorias físicas" value={integer(emp.qtd_categorias)} detail="Estoque por natureza de ativo, com unidade própria"/>
+       <Stat name="Postes existentes" value={integer(emp.postes.estoque)} detail="Contagem BDGD, competência 31/12/2025"/>
+       <Stat name="Postes com preço documentado" value={integer(emp.postes.com_preco)}
+        detail={pct(emp.postes.cobertura_pct)+" de cobertura; "+integer(emp.postes.sem_preco)+" sem preço"}/>
+       <Stat name="Patrimônio total a custo de reposição" value="N/D" detail="Não calculável com a cobertura atual; não confundir com BRR"/>
+      </div>
+      <div className={css.scroll}><table className={css.table}>
+       <thead><tr><th>Categoria BDGD</th><th>Estoque físico</th><th>Com preço</th><th>Sem preço</th><th>Cobertura</th></tr></thead>
+       <tbody>{emp.categorias.map(c=><tr key={c.ativo}><th>{names[c.ativo]??c.ativo}</th>
+        <td>{integer(c.estoque,c.unidade==="km"?2:0)} {c.unidade}</td>
+        <td>{integer(c.com_preco)}</td><td>{integer(c.sem_preco,c.unidade==="km"?2:0)} {c.unidade}</td>
+        <td>{pct(c.cobertura_pct)}</td></tr>)}</tbody>
+      </table></div>
+      <p className={css.note}>Subtotais monetários de postes e seus documentos estão no Panorama Patrimonial.
+       Não somamos compras de meses-base distintos, estruturas instaladas com fornecimento isolado nem unidades físicas heterogêneas.</p>
+     </div>}
+   </Block>
+   <Block title="Base de Remuneração Regulatória (BRR) divulgada">
+    <p className={css.note}>BRR líquida em R$ milhões divulgada pela concessionária. Valores de revisões tarifárias diferentes; não são preços de reposição extraídos da BDGD.</p>
+    {brr.error?<EmptyState title="BRR indisponível">{brr.error}</EmptyState>:
+     !brr.data?<LoadingBlock label="Carregando dados regulatórios"/>:
+     <div className={css.section}>
+      {empresaBrr&&<div className={css.cards}>
+       <Stat name={"BRR líquida · "+empresaBrr.empresa} value={money(empresaBrr.brr_liquida_milhoes)+" mi"}
+        detail={"Revisão "+dateBR(empresaBrr.ultima_revisao)+"; valor nominal divulgado"}/>
+       <Stat name="Custo de reposição total BDGD" value="N/D" detail="Não inferir custo por equipamento dividindo BRR por estoque físico"/>
+      </div>}
+      <div className={css.scroll}><table className={css.table}>
+       <thead><tr><th>Distribuidora</th><th>BRR líquida (R$ milhões)</th><th>Última revisão</th><th>Documento</th></tr></thead>
+       <tbody>{brr.data.map(r=><tr key={r.dist}><th>{r.empresa} · DIST {r.dist}</th>
+        <td>{money(r.brr_liquida_milhoes)} mi</td><td>{dateBR(r.ultima_revisao)}</td>
+        <td><a href={r.fonte} target="_blank" rel="noopener noreferrer">RI Energisa</a></td></tr>)}</tbody>
+      </table></div>
+      <a href={DATA_ROOT+"/inteligencia-patrimonial/brr-divulgada.csv"} download>Baixar BRR divulgada e datas-base (CSV)</a>
+     </div>}
+   </Block>
+  </div>}
+
+  {aba==="custos"&&<div className={css.section} data-testid="custos-expansao">
+   <Block title="Custo de ampliar a rede: composição técnica antes do preço">
+    <p className={css.note}>Uma extensão de rede não equivale a um número arbitrário de postes.
+     O orçamento depende da tipologia elétrica, da geometria, do traçado, dos materiais e das condições de instalação.</p>
+    <div className={css.controls}>
+     <label>Distribuidora física
+      <select aria-label="Distribuidora de expansão" value={dist} onChange={e=>setDist(Number(e.target.value))}>
+       {carteira.data?.empresas.map(e=><option key={e.dist} value={e.dist}>{e.empresa} · DIST {e.dist}</option>)}
+       {!carteira.data&&<option value={6600}>EPB</option>}
+      </select>
+     </label>
+    </div>
+    <div className={css.cards}>
+     <Stat name="Rede MT existente" value={emp?integer(emp.fisicos_base_expansao.rede_mt??0,2)+" km":"N/D"} detail="BDGD: extensão do eixo de rede, não comprimento de cabos"/>
+     <Stat name="Rede BT existente" value={emp?integer(emp.fisicos_base_expansao.rede_bt??0,2)+" km":"N/D"} detail="Inventário existente, não estimativa de expansão"/>
+     <Stat name="Transformadores MT/BT" value={emp?integer(emp.fisicos_base_expansao.trafo_dist??0):"N/D"} detail="Estoque atual da distribuidora"/>
+     <Stat name="Custo incremental de expansão" value="N/D" detail="Faltam cestas de obras e custos por unidade técnica homologados"/>
+    </div>
+    <h3>Dados necessários para calcular investimento incremental com credibilidade</h3>
+    <div className={css.steps}>
+     <div className={css.step}><strong>Rede e topologia</strong><p className={css.note}>MT/BT, tensão, fases, comprimento de condutores, bitola e estruturas — não apenas km de eixo.</p></div>
+     <div className={css.step}><strong>Materiais e equipamentos</strong><p className={css.note}>Postes, transformadores, estruturas, proteção, isoladores e conectores por solução técnica.</p></div>
+     <div className={css.step}><strong>Implantação</strong><p className={css.note}>Montagem, mão de obra, serviços, frete, BDI e condicionantes regionais em mesmo escopo.</p></div>
+     <div className={css.step}><strong>Referencial econômico</strong><p className={css.note}>Preço documentado, data-base, unidade monetária e equivalência técnica ao tipo de ativo.</p></div>
+    </div>
+    <div className={css.warning}>O PDD informa planejamento financeiro agregado, não custo por quilômetro. A BRR é referência de capital reconhecido e não preço de obra futura. Indicadores R$/km devem continuar indisponíveis até reconciliação das cestas.</div>
+   </Block>
+   <Block title="Fontes de preços já catalogadas">
+    <div className={css.cards}>
+     <Stat name="Compras, atas e propostas" value="22" detail="Referências de preços documentais (origem, item, unidade e escopo)"/>
+     <Stat name="Custos de obras SEOP/PA" value="18" detail="Planilha pública de outubro/2024, orçamento sem BDI, separado de contratos"/>
+     <Stat name="Correspondências patrimoniais piloto" value="5" detail="Modelos de postes classe C; não cobertura monetária nacional"/>
+    </div>
+    <div className={css.controls}>
+      <Link href="/inteligencia-patrimonial/?aba=catalogo" className={css.button}>Consultar catálogo e documentos</Link>
+      <a href={sourcePNCP} target="_blank" rel="noopener noreferrer" className={css.button}>PNCP</a>
+      <a href={sourceSINAPI} target="_blank" rel="noopener noreferrer" className={css.button}>SINAPI / CAIXA</a>
+    </div>
+   </Block>
+  </div>}
+
+  {aba==="metodologia"&&<div className={css.section} data-testid="metodologia-investimentos">
+   <Block title="Governança das fontes e limites dos indicadores">
+    <div className={css.scroll}><table className={css.table}>
+     <thead><tr><th>Fonte</th><th>Granularidade acessível</th><th>O que permite</th><th>O que não permite</th></tr></thead>
+     <tbody>
+      <tr><th><a href={sourcePdd} target="_blank" rel="noopener noreferrer">PDD / ANEEL</a></th><td>Agente, CNPJ, ano, tipo/classe de obra</td><td>Planejamento e execução reportados</td><td>Preço de poste, obra identificada ou associação automática a COD_ID</td></tr>
+      <tr><th>BDGD / ANEEL</th><td>Empresa, ativo, rede e recorte físico</td><td>Estoque, localização e especificação física</td><td>Valor financeiro individual sem preço documental</td></tr>
+      <tr><th><a href={sourcePRORET} target="_blank" rel="noopener noreferrer">BRR / PRORET 2.3</a></th><td>Capital regulatório por revisão e detalhamento quando disponível</td><td>BRR publicada, reconciliação e VNR se disponível</td><td>Valoração direta de cada objeto da BDGD a partir de total</td></tr>
+      <tr><th><a href={sourceRIT} target="_blank" rel="noopener noreferrer">RIT / BMP / DCR</a></th><td>Entidade e período contábil</td><td>Ativos e investimentos financeiros com escopo contábil</td><td>Matching por TUC/COD_ID sem laudo ou registro individual</td></tr>
+      <tr><th><a href={sourcePNCP} target="_blank" rel="noopener noreferrer">PNCP / Compras.gov</a></th><td>Contrato, item e data-base</td><td>Preço de compra e fornecimento específico</td><td>Reaplicação generalizada em qualquer distribuidora sem equivalência</td></tr>
+      <tr><th><a href={sourceSINAPI} target="_blank" rel="noopener noreferrer">SINAPI / CAIXA</a></th><td>Insumo ou composição e região</td><td>Custos referenciais de construção</td><td>CAPEX efetivo de distribuidora sem projeto e orçamento completo</td></tr>
+     </tbody>
+    </table></div>
+   </Block>
+   <Block title="Contrato de publicação e rastreabilidade">
+    <div className={css.steps}>
+     <div className={css.step}><strong>1 · Origem e integridade</strong><p className={css.note}>URL primária, SHA-256 do arquivo, data de captura, versão e sem substituição por amostras fictícias.</p></div>
+     <div className={css.step}><strong>2 · Identificação</strong><p className={css.note}>Agente/CNPJ da fonte e de/para DIST auditado antes de qualquer comparação quantitativa.</p></div>
+     <div className={css.step}><strong>3 · Competência e moeda</strong><p className={css.note}>Manter ano e base monetária original. Não apresentar R$ sem confirmação oficial da unidade.</p></div>
+     <div className={css.step}><strong>4 · Disponibilidade</strong><p className={css.note}>0 verdadeiro preservado; nulos exibidos como N/D; renda, BRR e CAPEX nunca imputados.</p></div>
+    </div>
+    <p className={css.note}>PDD: {pddIndex?.status==="publicado"?"arquivo publicado e SHA "+pddIndex.sha256:"fonte identificada, aguarda captura e reconciliação"}
+     {pddIndex?.capturado_em?" · Capturado em "+pddIndex.capturado_em:""}.</p>
+    <p className={css.note}>Os produtos são gerados offline. No frontend, a seleção consulta o agregado já materializado por agente, ano, tipo e classe.
+      Nenhuma conta pesada ou treinamento de modelo ocorre no navegador.</p>
+   </Block>
+  </div>}
+  <p className={css.footer}>Painel analítico independente, não oficial da ANEEL. Competência física BDGD: 31/12/2025. PDD, BRR, preços e contabilidade possuem conceitos e datas-base distintos; consulte cada fonte antes de compará-los.</p>
+ </main>;
+}
