@@ -37,7 +37,7 @@ def num_centavos(value: str) -> int|None:
     if "," in s and "." in s:
         sep="," if s.rfind(",")>s.rfind(".") else "."
         sep_thou="." if sep=="," else ","
-        if not re.fullmatch(r"-?\d{1,3}(?:\"+re.escape(sep_thou)+r\"\d{3})*\"+re.escape(sep)+r\"\d{1,2}",s):
+        if not re.fullmatch(rf"-?\d{{1,3}}(?:{re.escape(sep_thou)}\d{{3}})*{re.escape(sep)}\d{{1,2}}",s):
             raise ValueError(f"Agrupamento monetário ambíguo: {value!r}")
         s=s.replace(sep_thou,"").replace(sep,".")
     elif "," in s or "." in s:
@@ -152,6 +152,13 @@ def export(rows:list[dict],sha:str,now:str)->dict[str,str]:
         "granularidade":"agente/CNPJ/UF/região/ano/tipo/classe; sem identificador de obra ou ativo BDGD",
         "nota":"Série nominal conforme arquivo ANEEL; não é custo unitário, BRR, CAPEX da BDGD nem índice de eficiência. O dicionário não comprova a unidade monetária; não rotular os valores como R$ sem confirmação."
     }
+    # Total nacional reportado é uma agregação de agentes, sem atribuição automática à BDGD.
+    national=projections(rows)
+    exports["brasil.json"]=json.dumps({
+        "schema":"aneel-pdd-v1","agente":{"id":"brasil","sigla":"Brasil (agentes reportados)",
+        "cnpj":"","uf":"","regiao":""},
+        "anos":index["anos"],"tipos":index["tipos"],"classes":index["classes"],"projecoes":national
+    },ensure_ascii=False,separators=(",",":"))+"\n"
     exports["index.json"]=json.dumps(index,ensure_ascii=False,indent=2)+"\n"
     return exports
 
