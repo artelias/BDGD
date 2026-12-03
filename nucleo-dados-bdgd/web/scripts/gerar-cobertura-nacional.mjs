@@ -48,14 +48,14 @@ const product={
   resumo:summary,distribuidoras:rows
 };
 const raw=JSON.stringify(product,null,2)+"\n";
-const headings=["DIST","Distribuidora","Sigla BDGD","Grupo verificado","UF","BDGD 2025","BRR catálogo","BRR líquida (R$ milhões)","Data revisão BRR","Preço de estoque","Categorias auditadas","Postes existentes piloto","Postes com preço piloto","Cobertura postes piloto (%)","Fonte BRR"];
+const headings=["DIST","Distribuidora","Sigla BDGD","Grupo conforme índice","Grupo validado?","UF","BDGD 2025","BRR catálogo","BRR líquida (R$ milhões)","Data revisão BRR","Preço de estoque","Categorias auditadas","Postes existentes piloto","Postes com preço piloto","Cobertura postes piloto (%)","Fonte BRR"];
 const safeCSV=v=>{
  const str=String(v??"");
  const escaped=/^[=+@\t\r]/.test(str)?"'"+str:str;
  return '"'+escaped.replaceAll('"','""')+'"';
 };
 const makeRows=product.distribuidoras.map(r=>[
- r.dist,r.nome,r.sigla,r.grupo??"",r.ufs.join("|"),r.bdgd.status,r.brr.status,
+ r.dist,r.nome,r.sigla,r.grupo??"",r.grupo_status==="verificado"?"Sim":"Não",r.ufs.join("|"),r.bdgd.status,r.brr.status,
  r.brr.valor_liquido_milhoes===null?"":String(r.brr.valor_liquido_milhoes).replace(".",","),
  r.brr.data_ultima_revisao??"",r.custo_referencial.status,
  r.custo_referencial.categorias_auditadas??"",
