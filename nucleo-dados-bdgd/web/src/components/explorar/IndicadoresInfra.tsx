@@ -206,7 +206,9 @@ function Painel({ ds, tipo, doc, dists, chaves, subs, nota, categoria, ind, rk, 
                     <td title={`DIST ${doc.objetos.dist[i]}`}>{sigla(doc.objetos.dist[i])}</td>
                     <td data-testid="ind-valor">{val === null ? <span className="faint" title={mot ?? undefined}>N/D<span className="sr-only">: {mot}</span></span> : fmtMedida(val, meta.unidade)}
                       {al && <span title={al} data-testid="ind-alerta" style={{ marginLeft: 4, color: "var(--warn, #b45309)" }}>⚠<span className="sr-only">: {al}</span></span>}</td>
-                    {comp.map((c) => <td key={c.id} className="faint">{fmtMedida(doc.valores[c.id][i], c.unidade)}</td>)}
+                    {comp.map((c) => { const x = doc.valores[c.id][i];
+                      // extensão abaixo de 1 km em metros, para não exibir "0,0 km" (só exibição; o valor e o CSV não mudam)
+                      return <td key={c.id} className="faint">{c.unidade === "km" && x !== null && x > 0 && x < 1 ? `${(x * 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} m` : fmtMedida(x, c.unidade)}</td>; })}
                   </tr>
                 );
               })}
