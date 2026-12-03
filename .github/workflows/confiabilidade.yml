@@ -7,12 +7,16 @@ on:
       - "rc/1.1-*"
     paths:
       - "nucleo-dados-bdgd/confiabilidade/**"
+      - "nucleo-dados-bdgd/web/src/components/confiabilidade/**"
+      - "nucleo-dados-bdgd/web/tests/clusters-integridade-auditada.test.ts"
       - "nucleo-dados-bdgd/web/public/data/confiabilidade/**"
       - "nucleo-dados-bdgd/docs/CONFIABILIDADE/auditoria/**"
       - ".github/workflows/confiabilidade.yml"
   pull_request:
     paths:
       - "nucleo-dados-bdgd/confiabilidade/**"
+      - "nucleo-dados-bdgd/web/src/components/confiabilidade/**"
+      - "nucleo-dados-bdgd/web/tests/clusters-integridade-auditada.test.ts"
       - "nucleo-dados-bdgd/web/public/data/confiabilidade/**"
       - "nucleo-dados-bdgd/docs/CONFIABILIDADE/auditoria/**"
       - ".github/workflows/confiabilidade.yml"
