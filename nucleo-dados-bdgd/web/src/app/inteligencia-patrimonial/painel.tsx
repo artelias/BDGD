@@ -33,6 +33,35 @@ function Produto<T>({nome,children}:{nome:string;children:(rows:T[])=>ReactNode}
 }
 type Parcela = {municipio:string;escopo:string;base:string;quantidade:number;subtotal:number};
 const arquivos = DATA_ROOT+"/inteligencia-patrimonial/";
+type BRRRegulatoria = {
+  dist: number; empresa: string; brr_liquida_milhoes: number; ultima_revisao: string; proxima_revisao: string;
+  fonte: string; consultado_em: string; moeda: string; unidade: string;
+  brr_bruta_milhoes: number | null; brr_bruta_fonte: string | null; observacao: string;
+};
+const dataBr = (iso: string) => iso.split("-").reverse().join("/");
+/** Valor regulatório divulgado pela própria concessionária, separado das estimativas BDGD de postes. */
+function BaseRemuneracaoRegulatoria(){
+  return <section className={s.section} data-testid="brr-regulatoria" aria-labelledby="brr-titulo">
+    <h2 id="brr-titulo">Base de Remuneração Regulatória — Energisa</h2>
+    <p>BRR líquida divulgada para as nove distribuidoras. É uma informação regulatória de cada empresa, não uma precificação por ativo da BDGD nem um orçamento de expansão.</p>
+    <Produto<BRRRegulatoria> nome="brr-divulgada">{rows=><>
+      <p className="caption">Fonte: Relações com Investidores da Energisa · consulta de 03/12/2026 · valores em R$ milhões.</p>
+      <Tabela colunas={["Distribuidora","BRR líquida (R$ milhões)","Última revisão","Próxima revisão","Documento"]} linhas={rows.map(r=>[
+        r.empresa+" · DIST "+r.dist,
+        "R$ "+numero(r.brr_liquida_milhoes,1)+" mi",
+        dataBr(r.ultima_revisao),dataBr(r.proxima_revisao),
+        <a key={r.dist} href={r.fonte} target="_blank" rel="noopener noreferrer">RI Energisa</a>
+      ])}/>
+      {rows.filter(r=>r.brr_bruta_milhoes!==null).map(r=><p className="caption" key={r.dist}>
+        {r.empresa}: na revisão tarifária de 2025, a BRR <strong>bruta</strong> divulgada foi
+        {" R$ "+numero(r.brr_bruta_milhoes,3)+" milhões"}, distinta da BRR líquida acima.
+        {" "}<a href={r.brr_bruta_fonte??r.fonte} target="_blank" rel="noopener noreferrer">Comunicado original da revisão</a>.
+      </p>)}
+    </>}</Produto>
+    <p className="muted">As datas de última revisão variam entre 2023 e 2026; por isso, não somamos nem comparamos esses valores como se fossem uma mesma cesta monetária atualizada. Não somar com estimativas de postes, pois estas já pertencem a outra metodologia e outro universo.</p>
+  </section>;
+}
+
 function Panorama(){
   const [territorio,setTerritorio] = useState(false);
   return <section className={s.section}><h2>Postes com referência local</h2><p>Os subtotais cobrem os postes próprios em serviço com o mesmo município, material, seção, altura e esforço da referência. Cada cartão informa o que o preço inclui.</p>
@@ -105,5 +134,5 @@ export function Inteligencia(){
   return <div className={s.page}><header><p className="eyebrow">BDGD · Piloto 2025</p><h1 className="display">Inteligência Patrimonial</h1>
     <p className="lede">Quanto custa repor um ativo da rede? Consulte as referências de preço e a parcela do estoque que elas permitem valorar.</p></header>
     <div className={s.tabs}><Segmented label="Área patrimonial" options={secoes} value={aba} onChange={setAba}/></div>
-    {aba==="panorama"?<Panorama/>:aba==="catalogo"?<Catalogo/>:aba==="comparador"?<Comparador/>:aba==="historico"?<Evolucao/>:aba==="qualidade"?<QualidadePainel/>:<Metodo/>}</div>;
+    {aba==="panorama"?<><BaseRemuneracaoRegulatoria/><Panorama/></>:aba==="catalogo"?<Catalogo/>:aba==="comparador"?<Comparador/>:aba==="historico"?<Evolucao/>:aba==="qualidade"?<QualidadePainel/>:<Metodo/>}</div>;
 }
