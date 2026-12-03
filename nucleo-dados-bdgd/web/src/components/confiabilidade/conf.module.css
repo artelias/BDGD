@@ -111,7 +111,7 @@
   /* Filtros em duas colunas no celular: o mapa aparece mais cedo. Nomes longos ocupam a linha toda. */
   .filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 6px; }
   .filtros > * { width: 100% !important; min-width: 0; }
-  .filtros > :has([data-testid="conf-dist"]), .filtros > :has([data-testid="conf-conj"]), .filtros > :has([data-testid="conf-ref"]) { grid-column: 1 / -1; }
+  .filtros > :has([data-testid="conf-dist"]), .filtros > :has([data-testid="conf-conj"]), .filtros > :has([data-testid="conf-ref"]), .filtros > [data-testid="ag-ano"], .filtros > :has([data-testid="ag-ano"]) { grid-column: 1 / -1; }
   .filtros > [role="radiogroup"] > button { flex: 1 1 0; justify-content: center; }
   .mapa { min-height: 340px; height: 52dvh; }
   .legenda { font-size: 11px; padding: 8px 9px; }
