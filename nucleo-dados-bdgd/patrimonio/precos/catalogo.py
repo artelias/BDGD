@@ -8,6 +8,7 @@ from itertools import islice
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from .cinep import referencias_cinep
 from .fontes import HERE
 from .postes import referencias_postes
 
@@ -121,6 +122,7 @@ def escrever_catalogo(destino, metas, cache):
         yield from sisbase()
         yield from compras()
         yield from referencias_postes()
+        yield from referencias_cinep()
         for r in metas:
             if r["formato"] == "CSV":
                 yield from bpr(r, cache / r["sha256"])

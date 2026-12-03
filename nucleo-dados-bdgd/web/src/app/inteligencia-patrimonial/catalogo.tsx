@@ -66,6 +66,7 @@ export function Catalogo(){
   const grupos = data.filter(g=>g.fonte===fonte);
   const grupo = grupos.find(g=>g.arquivo===id)??grupos[0];
   return <section className={s.section}><h2>Catálogo de preços referenciais</h2><p>Consulte o preço no mês-base e abra a ficha para conferir a especificação, a unidade e a origem.</p>
+    <a download href={DATA_ROOT+"/inteligencia-patrimonial/precos-distribuicao.csv"}>Baixar preços de compras e propostas de distribuição (CSV)</a>
     <div className={s.filters}><label>Fonte<select value={fonte} onChange={e=>{setFonte(e.target.value);setId(null);}}>{fontes.map(f=><option key={f}>{f}</option>)}</select></label>
     <label>Categoria e região<select value={grupo?.arquivo} onChange={e=>setId(Number(e.target.value))}>{grupos.map(g=><option key={g.arquivo} value={g.arquivo}>{g.categoria} · {g.regiao??"Abrangência do documento"}</option>)}</select></label></div>
     {grupo&&<Itens key={grupo.arquivo} grupo={grupo}/>}</section>;

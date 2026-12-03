@@ -1,5 +1,7 @@
 """Materializa valores nominais com escopo, competência e fonte preservados."""
 import argparse
+import csv
+import io
 import gzip
 import json
 from decimal import Decimal
@@ -12,6 +14,7 @@ from patrimonio.parquet import hashfile
 from .estoque import PILOTO, RAIZ
 from .fontes import HERE, gravar, serializar
 from .postes import referencias_postes
+from .cinep import referencias_cinep
 
 DADOS = HERE / "dados"
 WEB = RAIZ / "web/public/data/2025-12-31/inteligencia-patrimonial"
@@ -54,7 +57,7 @@ def executar(memoria=768):
     db.read_parquet(arquivos).create_view("estoque")
     db.execute("""create table regras(mun varchar, estr varchar, alt varchar, esf varchar, id varchar,
                escopo varchar, base varchar, preco decimal(16,2), primary key(mun,estr,alt,esf))""")
-    for ref in referencias_postes():
+    for ref in [*referencias_postes(), *(r for r in referencias_cinep() if r["categoria"] == "postes")]:
         s = json.loads(ref["especificacoes"])
         db.execute("insert into regras values(?,?,?,?,?,?,?,?)", [s["municipio"], s["secao"],
             ALTURA[s["altura_m"]], ESFORCO[s["esforco_dan"]], ref["id"], ref["escopo"], ref["data_base"], ref["preco_original"]])
@@ -78,11 +81,14 @@ def executar(memoria=768):
         salvar("patrimonio_"+produto, f"select {dimensoes},ano,{medidas} from avaliado group by all order by all")
     fisico = RAIZ / "output-publicavel/2025-12-31/ativos_totais.csv"
     db.read_csv(str(fisico),all_varchar=True).create_view("inventario")
-    if db.sql("""select dist from avaliado where classe='C' group by dist
-              having count(distinct (escopo,data_base_monetaria))>1""").fetchall():
-        raise ValueError('Divida a empresa por escopo e mês antes de publicar subtotais')
-    db.sql("""select dist,sum(quantidade) filter(where classe='C') qtd_c, sum(valor_nominal) subtotal,
-           max(data_base_monetaria) base,max(escopo) filter(where classe='C') escopo
+    # Quantidades são aditivas. Um subtotal único exige escopo e mês compatíveis.
+    db.sql("""select dist,mun,escopo,data_base_monetaria base,sum(quantidade)::bigint quantidade,
+              sum(valor_nominal) subtotal from avaliado where classe='C' group by all""").create_view("parcelas")
+    parcelas = linhas(db,"select dist as distribuidora, mun as municipio, escopo,base,quantidade,subtotal from parcelas order by dist,mun")
+    db.sql("""select dist,sum(quantidade) filter(where classe='C') qtd_c,
+           case when count(distinct (escopo,data_base_monetaria)) filter(where classe='C')=1 then sum(valor_nominal) end subtotal,
+           case when count(distinct data_base_monetaria) = 1 then max(data_base_monetaria) end base,
+           case when count(distinct escopo) filter(where classe='C')=1 then max(escopo) filter(where classe='C') end escopo
            from avaliado group by dist""").create_view("por_empresa")
     db.sql("""select i.dist::int dist, ativo, medida, unidade, status, motivo, try_cast(valor as double) estoque,
            case when status='aprovado' then case when ativo='postes' then coalesce(qtd_c,0) else 0 end end valorados,
@@ -94,7 +100,10 @@ def executar(memoria=768):
            case when status='aprovado' then estoque-valorados end sem_preco from cob_base""").create_view("cob")
     salvar("cobertura_valoracao","select * from cob order by dist,ativo")
     panorama = linhas(db,"select * from cob where ativo='postes' order by dist")
+    for row in panorama:
+        row["parcelas"] = [p for p in parcelas if p["distribuidora"] == row["dist"]]
     publicar("panorama",panorama)
+    publicar_cotacoes(db)
     publicar("cobertura",linhas(db,"select * from cob order by ativo,dist"))
     publicar("territorio",linhas(db,"""select dist,mun,conj,are_loc,escopo,data_base_monetaria, sum(quantidade)::int quantidade,
           sum(valor_nominal) valor from avaliado where classe='C' group by all order by all"""))
@@ -116,8 +125,51 @@ def executar(memoria=768):
     salvar("patrimonio_dec_fec",qualidade)
     publicar("qualidade",linhas(db,qualidade))
     publicar("hipoteses", hipoteses_piloto())
+    exportar_csv("precos-distribuicao",linhas(db,"""select fonte,regiao,categoria,descricao,escopo,
+        data_base as mes_base,unidade,preco_original as preco_unitario_brl,origem,url,limitacoes
+        from catalogo where segmento in ('compras públicas municipais','orçamento público local',
+        'proposta comercial em licitação pública') order by fonte,categoria,descricao,escopo"""))
+    exportar_csv("postes-valorados",linhas(db,"""select p.dist as distribuidora,p.mun as municipio_ibge,
+        c.descricao,c.escopo,c.data_base as mes_base,p.classe,c.preco_original as preco_unitario_brl,
+        sum(p.quantidade)::bigint quantidade,sum(p.valor_nominal) as subtotal_brl,c.fonte,c.url
+        from avaliado p join catalogo c on p.referencia=c.id group by all order by distribuidora,municipio_ibge,descricao"""))
     publicar_catalogo(db)
     db.close()
+
+
+def publicar_cotacoes(db):
+    # A lista mede o estoque endereçável por uma cotação local de uma especificação.
+    rotulos = json.loads((WEB.parent / "conceitos/estruturas.json").read_bytes())["rotulos"]
+    registros = linhas(db,"""select dist as empresa, mun as municipio, estr as secao, alt as altura,
+        esf as esforco, sum(quantidade)::bigint as postes
+        from avaliado where classe='D' and mat='CO' and pos='PD' and sitcont='AT1' and tuc='255'
+        and estr in ('DT','CI') group by all order by empresa,postes desc,municipio,secao,altura,esforco""")
+    saida = []
+    por_empresa = {}
+    for r in registros:
+        municipio = rotulos["municipio"].get(r["municipio"])
+        altura = rotulos["altura"].get(r["altura"], "")
+        esforco = rotulos["esforco"].get(r["esforco"], "")
+        if not municipio or not altura.endswith(" m") or not esforco.endswith(" daN"):
+            continue
+        dist = r["empresa"]
+        ordem = por_empresa.get(dist, 0) + 1
+        por_empresa[dist] = ordem
+        saida.append({"dist":dist,"empresa":EMPRESAS[dist],"prioridade":ordem,"municipio_ibge":r["municipio"],
+                      "municipio":municipio,"secao":rotulos["estrutura"][r["secao"]],"altura":altura,
+                      "esforco":esforco,"postes":r["postes"]})
+    publicar("proximas-cotacoes",[r for r in saida if r["prioridade"] <= 10])
+    exportar_csv("proximas-cotacoes",saida)
+
+
+def exportar_csv(nome, rows):
+    out = io.StringIO(newline="")
+    writer = csv.DictWriter(out, fieldnames=list(rows[0]), delimiter=";")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({k:format(v.quantize(Decimal("0.01")), "f").replace(".",",") if isinstance(v,Decimal) else v
+                         for k,v in row.items()})
+    gravar(WEB / (nome + ".csv"), out.getvalue().encode("utf-8-sig"))
 
 
 def auditar_correspondencia(db):
