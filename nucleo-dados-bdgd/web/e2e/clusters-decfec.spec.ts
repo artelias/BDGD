@@ -178,6 +178,6 @@ test.describe("NUC-43 — recortes auditáveis e seleção acessível", () => {
     await botao.focus();
     await botao.press("Enter");
     await expect.poll(() => params(page).get("aba")).toBe("comparar");
-    await expect.poll(() => params(page).get("a")).toMatch(/^\\d+-\\d+$/);
+    await expect.poll(() => params(page).get("a")).toMatch(/^\d+-\d+$/);
   });
 });
