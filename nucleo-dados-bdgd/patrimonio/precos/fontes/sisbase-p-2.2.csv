@@ -1,0 +1,45 @@
+modulo,descricao,unidade,valor_ou_formula,categoria,fases,tensao,pagina
+MDC01,Medição de energia,un,83.01,medidores,1,BT,35
+MDC02,Medição de energia,un,222.22,medidores,2,BT,35
+MDC03,Medição de energia,un,265.38,medidores,3,BT,35
+MDC04,Medição de energia,un,1875.34,medidores,3,13.8,35
+CRC01,Condutor de rede,km,3346.17,rede,1,BT,35
+CRC02,Condutor de rede,km,6692.33,rede,2,BT,35
+CRC03,Condutor de rede,km,10038.5,rede,3,BT,35
+CRC04,Condutor de rede,km,4600.98,rede,1,13.8,35
+CRC05,Condutor de rede,km,9201.96,rede,2,13.8,35
+CRC06,Condutor de rede,km,13802.94,rede,3,13.8,35
+CRC07,Condutor de rede,km,5019.25,rede,1,34.5,35
+CRC08,Condutor de rede,km,10038.5,rede,2,34.5,35
+CRC09,Condutor de rede,km,15057.75,rede,3,34.5,35
+PSC01,Estrutura de rede,un,445.66,estruturas,1,BT,35
+PSC02,Estrutura de rede,un,472.4,estruturas,2,BT,35
+PSC03,Estrutura de rede,un,481.31,estruturas,3,BT,35
+PSC04,Estrutura de rede,un,587.47,estruturas,1,13.8,35
+PSC05,Estrutura de rede,un,646.22,estruturas,2,13.8,35
+PSC06,Estrutura de rede,un,675.59,estruturas,3,13.8,35
+PSC07,Estrutura de rede,un,619.71,estruturas,1,34.5,35
+PSC08,Estrutura de rede,un,684.94,estruturas,2,34.5,35
+PSC09,Estrutura de rede,un,717.56,estruturas,3,34.5,36
+TDC01,Transformador de rede,kVA,-147.8 * ln(kVA) + 744.39,trafo_dist,1,13.8,36
+TDC02,Transformador de rede,kVA,-153.5 * ln(kVA) + 791.15,trafo_dist,2,13.8,36
+TDC03,Transformador de rede,kVA,-199.4 * ln(kVA) + 1027.5,trafo_dist,3,13.8,36
+TDC04,Transformador de rede,kVA,-158.1 * ln(kVA) + 796.5,trafo_dist,1,34.5,36
+TDC05,Transformador de rede,kVA,-164.3 * ln(kVA) + 846.53,trafo_dist,2,34.5,36
+TDC06,Transformador de rede,kVA,-213.4 * ln(kVA) + 1099.4,trafo_dist,3,34.5,36
+CLC01,"Condutor nu de linha, circuito simples",km,72249.03,rede_at,,69,36
+ESC01,"Estrutura de linha, circuito simples",un,15474.79,estruturas,,69,36
+CLC02,"Condutor nu de linha, circuito duplo",km,123939.75,rede_at,,69,36
+ESC02,"Estrutura de linha, circuito duplo",un,21900.99,estruturas,,69,36
+CLC03,"Condutor nu de linha, circuito simples",km,80562.69,rede_at,,138,36
+ESC03,"Estrutura de linha, circuito simples",un,18772.72,estruturas,,138,36
+CLC04,"Condutor nu de linha, circuito duplo",km,140712.96,rede_at,,138,36
+ESC04,"Estrutura de linha, circuito duplo",un,25851.01,estruturas,,138,36
+MIC01,Infraestrutura de subestação de pequeno porte,un,359869.72,subestacoes,,34.5,36
+MIC02,Infraestrutura de subestação de médio porte,un,432264.49,subestacoes,,34.5,36
+MIC03,Infraestrutura de subestação de grande porte,un,504659.27,subestacoes,,34.5,36
+TFC01,"Transformador de força 34,5/13,8 kV",MVA,-86.83 * MVA² + 40509.16 * MVA - 24077.25,trafo_forca,3,34.5/13.8,36
+BCC01,Banco de capacitores,Mvar,-622.28 * Mvar² + 73997.89 * Mvar - 9999.72,bancos_capacitores,,13.8,36
+BCC02,Banco de capacitores,Mvar,-700.07 * Mvar² + 83247.63 * Mvar - 11249.68,bancos_capacitores,,34.5,36
+COC01,Conexão de subestação,un,139595.56,conexao,,13.8,36
+COC02,Conexão de subestação,un,158731.05,conexao,,34.5,36

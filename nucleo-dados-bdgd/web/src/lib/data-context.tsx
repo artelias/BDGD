@@ -1,5 +1,6 @@
 "use client";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { Dataset } from "./dataset";
 import type { ConceitoData, FacetData, IndexData, InventarioData, Qualidade } from "./types";
 
@@ -8,6 +9,9 @@ export const DATA_ROOT = `/data/${DATA_BASE}`;
 
 type State = { status: "loading" } | { status: "error"; error: string } | { status: "ready"; ds: Dataset };
 const Ctx = createContext<State>({ status: "loading" });
+
+const RequestIndex = createContext<() => void>(() => {});
+export const useRequestIndex = () => useContext(RequestIndex);
 
 const cache = new Map<string, Promise<unknown>>();
 /** fetch com cache de módulo; falha fechada: sem dados reais, nenhum número é exibido. */
@@ -32,7 +36,12 @@ export function loadSemCache<T>(path: string): Promise<T> {
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: "loading" });
+  const path = usePathname();
+  const [requested, setRequested] = useState(false);
+  const requestIndex = useCallback(() => setRequested(true), []);
+  const needsIndex = !path?.startsWith("/inteligencia-patrimonial") || requested;
   useEffect(() => {
+    if (!needsIndex) return;
     let alive = true;
     load<IndexData>("index.json")
       .then((raw) => {
@@ -41,8 +50,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       })
       .catch((e: Error) => alive && setState({ status: "error", error: e.message }));
     return () => { alive = false; };
-  }, []);
-  return <Ctx.Provider value={state}>{children}</Ctx.Provider>;
+  }, [needsIndex]);
+  return <RequestIndex.Provider value={requestIndex}><Ctx.Provider value={state}>{children}</Ctx.Provider></RequestIndex.Provider>;
 }
 
 export function useData() { return useContext(Ctx); }

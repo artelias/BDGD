@@ -107,6 +107,7 @@ export function Fatores({ indice, e }: { indice: Indice; e: EstadoConf }) {
         </div>
       </div>
 
+      <p><a href="/inteligencia-patrimonial/?aba=qualidade">Consultar as hipóteses patrimoniais HP01 a HP10 e a cobertura dos preços</a></p>
       <div className={s.secaoTopo} style={{ marginTop: 22 }}><h3 className="headline">Hipóteses: o que os dados permitem concluir</h3></div>
       <div className={s.bloco}>
         <p className={s.blocoSub}>Leia primeiro a conclusão. Para ver método, função estatística, intervalos de confiança e valor-p disponível, abra os detalhes de cada hipótese.</p>
