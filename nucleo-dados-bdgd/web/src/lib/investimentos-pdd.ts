@@ -43,7 +43,7 @@ export function csvPdd(s:PddLinha,agente:string):string {
  const cab=["agente","ano","tipo_obra","classe_obra","planejado_moeda_fonte","realizado_moeda_fonte","execucao_pct","registros","unidade_monetaria"];
  const vals=[agente,s.ano,s.tipo,s.classe,s.planejado_centavos===null?"":(s.planejado_centavos/100).toFixed(2).replace(".",","),
  s.realizado_centavos===null?"":(s.realizado_centavos/100).toFixed(2).replace(".",","),
- s.execucao_pct===null?"":s.execucao_pct,s.linhas,"não confirmada no dicionário ANEEL"];
- const quote=(s:string|number)=>'"'+String(s).replaceAll('"','""')+'"';
+ s.ano==="*"||s.execucao_pct===null?"":s.execucao_pct,s.linhas,"não confirmada no dicionário ANEEL"];
+ const quote=(s:string|number)=>{ const val=String(s); return '"' + (/^[=+@\t\r]/.test(val) ? "'" + val : val).replaceAll('"','""') + '"'; };
  return "\uFEFF"+cab.map(quote).join(";")+"\r\n"+vals.map(quote).join(";")+"\r\n";
 }
