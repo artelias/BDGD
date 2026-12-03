@@ -28,6 +28,11 @@ test.describe("NUC-69 — inteligência econômica e investimentos",()=>{
      await expect(p.getByRole("button",{name:"Exportar recorte PDD (CSV)"})).toBeEnabled();
    }
  });
+ test("links antigos da metodologia levam à seção oficial única",async({page})=>{
+   await page.goto("/investimentos/?aba=metodologia");
+   await expect(page).toHaveURL(/\/metodologia\/#economia$/);
+   await expect(page.getByTestId("metodologia-economica")).toBeVisible();
+ });
  test("patrimônio BDGD e BRR sem misturar valores",async({page})=>{
    await page.goto("/investimentos/");
    const p=page.getByTestId("modulo-investimentos");

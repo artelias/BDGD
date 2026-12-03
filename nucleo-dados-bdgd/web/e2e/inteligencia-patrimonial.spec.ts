@@ -35,3 +35,9 @@ async function conferirPiloto(page:Page){
 }
 test("Consulta dos preços e cinco áreas do piloto com metodologia central",async({page})=>conferirPiloto(page));
 test("Consulta dos preços em tela pequena @mobile",async({page})=>conferirPiloto(page));
+
+test("Link legado de metodologia patrimonial abre documentação central",async({page})=>{
+  await page.goto("/inteligencia-patrimonial/?aba=metodologia");
+  await expect(page).toHaveURL(/\/metodologia\/#economia-estoque$/);
+  await expect(page.locator("#economia-estoque")).toBeVisible();
+});

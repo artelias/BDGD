@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { DATA_ROOT, useAsset } from "@/lib/data-context";
 import { downloadText, EmptyState, LoadingBlock } from "@/components/ui/Feedback";
 import { anoPdd, csvPdd, formatarMontanteFonte, selecionarPdd, validarPddIndex,
@@ -57,7 +57,9 @@ function EmptySource({reason}: {reason:string}) {
 
 export function PainelInvestimentos(){
  const params=useSearchParams();
+ const router=useRouter();
  const inicial=params.get("aba");
+ useEffect(() => { if(inicial==="metodologia") router.replace("/metodologia/#economia"); }, [inicial, router]);
  const [aba,setAba]=useState<Aba>(abas.some(x=>x.id===inicial)?inicial as Aba:"visao");
  const [dist,setDist]=useState(6600);
  const [pddAgente,setPddAgente]=useState("brasil");

@@ -1,7 +1,7 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { DATA_ROOT, useAsset } from "@/lib/data-context";
 import { Segmented } from "@/components/ui/Segmented";
 import { LoadingBlock, DataError } from "@/components/ui/Feedback";
@@ -118,7 +118,9 @@ function QualidadePainel(){
 }
 export function Inteligencia(){
   const params=useSearchParams();
+  const router=useRouter();
   const inicial=params.get("aba");
+  useEffect(() => { if(inicial==="metodologia") router.replace("/metodologia/#economia-estoque"); }, [inicial, router]);
   const [aba,setAba]=useState(secoes.some(s=>s.value===inicial)?inicial!:"panorama");
   return <div className={s.page}><header><p className="eyebrow">BDGD · Piloto 2025</p><h1 className="display">Inteligência Patrimonial</h1>
     <p className="lede">Quanto existe na rede, qual parcela da infraestrutura tem custo referencial documentado e o que falta para estimar a expansão? Consulte o estoque BDGD e a cobertura econômica por distribuidora.</p>
