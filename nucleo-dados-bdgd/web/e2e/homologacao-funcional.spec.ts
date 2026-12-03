@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { abrirLegado } from "./previsoes-legado";
 
 const paginas = ["/", "/explorar/", "/matriz/", "/comparar/", "/evolucao/", "/previsoes/", "/metodologia/"];
 const pronto = (p: Page, rota: string) => rota === "/" ? p.getByTestId("kpi-uc") : rota === "/explorar/" ? p.getByTestId("conceito-titulo")
@@ -15,6 +16,7 @@ for (const width of [1440, 1024, 901, 900, 768, 390, 320]) for (const theme of [
     const medidas = [];
     for (const rota of paginas) {
       await page.goto(rota);
+      if (rota === "/previsoes/") await abrirLegado(page);
       await expect(pronto(page, rota)).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       const side = page.locator('aside[aria-label="Navegação principal"]');

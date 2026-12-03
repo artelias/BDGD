@@ -54,7 +54,7 @@ export default function Page() {
           Motor de Expansão Elétrica
         </h1>
         <p className="lede" style={{ marginTop: 12 }}>
-          {v2 ? "Escolha a família, o ativo e a métrica e a distribuidora ou o grupo econômico para comparar os cenários Conservador, Moderado e Agressivo de 2026 a 2030 do Motor V2, com o histórico observado de 2022 a 2025, o modelo usado e a cobertura. As projeções são experimentais e não homologadas; resultados simulados não representam investimentos previstos ou obras necessárias."
+          {v2 ? "Cenários Conservador, Moderado e Agressivo de 2026 a 2030 por ativo, métrica e distribuidora ou grupo, sobre o histórico observado de 2022 a 2025. Simulação experimental, não homologada: não representa investimento previsto nem obra necessária."
             : "Compare, por ativo e métrica física, os cenários Conservador, Moderado e Agressivo de 2026 a 2030, gerados por modelos executados e comparados retrospectivamente sobre 2022–2025 (comparação retrospectiva não é validação científica independente). Resultados simulados não representam investimentos previstos ou obras necessárias."}
         </p>
       </header>
@@ -62,18 +62,27 @@ export default function Page() {
       {v2 ? (
         <>
           <MotorV2Previsoes />
-          <div className="eyebrow" data-testid="previsoes-motor-anterior" style={{ margin: "26px 0 8px" }}>Motor de cenários publicado anteriormente (V1) · números não comparáveis com o Motor V2</div>
-          <CenariosMotor />
+          {/* Release 04/12 (NUC-32/35): o Motor V2 é a experiência central; o V1 e o motor universal continuam disponíveis como
+              legado, recolhidos e rotulados, sem se misturar com o V2 em tabela ou gráfico */}
+          <details data-testid="previsoes-legado" style={{ border: "1px solid var(--hairline)", borderRadius: 12, padding: "13px 16px", margin: "26px 0" }}>
+            <summary data-testid="previsoes-legado-abrir" style={{ cursor: "pointer", fontSize: ".92rem", fontWeight: 630 }}>
+              Motores anteriores (legado): cenários V1 e motor universal · números não comparáveis com o Motor V2
+            </summary>
+            <div className="eyebrow" data-testid="previsoes-motor-anterior" style={{ margin: "16px 0 8px" }}>Motor de cenários publicado anteriormente (V1) · números não comparáveis com o Motor V2</div>
+            <CenariosMotor />
+            <MotorUniversal />
+          </details>
         </>
       ) : (
         <>
           <CenariosMotor />
           <MotorV2Previsoes />
+          <MotorUniversal />
         </>
       )}
-      <MotorUniversal />
       <Patrimonio />
 
+      <Sobre v2={v2}>
       <details style={{ border: "1px solid var(--hairline)", borderRadius: 12, padding: "13px 16px", marginBottom: 26 }}>
         <summary style={{ cursor: "pointer", fontSize: ".88rem", fontWeight: 630 }}>
           Entenda a diferença entre simulação e previsão validada
@@ -139,6 +148,8 @@ export default function Page() {
         </div>
       </section>
 
+      </Sobre>
+
       <footer style={{ borderTop: "1px solid var(--hairline)", paddingTop: 18, display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
         <p className="muted" style={{ fontSize: ".85rem", flex: "1 1 280px", margin: 0 }}>
           Histórico e cenários condicionais aparecem separadamente. Não há previsão estatisticamente validada publicada; nenhum valor é inferido de exemplos ilustrativos.
@@ -148,5 +159,17 @@ export default function Page() {
         </Link>
       </footer>
     </div>
+  );
+}
+
+/** Com o Motor V2 como experiência principal, o texto institucional (escopo, saídas e condições de publicação) fica recolhido para
+ *  não competir com a consulta; com o portão fechado (produção atual), a página continua idêntica à anterior. */
+function Sobre({ v2, children }: { v2: boolean; children: React.ReactNode }) {
+  if (!v2) return <>{children}</>;
+  return (
+    <details data-testid="previsoes-sobre" style={{ border: "1px solid var(--hairline)", borderRadius: 12, padding: "13px 16px", marginBottom: 26 }}>
+      <summary style={{ cursor: "pointer", fontSize: ".92rem", fontWeight: 630 }}>Sobre o motor: escopo, saídas e condições para publicar resultados</summary>
+      <div style={{ marginTop: 16 }}>{children}</div>
+    </details>
   );
 }

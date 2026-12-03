@@ -145,6 +145,12 @@ test("motor v2: laboratório separado do motor publicado, com aviso público, no
   const ordem = await page.evaluate(() => { const v2 = document.querySelector('[data-testid="motor-v2"]'), v1 = document.querySelector('[data-testid="cenarios-motor"]');
     return !!v2 && !!v1 && !!(v2.compareDocumentPosition(v1) & Node.DOCUMENT_POSITION_FOLLOWING); });
   expect(ordem).toBe(true);
+  // release 04/12: o V2 é a experiência central; V1 e motor universal (legado) e o texto institucional ficam recolhidos
+  const aberto = (id: string) => page.getByTestId(id).evaluate((el) => (el as HTMLDetailsElement).open);
+  expect(await aberto("previsoes-legado")).toBe(false);
+  expect(await aberto("previsoes-sobre")).toBe(false);
+  await page.getByTestId("previsoes-legado-abrir").click();
+  expect(await aberto("previsoes-legado")).toBe(true);
   await expect(vis(page, "previsoes-motor-anterior")).toContainText("não comparáveis");
   await expect(vis(page, "motor-v2").getByTestId("motor-v2-distincao")).toContainText("mais abaixo nesta página");
   // o V2 não entra nas tabelas/gráficos do V1 nem o contrário

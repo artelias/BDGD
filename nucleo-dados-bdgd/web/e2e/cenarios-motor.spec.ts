@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { abrirLegado } from "./previsoes-legado";
 
 test.describe("Motor de Expansão — cenários Conservador | Moderado | Agressivo", () => {
   test("seletor de cenários, tabela anual, modelo e exportação reproduzem o produto publicado", async ({ page, request }) => {
     const dados = await (await request.get("/data/previsoes/cenarios-motor.json")).json();
     const m = dados.metricas.find((x: { conceito: string; metrica: string }) => x.conceito === "rede_mt" && x.metrica === "extensao_km");
     await page.goto("/previsoes/");
+    await abrirLegado(page);
     const sec = page.getByTestId("cenarios-motor");
     await sec.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("rede_mt");
     await sec.getByRole("combobox", { name: "Distribuidora ou grupo", exact: true }).selectOption("dist:7019");
@@ -26,6 +28,7 @@ test.describe("Motor de Expansão — cenários Conservador | Moderado | Agressi
 
   test("grupo econômico soma apenas com todas as trajetórias e Coopera não ganha projeção de consumidores", async ({ page }) => {
     await page.goto("/previsoes/");
+    await abrirLegado(page);
     const sec = page.getByTestId("cenarios-motor");
     await sec.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("consumidores");
     await sec.getByRole("combobox", { name: "Distribuidora ou grupo", exact: true }).selectOption("grupo:energisa");
@@ -42,6 +45,7 @@ test.describe("Motor de Expansão — cenários Conservador | Moderado | Agressi
 
   test("métrica bloqueada aparece com motivo e sem números", async ({ page }) => {
     await page.goto("/previsoes/");
+    await abrirLegado(page);
     const sec = page.getByTestId("cenarios-motor");
     await sec.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("reguladores");
     await sec.getByRole("combobox", { name: "Métrica", exact: true }).selectOption("potencia_kva");
