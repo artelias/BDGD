@@ -9,11 +9,11 @@ const carregar = () => lerPrecosDistribuicao(readFileSync(arquivo, "utf8"));
 describe("NUC-55 — planilha oficial SEOP/PA, outubro 2024 (sem BDI)", () => {
   it("contém 11 referências não monetizadas na BDGD, com fonte documental e escopo orçamentário", () => {
     const rows = carregar();
-    expect(rows).toHaveLength(11);
-    expect(rows.filter(x => x.categoria === "postes")).toHaveLength(5);
-    expect(rows.filter(x => x.categoria === "trafo_dist")).toHaveLength(4);
+    expect(rows).toHaveLength(18);
+    expect(rows.filter(x => x.categoria === "postes")).toHaveLength(7);
+    expect(rows.filter(x => x.categoria === "trafo_dist")).toHaveLength(5);
     expect(rows.filter(x => x.categoria === "protecoes")).toHaveLength(1);
-    expect(rows.filter(x => x.categoria === "conjuntos_aereos")).toHaveLength(1);
+    expect(rows.filter(x => x.categoria === "conjuntos_aereos")).toHaveLength(5);
     for (const x of rows) {
       expect(x.mesBase).toBe("2024-10");
       expect(x.unidade).toBe("un");
@@ -41,6 +41,6 @@ describe("NUC-55 — planilha oficial SEOP/PA, outubro 2024 (sem BDI)", () => {
   it("não altera o catálogo legado, que continua com 22 compras e propostas", () => {
     const antigo = resolve(__dirname, "../public/data/2025-12-31/inteligencia-patrimonial/precos-distribuicao.csv");
     expect(lerPrecosDistribuicao(readFileSync(antigo, "utf8"))).toHaveLength(22);
-    expect(carregar().length + 22).toBe(33);
+    expect(carregar().length + 22).toBe(40);
   });
 });
