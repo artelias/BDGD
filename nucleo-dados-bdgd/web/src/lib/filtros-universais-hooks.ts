@@ -39,6 +39,8 @@ export function useInventarios(dists: number[]) {
 
 /** Índice dos cubos territoriais. Ausente (404) = recurso não publicado: as telas voltam às fontes nacionais (falha fechada). */
 export const useIndiceTerritorial = () => useAsset<IndiceTerritorial>("territorial/indice.json");
+/** NUC-46/47: índice das projeções nacionais materializadas (enxuto, ~9 KB); ausente (404) = caminho por DIST. */
+export const useIndiceProjecoes = (ativo: boolean) => useAsset<IndiceProjecoes>(ativo ? "territorial/projecoes/indice.json" : null);
 
 /** Cubos territoriais dos conceitos pedidos, só nas DISTs do recorte, mesclados por conceito (um ConceitoData com o cubo "territorial").
  *
@@ -61,7 +63,7 @@ export function useTerritorial(indice: IndiceTerritorial | undefined, conceitos:
    * de cada DIST (97_projecoes_territoriais.py). Sem projeção que cubra as dimensões pedidas (combinação fora do plano), ou se o
    * arquivo falhar, segue o caminho por DIST. Os números são os mesmos nos dois caminhos (mesma redução e mesma junção). */
   const querP = !!(indice && dists && alvo && manterKey);
-  const ixP = useAsset<IndiceProjecoes>(querP ? "territorial/projecoes/indice.json" : null);
+  const ixP = useIndiceProjecoes(querP);
   const [falhaP, setFalhaP] = useState("");
   const projs = useMemo(() => {
     if (!querP || !ixP.data || falhaP === key) return null;
