@@ -361,7 +361,25 @@
           "escopo": "poste instalado",
           "mes_base": "2025-03",
           "quantidade": 1360,
-          "subtotal_nominal_centavos": 364498187
+          "subtotal_nominal_centavos": 364498187,
+          "itens_precificados": [
+            {
+              "descricao": "Poste de concreto circular · 11 m · 300 daN",
+              "quantidade": 1141,
+              "preco_unitario_centavos": 276665,
+              "subtotal_centavos": 315674765,
+              "origem": "planilha p. 7, itens 9.1.5+9.1.6, unitários com BDI",
+              "url": "https://licitacao.ac.gov.br/cpl/sie/fotos/PARACER%20TECNICO%20-%20LPI%20N%C2%BA%2003%202025%20CEC%2001%20-%20CONCORR%C3%8ANCIA%20ELETR%C3%94NICA%20N%C2%BA%2090086%202025%20SEHURB%20FONPLATA.pdf#page=7"
+            },
+            {
+              "descricao": "Poste de concreto circular · 9 m · 300 daN",
+              "quantidade": 219,
+              "preco_unitario_centavos": 222938,
+              "subtotal_centavos": 48823422,
+              "origem": "planilha p. 7, itens 9.1.1+9.1.2, unitários com BDI",
+              "url": "https://licitacao.ac.gov.br/cpl/sie/fotos/PARACER%20TECNICO%20-%20LPI%20N%C2%BA%2003%202025%20CEC%2001%20-%20CONCORR%C3%8ANCIA%20ELETR%C3%94NICA%20N%C2%BA%2090086%202025%20SEHURB%20FONPLATA.pdf#page=7"
+            }
+          ]
         }
       ],
       "subtotal_postes_unificado_centavos": 364498187,
@@ -1055,14 +1073,42 @@
           "escopo": "fornecimento de equipamento",
           "mes_base": "2025-08",
           "quantidade": 50,
-          "subtotal_nominal_centavos": 11500000
+          "subtotal_nominal_centavos": 11500000,
+          "itens_precificados": [
+            {
+              "descricao": "Poste de concreto duplo T · 9 m · 300 daN",
+              "quantidade": 50,
+              "preco_unitario_centavos": 230000,
+              "subtotal_centavos": 11500000,
+              "origem": "p. 54, item 92",
+              "url": "https://www-storage.voxtecnologia.com.br/?f=334&i=publicado_107153_2025-08-29_557c929fdb8fc7807234325245d439e4.pdf&m=sigpub.publicacao#page=54"
+            }
+          ]
         },
         {
           "municipio": "2507507",
           "escopo": "fornecimento de equipamento",
           "mes_base": "2025-03",
           "quantidade": 13886,
-          "subtotal_nominal_centavos": 1875180000
+          "subtotal_nominal_centavos": 1875180000,
+          "itens_precificados": [
+            {
+              "descricao": "Poste de concreto duplo T · 11 m · 300 daN · tipo B",
+              "quantidade": 12886,
+              "preco_unitario_centavos": 130000,
+              "subtotal_centavos": 1675180000,
+              "origem": "PDF p. 97, item 9.6, composição antes de BDI; documento assinado em 27/08/2025",
+              "url": "https://www.cinep.pb.gov.br/portal/wp-content/uploads/2025/09/03.-PROPOSTA-DE-PRECO-CONSTRUPAV-PARTE-II.pdf#page=97"
+            },
+            {
+              "descricao": "Poste de concreto duplo T · 12 m · 600 daN · tipo B",
+              "quantidade": 1000,
+              "preco_unitario_centavos": 200000,
+              "subtotal_centavos": 200000000,
+              "origem": "PDF p. 97, item 9.5, composição antes de BDI; documento assinado em 27/08/2025",
+              "url": "https://www.cinep.pb.gov.br/portal/wp-content/uploads/2025/09/03.-PROPOSTA-DE-PRECO-CONSTRUPAV-PARTE-II.pdf#page=97"
+            }
+          ]
         }
       ],
       "subtotal_postes_unificado_centavos": null,
