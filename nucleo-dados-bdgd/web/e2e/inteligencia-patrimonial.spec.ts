@@ -1,0 +1,26 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function conferirPiloto(page:Page){
+  const urls:string[]=[];
+  page.on("request",r=>urls.push(new URL(r.url()).pathname));
+  await page.goto("/inteligencia-patrimonial/");
+  await expect(page.getByText("R$ 3.644.981,87",{exact:true})).toBeVisible();
+  expect(urls.some(u=>u.endsWith("/index.json") || u.includes("/catalogo/"))).toBe(false);
+  await page.getByRole("radio",{name:"Catálogo",exact:true}).click();
+  await page.getByRole("searchbox").fill("75 kVA");
+  const item=page.locator("details").filter({hasText:"17.560,50"}).first();
+  await item.locator("summary").click();
+  await expect(item.getByRole("link")).toHaveAttribute("href",/diariomunicipal/);
+  await page.getByRole("radio",{name:"Comparador",exact:true}).click();
+  await page.getByLabel("Categoria de ativo").selectOption("rede_mt");
+  await expect(page.getByRole("cell",{name:"N/D",exact:true}).first()).toBeVisible();
+  await page.getByRole("radio",{name:"Evolução",exact:true}).click();
+  await expect(page.getByRole("cell",{name:"1.109.992",exact:true})).toBeVisible();
+  await page.getByRole("radio",{name:"Infraestrutura e qualidade"}).click();
+  await expect(page.getByRole("cell",{name:"HP10"})).toBeVisible();
+  await page.getByRole("radio",{name:"Metodologia",exact:true}).click();
+  await expect(page.getByRole("link",{name:"PRORET"})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+}
+test("Consulta dos preços e seis áreas do piloto",async({page})=>conferirPiloto(page));
+test("Consulta dos preços em tela pequena @mobile",async({page})=>conferirPiloto(page));

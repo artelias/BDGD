@@ -128,3 +128,19 @@ def escrever_catalogo(destino, metas, cache):
     with pq.ParquetWriter(destino, SCHEMA, compression="zstd") as writer:
         while lote := list(islice(it, 2048)):
             writer.write_table(pa.Table.from_pylist(lote, schema=SCHEMA))
+
+
+if __name__ == "__main__":
+    import argparse
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from .fontes import adquirir
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--cache", type=Path, required=True)
+    p.add_argument("--saida", type=Path, default=HERE / "dados/catalogo_precos_referenciais.parquet")
+    args = p.parse_args()
+    args.saida.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=args.saida.parent) as tmp:
+        arquivo = Path(tmp) / "catalogo.parquet"
+        escrever_catalogo(arquivo, adquirir(args.cache), args.cache)
+        arquivo.replace(args.saida)

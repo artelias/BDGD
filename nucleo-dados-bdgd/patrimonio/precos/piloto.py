@@ -4,6 +4,7 @@ import gzip
 import json
 from decimal import Decimal
 from pathlib import Path
+from .hipoteses import hipoteses_piloto
 
 import duckdb
 
@@ -113,6 +114,7 @@ def executar(memoria=768):
     qualidade = """select c.*,2025 ano,p.subtotal,p.base,p.escopo from continuidade c join por_empresa p using(dist) order by dist"""
     salvar("patrimonio_dec_fec",qualidade)
     publicar("qualidade",linhas(db,qualidade))
+    publicar("hipoteses", hipoteses_piloto())
     publicar_catalogo(db)
     db.close()
 
@@ -136,7 +138,7 @@ def publicar_catalogo(db):
         shards[str(i)] = colunas
         g["arquivo"] = i
     payload = json.dumps(shards, ensure_ascii=False, separators=(",",":"), default=float).encode()
-    gravar(DADOS / "catalogo_web.json.gz", gzip.compress(payload,mtime=0))
+    gravar(RAIZ / "web/data-patrimonio/catalogo_web.json.gz", gzip.compress(payload,mtime=0))
     publicar("catalogo",grupos)
 
 

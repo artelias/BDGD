@@ -29,6 +29,7 @@ export function CommandMenu({ open, onClose, trigger }: { open: boolean; onClose
       { key: "p-evo", group: "Páginas", label: "Evolução histórica", href: "/evolucao/", icon: FileText, kw: "historico 2022 2023 2024 serie" },
       { key: "p-cmp", group: "Páginas", label: "Comparador", href: "/comparar/", icon: FileText, kw: "comparar a b" },
       { key: "p-exp", group: "Páginas", label: "Explorar ativos", href: "/explorar/", icon: FileText, kw: "filtros facetas entidades dda tuc" },
+      { key: "p-patrimonio", group: "Páginas", label: "Inteligência Patrimonial", href: "/inteligencia-patrimonial/", icon: FileText, kw: "preços ativos reposição capital patrimônio" },
       { key: "p-met", group: "Páginas", label: "Metodologia e qualidade", href: "/metodologia/", icon: FileText, kw: "fontes qa" },
       { key: "p-prev", group: "Páginas", label: "Previsões — cenários condicionais", href: "/previsoes/", icon: FileText, kw: "cenarios simulacao 2026 2030 backtest" },
     ];
