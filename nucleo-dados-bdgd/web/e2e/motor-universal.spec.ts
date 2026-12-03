@@ -1,12 +1,14 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
+import { abrirLegado } from "./previsoes-legado";
 const catalog = JSON.parse(readFileSync("../etl/bdgd2025/config/conceitos_2025.json", "utf8"));
 
 test("motor universal: carga sob demanda, catálogo inteiro, diagnóstico e exportação", async ({ page }) => {
   let requests = 0;
   page.on("request", (r) => { if (r.url().includes("motor-universal-resumo")) requests++; });
   await page.goto("/previsoes/");
+  await abrirLegado(page);
   await expect(page.getByRole("heading", { name: "Cenários de expansão por métrica física" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Explorar cenários 2026–2030" })).toHaveCount(0);   // painel retirado (PR #21)
   expect(requests).toBe(0);
@@ -30,6 +32,7 @@ test("motor universal: carga sob demanda, catálogo inteiro, diagnóstico e expo
 
 test("@iphone motor universal: categorias, filtros, dados ausentes e acessibilidade", async ({ page }, info) => {
   await page.goto("/previsoes/");
+  await abrirLegado(page);
   await page.getByText("Explorar experimentos do motor universal", { exact: true }).click();
   const section = page.getByTestId("motor-universal");
   await expect(section.getByTestId("motor-universal-cobertura")).toBeVisible();
@@ -48,6 +51,7 @@ test("@iphone motor universal: categorias, filtros, dados ausentes e acessibilid
 test("motor universal: falha de contrato mostra erro em vez de números", async ({ page }) => {
   await page.route("**/motor-universal-resumo.json.gz", (route) => route.fulfill({ json: { previsao_validada: true } }));
   await page.goto("/previsoes/");
+  await abrirLegado(page);
   await page.getByText("Explorar experimentos do motor universal", { exact: true }).click();
   await expect(page.getByTestId("motor-universal").getByRole("alert")).toContainText("Contrato do motor universal inválido");
   await expect(page.getByTestId("motor-universal").getByRole("combobox")).toHaveCount(0);
@@ -56,6 +60,7 @@ test("motor universal: falha de contrato mostra erro em vez de números", async 
 
 test("motor universal: denominadores e potência sem histórico ficam explícitos no desktop", async ({ page }, info) => {
   await page.goto("/previsoes/");
+  await abrirLegado(page);
   await page.getByText("Explorar experimentos do motor universal", { exact: true }).click();
   const section = page.getByTestId("motor-universal");
   await expect(section.getByTestId("motor-universal-universo")).toContainText("3.306 combinações esperadas");
@@ -71,6 +76,7 @@ test("motor universal: denominadores e potência sem histórico ficam explícito
 
 test("@iphone motor universal: tabela de cobertura acessível sem alargar a página", async ({ page }, info) => {
   await page.goto("/previsoes/");
+  await abrirLegado(page);
   await page.getByText("Explorar experimentos do motor universal", { exact: true }).click();
   const section = page.getByTestId("motor-universal");
   await expect(section.getByTestId("motor-universal-universo")).toContainText("1.102 bloqueadas");

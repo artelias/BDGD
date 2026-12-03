@@ -10,9 +10,11 @@ import { fmt, fmtCompact, toCSV } from "@/lib/format";
 import { useInventarioNacional, type InventarioNacional } from "@/lib/filtros-universais-hooks";
 import type { FiltroUniversal } from "@/lib/filtros-universais";
 import type { InventarioData } from "@/lib/types";
-import { ESPECIAL, METRICAS, NAO_ADITIVAS, recorteLista, TITULO, type Tipo } from "./InventarioObjetos";
+import { ESPECIAL, METRICAS as METRICAS_INV, NAO_ADITIVAS, recorteLista, TITULO, type Tipo } from "./InventarioObjetos";
 import s from "./explorar.module.css";
 
+/** só ativos associados (contagens, km, kVA): atributos do próprio objeto, como a área do polígono (NUC-48), não entram */
+const METRICAS = METRICAS_INV.filter((x): x is [string, string, "itens" | "km" | "kVA"] => x[2] === "itens" || x[2] === "km" || x[2] === "kVA");
 /** Campo do inventário que corresponde à categoria dos cartões (Propriedade da SUB, tensão nominal de CTMT/CTAT). */
 const CAMPO_CATEGORIA: Partial<Record<Tipo, string>> = { sub: "pos", ctmt: "ten_nom", ctat: "ten_nom" };
 const medidaDe = (un: string) => (un === "km" ? "extensao_km" : un === "kVA" ? "potencia_kva" : "quantidade") as "extensao_km" | "potencia_kva" | "quantidade";

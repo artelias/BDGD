@@ -10,6 +10,7 @@ import { formatarPBruto, interpretarHipotese } from "@/lib/confiabilidade/hipote
 import type { Fatores as DadosFatores, Hipotese } from "@/lib/confiabilidade/tipos";
 import type { EstadoConf } from "@/lib/confiabilidade/estado";
 import type { Indice } from "@/lib/confiabilidade/tipos";
+import { HipotesesCluster } from "./HipotesesCluster";
 import s from "./conf.module.css";
 
 const f2 = (v: number | null | undefined) => (v === null || v === undefined ? "N/D" : `${v > 0 ? "+" : ""}${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
@@ -107,6 +108,7 @@ export function Fatores({ indice, e }: { indice: Indice; e: EstadoConf }) {
         </div>
       </div>
 
+      <p><a href="/inteligencia-patrimonial/?aba=qualidade">Consultar as hipóteses patrimoniais HP01 a HP10 e a cobertura dos preços</a></p>
       <div className={s.secaoTopo} style={{ marginTop: 22 }}><h3 className="headline">Hipóteses: o que os dados permitem concluir</h3></div>
       <div className={s.bloco}>
         <p className={s.blocoSub}>Leia primeiro a conclusão. Para ver método, função estatística, intervalos de confiança e valor-p disponível, abra os detalhes de cada hipótese.</p>
@@ -115,6 +117,8 @@ export function Fatores({ indice, e }: { indice: Indice; e: EstadoConf }) {
         </div>
         <p className={s.nota}><Info size={13} aria-hidden />“Compatível” não significa causa comprovada. “Inconclusiva” não significa rejeitada. O valor-p bruto, isoladamente, não decide o veredito ajustado.</p>
       </div>
+
+      <HipotesesCluster ind={e.ind} hipoteses={d.hipoteses} />
 
       {!alvo ? <EmptyState title={`Sem resultados para ${I}`}>A amostra não foi suficiente para este indicador.</EmptyState> : <>
         <div className={s.secaoTopo} style={{ marginTop: 22 }}><h3 className="headline">Associações com o {I} anual</h3></div>

@@ -40,6 +40,8 @@ export function useEstadoConf(anos: number[]) {
       grupo: grupo && /^[a-z0-9_]+$/.test(grupo) ? grupo : null,
       dist: inteiro(q.get("dist")), conj: inteiro(q.get("conj")),
       a: lerLado(q.get("a")), b: lerLado(q.get("b")),
+      /** NUC-45: referência automática escolhida no seletor Empresa B (cluster = perfil estatístico; ideal = B real de evolução) */
+      bref: (q.get("bref") === "cluster" ? "cluster" : q.get("bref") === "ideal" ? "ideal" : null) as "cluster" | "ideal" | null,
       set: (p: Record<string, string | number | null>, push = false) => patch(Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v === null ? null : String(v)])), push),
     };
   }, [q, patch, anos]);

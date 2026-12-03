@@ -51,6 +51,28 @@ def main():
                 for c, i in ix.items():
                     if isinstance(r[i], (int, float)) and not isinstance(r[i], bool):
                         ref[c] = ref.get(c, 0) + r[i]
+        # NUC-48: atributos geométricos calculados offline (94_area_objetos.py) entram como coluna, pela chave (DIST, código)
+        attr = WEB / "inventario" / "atributos" / f"{tipo}.json"
+        if attr.exists():
+            at = json.loads(attr.read_text(encoding="utf-8"))
+            nome_col = at["campos"][2]
+            val = {(r[0], str(r[1])): r[2] for r in at["rows"]}
+            ic = cols.index("chave") + 1
+            cols.append(nome_col)
+            for r in rows:
+                r.append(val.get((r[0], str(r[ic]))))
+        # NUC-49: município espacial (96_municipio_espacial.py): nome "Município (UF)" e fração (área ou km), pela chave (DIST, código)
+        for sufixo, colunas in (("municipio", ["mun_espacial", "mun_espacial_fracao"]), ("municipio_atendido", ["mun_atendido", "mun_atendido_fracao"])):
+            mun = WEB / "inventario" / "atributos" / f"{tipo}_{sufixo}.json"
+            if mun.exists():
+                mu = json.loads(mun.read_text(encoding="utf-8"))
+                nomes = mu.get("nomes", {})
+                val = {(r[0], str(r[1])): (nomes.get(r[2], r[2]) if r[2] else None, r[3]) for r in mu["rows"]}
+                ic = cols.index("chave") + 1
+                cols += colunas
+                for r in rows:
+                    v = val.get((r[0], str(r[ic])), (None, None))
+                    r += [v[0], v[1]]
         dists = sorted({r[0] for r in rows})
         dump(WEB / "inventario" / "nacional" / f"{tipo}.json", {"versao": VERSAO, "tipo": tipo, "cols": ["dist", *cols], "dists": dists, "rows": rows})
         # reconciliacao coluna a coluna com os arquivos por DIST

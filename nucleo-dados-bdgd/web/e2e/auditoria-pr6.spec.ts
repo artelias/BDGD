@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { abrirLegado } from "./previsoes-legado";
 
 
 async function baixar(link: import("@playwright/test").Locator, page: import("@playwright/test").Page) {
@@ -19,6 +20,7 @@ test("auditoria: painel principal oferece todas as distribuidoras com série e m
   const dados = (await (await request.get("/data/previsoes/cenarios-motor.json")).json()) as Produto;
   const m = dados.metricas.find((x) => x.conceito === "alimentadores" && x.metrica === "quantidade")!;
   await page.goto("/previsoes/");
+  await abrirLegado(page);
   await expect(page.getByRole("region", { name: "Explorar cenários 2026–2030" })).toHaveCount(0);   // painel retirado (PR #21)
   const p = principal(page);
   await p.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("alimentadores");
@@ -40,6 +42,7 @@ test("auditoria: CSV do painel principal reproduz histórico, cenários publicad
   const m = dados.metricas.find((x) => x.conceito === "rede_bt" && x.metrica === "extensao_km")!;
   const d = Object.keys(m.series).find((x) => m.series[x].moderado && m.series[x].hist.length === 4)!;
   await page.goto("/previsoes/");
+  await abrirLegado(page);
   const p = principal(page);
   await p.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("rede_bt");
   await p.getByRole("combobox", { name: "Distribuidora ou grupo", exact: true }).selectOption(`dist:${d}`);
@@ -88,6 +91,7 @@ test("auditoria: gráfico do painel principal não corta rótulos de grandes est
   const m = dados.metricas.find((x) => x.conceito === "consumidores" && x.metrica === "quantidade")!;
   const maior = Object.entries(m.series).filter(([, x]) => x.moderado).sort((a, b) => b[1].moderado![4] - a[1].moderado![4])[0][0];
   await page.goto("/previsoes/");
+  await abrirLegado(page);
   const p = principal(page);
   await p.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("consumidores");
   await p.getByRole("combobox", { name: "Distribuidora ou grupo", exact: true }).selectOption(`dist:${maior}`);
@@ -105,6 +109,7 @@ test("auditoria: gráfico do painel principal não corta rótulos de grandes est
 test("auditoria: falha do arquivo de cenários é explícita e não produz zero", async ({ page }) => {
   await page.route("**/data/previsoes/cenarios-motor.json", (r) => r.fulfill({ status: 503, body: "Indisponível" }));
   await page.goto("/previsoes/");
+  await abrirLegado(page);
   await expect(principal(page).getByRole("alert")).toContainText("Não foi possível carregar os cenários do motor");
   await expect(principal(page).getByRole("button", { name: "Tentar novamente" })).toBeVisible();
   await expect(principal(page).getByRole("link", { name: /Exportar série/ })).toHaveCount(0);
@@ -119,6 +124,7 @@ for (const tema of ["light", "dark"] as const) {
     for (const largura of [320, 390, 768]) {
       await page.setViewportSize({ width: largura, height: 844 });
       await page.goto("/previsoes/");
+      await abrirLegado(page);
       await expect(principal(page).getByRole("radiogroup", { name: "Cenário" })).toBeVisible();
       await expect(page.getByRole("region", { name: "Explorar cenários 2026–2030" })).toHaveCount(0);
       await expect(page.getByRole("heading", { name: "Motor de Expansão Elétrica", exact: true })).toHaveCount(1);
@@ -140,6 +146,7 @@ for (const tema of ["light", "dark"] as const) {
 
 test("auditoria: retorno de Previsões abre o Panorama", async ({ page }) => {
   await page.goto("/previsoes/");
+  await abrirLegado(page);
   await page.getByRole("link", { name: "Explorar dados observados" }).click();
   await expect(page.getByRole("heading", { name: "Panorama Brasil" })).toBeVisible();
 });

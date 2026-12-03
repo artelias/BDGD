@@ -90,6 +90,34 @@ export function fmtDate(iso: string): string {
   return `${d}/${m}/${y}`;
 }
 
+/** Área física/geográfica não é contagem nem comprimento: suporta decimais com unidade própria.
+ * A origem publica SUB em m² (1 casa) e CONJ em km² (até 6 casas para não virar zero visual). */
+const nfAreaM2 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
+const nfAreaKm2 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 6 });
+export function fmtAreaObjeto(v: number | null | undefined, unidade: "m²" | "km²"): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return ND;
+  return (unidade === "m²" ? nfAreaM2 : nfAreaKm2).format(v);
+}
+
+/** Unidades exibidas por objeto de infraestrutura (inventário e indicadores). */
+export type UnidadeObjeto = "itens" | "UC" | "municípios" | "km" | "kVA" | "m²" | "km²" | "%" | `${string}/${string}`;
+const nfPct = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
+const nfRazao = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
+const nfRazaoPeq = new Intl.NumberFormat(LOCALE, { maximumSignificantDigits: 3 });
+
+/** Valor de um objeto na sua unidade, sem a unidade. Área NÃO é contagem (NUC-48/65): delega a fmtAreaObjeto (m² com a casa
+ *  publicada, km² sem virar zero visual); nulo -> N/D, nunca zero. Percentual chega como fração (0..1). Razões pequenas (< 1) mantêm 3
+ *  algarismos significativos para não virarem "0,00". Contagens continuam inteiras (fracionária = erro de contrato). */
+export function fmtMedida(v: number | null | undefined, un: UnidadeObjeto): string {
+  if (v === null || v === undefined || Number.isNaN(v)) return ND;
+  if (un === "m²" || un === "km²") return fmtAreaObjeto(v, un);
+  if (un === "km") return fmt(v, "extensao_km");
+  if (un === "kVA") return fmt(v, "potencia_kva");
+  if (un === "%") return `${nfPct.format(v * 100)}%`;
+  if (un.includes("/")) return v !== 0 && Math.abs(v) < 1 ? nfRazaoPeq.format(v) : nfRazao.format(v);
+  return fmt(v, "quantidade");
+}
+
 export function fmtArea(km2: number | null | undefined) {
   if (km2 === null || km2 === undefined) return ND;
   return `${nf0.format(km2)} km²`;

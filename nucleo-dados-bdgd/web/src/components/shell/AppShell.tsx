@@ -8,7 +8,7 @@ import { Brand, BrandMark } from "@/components/ui/Brand";
 import { Button } from "@/components/ui/Button";
 import { Tip } from "@/components/ui/Feedback";
 import { useModalFocus } from "@/components/ui/useModalFocus";
-import { useData } from "@/lib/data-context";
+import { useData, useRequestIndex } from "@/lib/data-context";
 import { fmtDate } from "@/lib/format";
 import { useStoredValue } from "@/lib/hooks";
 import { motorV2Habilitado, ROTA_LABORATORIO, rotuloModoV2 } from "@/lib/motor-v2";
@@ -23,6 +23,7 @@ const NAV: NavItem[] = [
   { href: "/evolucao/", label: "Evolução histórica", short: "Evolução", icon: History, mobileMore: true },
   { href: "/comparar/", label: "Comparador", short: "Comparar", icon: GitCompareArrows },
   { href: "/explorar/", label: "Explorar ativos", short: "Explorar", icon: Layers3 },
+  { href: "/inteligencia-patrimonial/", label: "Inteligência Patrimonial", short: "Patrimônio", icon: Layers3, mobileMore: true },
   { href: "/confiabilidade/", label: "Confiabilidade", icon: Activity, mobileMore: true },
 ];
 const TABS = NAV.filter((n) => !n.mobileMore);
@@ -35,7 +36,7 @@ const NAV2: NavItem[] = [
   // só numa build de homologação: em produção o laboratório não aparece na navegação (a rota mostra apenas o portão)
   ...(motorV2Habilitado() ? [{ href: ROTA_LABORATORIO, label: "Motor V2", short: "Motor V2", icon: FlaskConical, tag: rotuloModoV2() }] : []),
 ];
-const TITLES: Record<string, string> = { "/": "Panorama Brasil", "/matriz/": "Matriz nacional", "/evolucao/": "Evolução histórica", "/comparar/": "Comparador", "/explorar/": "Explorar ativos", "/metodologia/": "Metodologia e qualidade", "/previsoes/": "Previsões", "/laboratorio-motor-v2/": "Laboratório Motor V2", "/design/": "Sistema de componentes" };
+const TITLES: Record<string, string> = { "/inteligencia-patrimonial/": "Inteligência Patrimonial", "/": "Panorama Brasil", "/matriz/": "Matriz nacional", "/evolucao/": "Evolução histórica", "/comparar/": "Comparador", "/explorar/": "Explorar ativos", "/metodologia/": "Metodologia e qualidade", "/previsoes/": "Previsões", "/laboratorio-motor-v2/": "Laboratório Motor V2", "/design/": "Sistema de componentes" };
 
 /** O sistema define apenas a aparência inicial. Cada clique alterna o tema VISÍVEL,
  * nunca percorre um terceiro estado "system" que poderia parecer um clique sem efeito. */
@@ -64,6 +65,7 @@ function isActive(path: string, href: string) {
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname() || "/";
   const data = useData();
+  const requestIndex = useRequestIndex();
   const [collapsedRaw, setCollapsedRaw] = useStoredValue("nucleo-bdgd-sidebar", "0");
   const collapsed = collapsedRaw === "1";
   const [scrolled, setScrolled] = useState(false);
@@ -87,11 +89,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName);
-      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) { e.preventDefault(); setMore(false); setCmd(true); }
+      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) { e.preventDefault(); setMore(false); requestIndex(); setCmd(true); }
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, []);
+  }, [requestIndex]);
 
   const toggle = () => setCollapsedRaw(collapsed ? "0" : "1");
   const rel = data.status === "ready" ? data.ds.raw.release : null;
@@ -145,7 +147,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className={s.mobileOnly} style={{ display: "inline-flex" }}><BrandMark size={20} /></span>
           <span className={s.topTitle}>{TITLES[path] ?? "Núcleo de Dados da BDGD"}</span>
           <span className={s.topSpacer} />
-          <button ref={searchTrigger} className={s.search} onClick={() => setCmd(true)} aria-label="Buscar distribuidora, grupo ou entidade" data-testid="open-search">
+          <button ref={searchTrigger} className={s.search} onClick={() => { requestIndex(); setCmd(true); }} aria-label="Buscar distribuidora, grupo ou entidade" data-testid="open-search">
             <Search size={15} aria-hidden /><span className={s.searchText}>Buscar distribuidora, grupo ou entidade</span><span className={s.kbd}>⌘K</span>
           </button>
           <span className={s.basePill} title={rel ? `Release ${rel.release_id}` : undefined}>

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { abrirLegado } from "./previsoes-legado";
 
 const paginas = [
   ["/", "Panorama Brasil"], ["/explorar/", "Explorar ativos"], ["/matriz/", "Matriz Nacional"],
@@ -51,7 +52,7 @@ test("QA: marca cabe na lateral e estados atuais são explicados", async ({ page
 });
 
 test("@iphone QA: Mais fecha com Escape, restaura foco e fecha no item atual", async ({ page }) => {
-  await page.goto("/previsoes/");
+  await page.goto("/previsoes/"); await abrirLegado(page);
   const mais = page.getByRole("button", { name: "Mais", exact: true });
   await mais.click();
   const dialog = page.getByRole("dialog", { name: "Mais opções" });
@@ -130,7 +131,7 @@ test("@iphone QA: matriz sem resultados não exporta um total vazio", async ({ p
 });
 
 test("@iphone QA: cenários permitem filtros e exportam a seleção no celular", async ({ page }) => {
-  await page.goto("/previsoes/");
+  await page.goto("/previsoes/"); await abrirLegado(page);
   const section = page.getByTestId("cenarios-motor");
   await section.getByRole("combobox", { name: "Ativo", exact: true }).selectOption("rede_mt");
   await section.getByRole("combobox", { name: "Distribuidora ou grupo", exact: true }).selectOption("dist:7019");
@@ -171,6 +172,7 @@ for (const dispositivo of ["desktop", "iphone"] as const) {
         page.on("response", (r) => { if (r.url().includes("/data/") && r.status() >= 400) falhas.push(`${r.status()} ${r.url()}`); });
         const inicio = Date.now();
         await page.goto(rota);
+        if (rota === "/previsoes/") await abrirLegado(page);
         await expect(conteudo(page).getByRole("heading", { name: titulo, exact: true })).toBeVisible();
         // Espera pelo dado efetivo da página; h1 sozinho não comprova a carga.
         const alvo = rota === "/" ? page.getByTestId("kpi-uc") : rota === "/explorar/" ? page.getByTestId("conceito-titulo")

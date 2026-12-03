@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirLegado } from "./previsoes-legado";
 
 // Inventário de observação. O coletor não aprova controles: a matriz cruza
 // os nomes observados com ações e asserções executadas em outros testes.
@@ -23,6 +24,7 @@ const states = [
 ];
 for (const [route, ready] of states) test(`inventário observado ${route}`, async ({ page }, info) => {
   await page.goto(route);
+  if (route === "/previsoes/") await abrirLegado(page);
   await expect(page.getByTestId(ready)).toBeVisible();
   const rows = await controles(page, route);
   const extra = page.getByTestId("mais-caracteristicas");

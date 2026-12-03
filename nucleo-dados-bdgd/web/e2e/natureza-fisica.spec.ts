@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { abrirLegado } from "./previsoes-legado";
 
 /** Auditoria visual do contrato de natureza física nos três produtos públicos: contagens (clientes, transformadores) aparecem sempre
  *  inteiras em gráfico, tooltip, tabela e CSV exportado; extensão (km) e potência (kVA) mantêm decimais. Os valores esperados vêm do
@@ -35,6 +36,8 @@ for (const caso of CASOS) {
     for (const v of traj) expect(caso.contagem ? Number.isInteger(v) : true).toBe(true);
 
     await page.goto("/previsoes/");
+
+    await abrirLegado(page);
     const sec = page.getByTestId("cenarios-motor");
     await sec.getByRole("combobox", { name: "Ativo", exact: true }).selectOption(caso.conceito);
     await sec.getByRole("combobox", { name: "Métrica", exact: true }).selectOption(caso.metrica);
@@ -92,12 +95,14 @@ test("cenários exploratórios: painel retirado da página (PR #21), produto pre
     for (const v of [...(s[5] as number[]), ...(s[6] as number[])]) expect(Number.isInteger(v), `contagem ${s[0]}/${s[2]}: ${v}`).toBe(true);
   }
   await page.goto("/previsoes/");
+  await abrirLegado(page);
   await expect(page.getByTestId("cenarios-motor")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Explorar cenários 2026–2030" })).toHaveCount(0);
 });
 
 test("motor universal — contagens inteiras na tabela e no JSON exportado; extensão e potência com decimais", async ({ page }) => {
   await page.goto("/previsoes/");
+  await abrirLegado(page);
   await page.getByText("Explorar experimentos do motor universal", { exact: true }).click();
   const sec = page.getByTestId("motor-universal");
   await expect(sec.getByTestId("motor-universal-cobertura")).toBeVisible();

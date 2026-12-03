@@ -47,7 +47,7 @@ export const ESSENCIAIS: Record<string, string[]> = {
   consumidores: ["nivel", "classe", "situacao", "area", "fases"],
   geradores: ["nivel", "situacao", "fases"],
   iluminacao: ["lampada", "area", "situacao"],
-  redes: ["nivel", "fases", "area", "instalacao"],
+  redes: ["nivel", "fases", "area", "instalacao", "bitola"],
   ramais: ["fases", "area", "instalacao"],
   transformadores: ["tipo", "a1", "fases", "area", "potencia_nominal"],
   seccionamento: ["a1", "fases", "nivel", "area"],
