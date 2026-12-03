@@ -31,7 +31,7 @@ export function MotorV2Previsoes() {
     <MotorV2 naPrevisoes />
     <p className={s.limite} data-testid="motor-v2-chamada">
       Mesmas projeções em página dedicada: <Link href={ROTA_LABORATORIO} data-testid="motor-v2-link-laboratorio">abrir no Laboratório Motor V2</Link>.
-      O motor de cenários publicado anteriormente aparece abaixo, separado; os números dos dois motores não são intercambiáveis.
+      O motor de cenários publicado anteriormente continua abaixo, recolhido como legado; os números dos dois motores não são intercambiáveis.
     </p>
   </>;
 }
