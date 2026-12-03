@@ -21,7 +21,7 @@ import { fmt, ND, toCSV } from "@/lib/format";
 import { useStoredValue } from "@/lib/hooks";
 import { escreverColunas, filtraDists, lerColunas, type ColunaEstado } from "@/lib/matriz";
 import {
-  codigoUniversal, descreverFonte, opcoesCoerentes, distsComMunicipio, distsDaInfra, distsTerritoriais, LIMPAR_UNIVERSAL, MAX_DISTS_INFRA, planoUniversal, podarInfra, resolverPlano,
+  codigoUniversal, descreverFonte, opcoesCoerentes, distsComMunicipio, distsDaInfra, distsTerritoriais, LIMPAR_UNIVERSAL, MAX_DISTS_RELACOES, planoUniversal, podarInfra, resolverPlano,
   type Plano, type Resolucao,
 } from "@/lib/filtros-universais";
 import { useFiltroUniversal, useIndiceTerritorial, useInventarios, useRelacoes, useTerritorial } from "@/lib/filtros-universais-hooks";
@@ -86,10 +86,13 @@ function MatrizReady({ ds }: { ds: Dataset }) {
   const distsRecorte = useMemo(() => distsTerritoriais(u, indice), [u, indice]);
   // os códigos de infraestrutura são próprios de cada DIST: lista os da seleção de distribuidoras, das DISTs dos elementos já escolhidos
   // ou, com município escolhido, das DISTs que atendem o município (pelo cubo territorial)
-  const escopoInfra = distSel.length ? distSel : infraDists ? [...infraDists] : u.municipio.length && distsRecorte ? [...distsRecorte].sort((a, b) => a - b) : [];
-  const relacoes = useRelacoes(indice, escopoInfra.length <= MAX_DISTS_INFRA ? escopoInfra : []);
+  // NUC-38: a barra lista os elementos de TODAS as DISTs da seleção (ou do Brasil) pelo índice nacional; as relações (opções
+  // coerentes) vêm só das DISTs envolvidas na seleção; inventários por DIST só das donas dos elementos escolhidos
+  const escopoInfra = useMemo(() => (distSel.length ? distSel : ds.dists.map((d) => d.dist)), [distSel, ds]);
+  const distsRel = useMemo(() => (distsRecorte ? [...distsRecorte].filter((d) => !distSel.length || distSel.includes(d)).sort((a, b) => a - b) : []), [distsRecorte, distSel]);
+  const relacoes = useRelacoes(indice, distsRel.length <= MAX_DISTS_RELACOES ? distsRel : []);
   const coerentes = useMemo(() => (relacoes.data.length ? opcoesCoerentes(relacoes.data, u) : undefined), [relacoes.data, u]);
-  const inventarios = useInventarios([...(escopoInfra.length <= MAX_DISTS_INFRA ? escopoInfra : []), ...(infraDists ?? [])]);
+  const inventarios = useInventarios(infraDists ? [...infraDists] : []);
   const planos = useMemo(() => {
     const m = new Map<string, Plano>();
     if (!universal) return m;
@@ -279,9 +282,7 @@ function MatrizReady({ ds }: { ds: Dataset }) {
         <Button variant="primary" onClick={exportCSV} disabled={rows.length === 0 || cols.length === 0 || !recortesProntos} data-testid="matriz-csv"><Download size={15} /> CSV</Button>
       </div>
 
-      <FiltrosUniversais ds={ds} u={u} onChange={setU} onLimpar={limparU} escopoInfra={escopoInfra} inventarios={inventarios.data} carregandoInv={inventarios.loading} testId="matriz-universal"
-        coerentes={coerentes} territorial={!!indice}
-        motivoInfra="Escolha um município ou até 12 distribuidoras no filtro Distribuidoras para listar subestações, alimentadores e conjuntos (os códigos são próprios de cada distribuidora)." />
+      <FiltrosUniversais ds={ds} u={u} onChange={setU} onLimpar={limparU} escopoInfra={escopoInfra} testId="matriz-universal" coerentes={coerentes} territorial={!!indice} />
       {universal && (
         <div className={fu.aviso} role="status" data-testid="matriz-universal-status">
           <Info size={14} aria-hidden />

@@ -31,8 +31,11 @@ export const CAMPO_NIVEL: Record<NivelInfra, string> = { sub: "SUB", ctmt: "CTMT
 export const AREAS = [{ code: "UB", label: "Urbana" }, { code: "NU", label: "Não urbana" }] as const;
 /** baldes técnicos do inventário: registros sem código, sem o campo ou com código sem cadastro. Contam na reconciliação, nunca são opção. */
 export const CHAVES_TECNICAS = new Set(["SEM_CODIGO", "NA", "SEM_VINCULO", "AMBIGUO"]);
-/** limite de distribuidoras para listar elementos de infraestrutura (os códigos são próprios de cada DIST) */
-export const MAX_DISTS_INFRA = 12;
+/** NUC-38: NÃO é mais limite funcional. Até este número de DISTs o cubo territorial é carregado completo (todas as características
+ *  disponíveis); acima dele, é carregado de forma progressiva e reduzido às dimensões em uso (Brasil e grupos grandes). */
+export const LIMIAR_CUBO_COMPLETO = 12;
+/** relações SUB × CTMT × CONJ × MUN carregadas só para as DISTs envolvidas na seleção (opções coerentes), até este número */
+export const MAX_DISTS_RELACOES = 40;
 
 const CODIGO = /^[0-9A-Za-z_.-]{1,40}$/;
 const lista = (s: string | null | undefined) => (s ? s.split(",").map((x) => x.trim()).filter(Boolean) : []);
@@ -54,6 +57,12 @@ export function escreverUniversal(u: Partial<FiltroUniversal>): Record<string, s
   return out;
 }
 export const LIMPAR_UNIVERSAL: Record<string, null> = Object.fromEntries(Object.values(PARAMS_UNIVERSAIS).map((p) => [p, null]));
+
+/** NUC-38: código que pode ir ao recorte universal (estado u_area/u_mun). Categorias técnicas das características (não informado,
+ *  sem vínculo, não se aplica, ambíguo) continuam filtros da característica do ativo, nunca do recorte universal. */
+export function codigoUniversalValido(dim: "area" | "municipio", code: string): boolean {
+  return dim === "area" ? AREAS.some((a) => a.code === code) : /^\d{7}$/.test(code);
+}
 
 export const universalAtivo = (u: FiltroUniversal) => (Object.keys(PARAMS_UNIVERSAIS) as DimUniversal[]).some((k) => u[k].length > 0);
 export const niveisAtivos = (u: FiltroUniversal) => NIVEIS.filter((n) => u[n].length > 0);
@@ -186,6 +195,39 @@ export function mesclarTerritorial(partes: ConceitoTerritorialArquivo[]): Concei
     cubos: { [CUBO_TERRITORIAL]: { dims, entidades: [...entidades].sort(), rows } },
     ...(lacunas.length ? { cobertura_incompleta: lacunas } : {}),
   };
+}
+
+/** NUC-38: reduz o arquivo territorial de uma DIST às dimensões `manter` (na ordem do arquivo), somando as medidas por grupo com a
+ *  MESMA regra do motor de cubos (lib/cubo.ts): nulo em qualquer linha do grupo -> nulo (N/D, nunca soma parcial); -1 (medida não se
+ *  aplica à entidade) não soma nem gera N/D, e um grupo só com -1 continua -1. Qualquer filtro ou agrupamento sobre as dimensões
+ *  mantidas dá exatamente o mesmo resultado que no arquivo completo. */
+export function reduzirTerritorial(x: ConceitoTerritorialArquivo, manter: string[]): ConceitoTerritorialArquivo {
+  const c = x.cubos[CUBO_TERRITORIAL];
+  const dims = c.dims.filter((d) => manter.includes(d));
+  if (dims.length === c.dims.length) return x;
+  const pos = dims.map((d) => c.dims.indexOf(d));
+  const nm = c.rows.length ? c.rows[0].length - c.dims.length : x.medidas.length;
+  const grupos = new Map<string, Array<number | null>>();
+  type Acc = number | null | undefined;
+  const somar = (acc: Acc, v: number | null): Acc => (v === -1 ? (acc === undefined ? -1 : acc) : acc === undefined || acc === -1 ? v : acc === null || v === null ? null : acc + v);
+  const usados = dims.map(() => new Set<number>());
+  for (const r of c.rows) {
+    const k = pos.map((p) => r[p] as number);
+    const kk = k.join(",");
+    let g = grupos.get(kk);
+    if (!g) { g = [...k, ...new Array<number | null>(nm).fill(undefined as unknown as null)]; grupos.set(kk, g); k.forEach((v, i) => usados[i].add(v)); }
+    for (let j = 0; j < nm; j++) g[dims.length + j] = somar(g[dims.length + j] as Acc, r[c.dims.length + j] as number | null) as number | null;
+  }
+  // reindexa os valores só com os códigos usados (memória proporcional ao que fica)
+  const valores: Record<string, string[]> = {}, rotulos: Record<string, Record<string, string>> = {};
+  const novo = dims.map((d, i) => {
+    const vs = [...usados[i]].sort((a, b) => a - b);
+    valores[d] = vs.map((v) => x.valores[d][v]);
+    rotulos[d] = Object.fromEntries(valores[d].filter((code) => x.rotulos[d]?.[code] !== undefined).map((code) => [code, x.rotulos[d][code]]));
+    return new Map(vs.map((v, j) => [v, j]));
+  });
+  const rows = [...grupos.values()].map((g) => [...g.slice(0, dims.length).map((v, i) => novo[i].get(v as number)!), ...g.slice(dims.length).map((v) => (v === undefined ? null : v))]);
+  return { ...x, valores, rotulos, cubos: { [CUBO_TERRITORIAL]: { dims, entidades: c.entidades, rows } } };
 }
 
 /** DISTs que contêm o recorte universal (infraestrutura: donas dos códigos; município: com registro atribuído). null = sem recorte por DIST. */

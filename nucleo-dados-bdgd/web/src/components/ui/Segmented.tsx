@@ -6,7 +6,7 @@ import s from "./ui.module.css";
 export interface SegOption<T extends string> { value: T; label: string; disabled?: boolean; title?: string }
 
 /** Controle segmentado com indicador que desliza fisicamente até a opção escolhida (setas do teclado navegam). */
-export function Segmented<T extends string>({ options, value, onChange, label, size }: { options: SegOption<T>[]; value: T; onChange: (v: T) => void; label: string; size?: "sm" }) {
+export function Segmented<T extends string>({ options, value, onChange, label, size, testId }: { options: SegOption<T>[]; value: T; onChange: (v: T) => void; label: string; size?: "sm"; testId?: string }) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   const onKey = (e: KeyboardEvent) => {
@@ -19,7 +19,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, s
     requestAnimationFrame(() => ref.current?.querySelector<HTMLButtonElement>(`[data-v="${n.value}"]`)?.focus());
   };
   return (
-    <div ref={ref} className={s.seg} role="radiogroup" aria-label={label} onKeyDown={onKey} style={size === "sm" ? { padding: 2 } : undefined}>
+    <div ref={ref} className={s.seg} role="radiogroup" aria-label={label} onKeyDown={onKey} data-testid={testId} style={size === "sm" ? { padding: 2 } : undefined}>
       {options.map((o) => {
         const on = o.value === value;
         return (

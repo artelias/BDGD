@@ -16,7 +16,7 @@ const idx = ler<IndexData>("index.json");
 const cat = idx.conceitos!;
 const dists = idx.distribuidoras.map((d) => d.dist);
 const inventarios: Record<number, InventarioData> = Object.fromEntries(
-  readdirSync(resolve(BASE, "inventario")).map((f) => [Number(f.replace(".json", "")), ler<InventarioData>(`inventario/${f}`)]));
+  readdirSync(resolve(BASE, "inventario")).filter((f) => /^\d+\.json$/.test(f)).map((f) => [Number(f.replace(".json", "")), ler<InventarioData>(`inventario/${f}`)]));
 const conceitos = new Map<string, ConceitoData>();
 const conceito = (id: string) => { if (!conceitos.has(id)) conceitos.set(id, ler<ConceitoData>(`conceitos/${id}.json`)); return conceitos.get(id)!; };
 const U = (p: Partial<FiltroUniversal>): FiltroUniversal => ({ ...UNIVERSAL_VAZIO, ...p });

@@ -90,10 +90,75 @@ def expr_infra(D, d, ent, frm, campo, cad):
     return f"'{d}:' || {norm}"
 
 
+UC_UG = {"UCBT": "BT", "UCMT": "MT", "UCAT": "AT", "UGBT": "BT", "UGMT": "MT", "UGAT": "AT"}
+VIAS = {}   # dist -> {via: medidores}
+
+
+def vincula_medidores(D, F):
+    """NUC-38: o medidor (EQME) nao tem SUB/CTMT/CONJ/MUN/ARE_LOC proprios; o vinculo oficial e o campo EQME.UC_UG
+    (unidade consumidora ou geradora medida). Territorio do medidor = territorio da UC/UG apontada, pela mesma funcao
+    link() do ETL (uma linha por codigo; atributo divergente entre registros do mesmo codigo -> AMBIGUO; codigo sem
+    cadastro -> SEM_VINCULO). Sem o campo UC_UG o vinculo fica NA (nao se aplica), como antes. Contagem inalterada
+    (LEFT JOIN numa tabela deduplicada por codigo; a reconciliacao por fonte continua obrigatoria)."""
+    if not F.get("medidores") or "UC_UG" not in D.cols("EQME"):
+        return
+    # mesma semantica de C.link() (count(DISTINCT x) = 1 -> o valor; 0 ou > 1 -> AMBIGUO; nulos ignorados), escrita com min/max
+    # (equivalente e sem count DISTINCT) e restrita aos codigos que algum medidor aponta: nas DISTs com milhoes de UCs o
+    # count(DISTINCT) de 5 atributos transbordava a memoria. Verificado identico ao link() na DIST 7019.
+    attrs = ["ARE_LOC", "MUN", "CTMT", "SUB", "CONJ"]
+    alvo = [e for e in UC_UG if D.tem(e)]
+    def uniao(chave):
+        return " UNION ALL ".join(f"SELECT {chave} k, " + ", ".join(f"{D.c(e, a)} AS {a.lower()}" for a in attrs) + f" FROM v_{e} s" for e in alvo)
+    agg = ", ".join(f"CASE WHEN min({a.lower()}) = max({a.lower()}) THEN min({a.lower()}) ELSE '{C.AMB}' END {a.lower()}" for a in attrs)
+    tem_pac = "PAC" in D.cols("EQME")
+    pac_me = "coalesce(trim(CAST(PAC AS VARCHAR)), '')" if tem_pac else "''"
+    # pares (UC_UG, PAC) dos medidores; tabelas comuns no banco em arquivo (transbordam para o disco)
+    D.con.execute(f"CREATE OR REPLACE TABLE me_alvo AS SELECT DISTINCT trim(CAST(UC_UG AS VARCHAR)) k, {pac_me} pac FROM v_EQME")
+    # 1) vinculo principal: EQME.UC_UG = COD_ID da UC/UG
+    D.con.execute(f"CREATE OR REPLACE TABLE me_uc AS SELECT u.* FROM ({uniao('trim(CAST(s.COD_ID AS VARCHAR))')}) u SEMI JOIN (SELECT DISTINCT k FROM me_alvo) a ON a.k = u.k")
+    D.con.execute(f"CREATE OR REPLACE TABLE lk_uc AS SELECT k, {agg} FROM me_uc GROUP BY k")
+    # 2) reserva (NUC-38): so para medidores cujo UC_UG nao casa, o ponto de acoplamento oficial EQME.PAC = PAC da UC/UG,
+    #    classificado (PAC_UNICO / PAC_CONCORDANTE / PAC_AMBIGUO) e publicado em separado na auditoria.
+    #    Necessario onde os codigos UC_UG e COD_ID foram pseudonimizados de forma incompativel (ex.: DISTs 43, 46 e 5370);
+    #    PAC compartilhado por UCs com atributos diferentes -> AMBIGUO (mesma regra); sem casamento -> SEM_VINCULO.
+    pacs = [e for e in alvo if "PAC" in D.cols(e)]
+    if tem_pac and pacs:
+        uni_pac = " UNION ALL ".join(f"SELECT trim(CAST(s.PAC AS VARCHAR)) k, trim(CAST(s.COD_ID AS VARCHAR)) uc, " + ", ".join(f"{D.c(e, a)} AS {a.lower()}" for a in attrs) + f" FROM v_{e} s" for e in pacs)
+        D.con.execute(f"""CREATE OR REPLACE TABLE me_pac AS SELECT u.* FROM ({uni_pac}) u
+            SEMI JOIN (SELECT DISTINCT pac FROM me_alvo WHERE pac <> '' AND k NOT IN (SELECT k FROM lk_uc)) a ON a.pac = u.k""")
+        # n_uc = UCs/UGs distintas no ponto de acoplamento: 1 -> PAC_UNICO; > 1 com TODOS os atributos territoriais iguais ->
+        # PAC_CONCORDANTE (território inequívoco, UC não única); qualquer atributo divergente -> PAC_AMBIGUO (atributo = AMBIGUO)
+        D.con.execute(f"CREATE OR REPLACE TABLE lk_pac AS SELECT k, count(DISTINCT uc) n_uc, {agg} FROM me_pac GROUP BY k")
+    else:
+        D.con.execute("CREATE OR REPLACE TABLE lk_pac AS SELECT NULL::VARCHAR k, 0 n_uc, " + ", ".join(f"NULL::VARCHAR {a.lower()}" for a in attrs) + " WHERE false")
+    concorda = " AND ".join(f"p.{a.lower()} <> '{C.AMB}'" for a in attrs)
+    via_sql = (f"CASE WHEN c.k IS NOT NULL THEN 'UC_UG' WHEN p.k IS NOT NULL AND p.n_uc = 1 THEN 'PAC_UNICO' "
+               f"WHEN p.k IS NOT NULL AND {concorda} THEN 'PAC_CONCORDANTE' WHEN p.k IS NOT NULL THEN 'PAC_AMBIGUO' ELSE 'SEM_VINCULO' END")
+    # modo estrito (BDGD_PAC_SOMENTE_UNICO=1): só o PAC com uma única UC/UG atribui território; os demais ficam sem vínculo
+    aceita_pac = "p.n_uc = 1" if os.environ.get("BDGD_PAC_SOMENTE_UNICO") == "1" else "true"
+    D.con.execute(f"""CREATE OR REPLACE TABLE lk_me AS SELECT a.k, a.pac, {via_sql} via,
+        {", ".join(f"CASE WHEN c.k IS NOT NULL THEN c.{a.lower()} WHEN p.k IS NOT NULL AND {aceita_pac} THEN p.{a.lower()} END {a.lower()}" for a in attrs)}
+        FROM me_alvo a LEFT JOIN lk_uc c ON c.k = a.k LEFT JOIN lk_pac p ON p.k = a.pac""")
+    D.con.execute("DROP TABLE IF EXISTS me_uc; DROP TABLE IF EXISTS me_pac; DROP TABLE me_alvo")
+    # contagem de medidores por via de vinculo (auditoria NUC-38)
+    via = dict(D.con.execute(f"SELECT u.via, count(*) FROM v_EQME s LEFT JOIN lk_me u ON u.k = trim(CAST(s.UC_UG AS VARCHAR)) AND u.pac = {pac_me.replace('PAC', 's.PAC')} GROUP BY 1").fetchall())
+    VIAS[D.d] = via
+    ent, _frm, where, dmap, meds = F["medidores"][0]
+    dmap = {**dmap, "municipio": C.lk("mun"), "area": C.lk("are_loc")}
+    F["medidores"] = [(ent, f"v_EQME s LEFT JOIN lk_me u ON u.k = trim(CAST(s.UC_UG AS VARCHAR)) AND u.pac = {pac_me.replace('PAC', 's.PAC')}", where, dmap, meds)]
+
+
 def processa(d, K, con, conceitos_web, pedidos):
     D = C.Dist(d, con)
-    C.prepara(D, K)
+    if pedidos and pedidos <= {"medidores"}:
+        # caminho enxuto (NUC-38): a fonte de medidores nao usa a regra UC v3 nem as instalacoes (lk_*) do prepara(); fontes() so
+        # consulta a contagem de ucu, que vai vazia. A contagem de medidores e a mesma (reconciliada abaixo contra v_EQME).
+        con.execute("CREATE OR REPLACE TEMP TABLE ucu AS SELECT NULL::VARCHAR cod WHERE false")
+        con.execute("CREATE OR REPLACE TEMP TABLE pot AS SELECT NULL::VARCHAR cod, NULL::DOUBLE pot WHERE false")
+    else:
+        C.prepara(D, K)
     F = C.fontes(D)
+    vincula_medidores(D, F)
     cads = {c: cadastro(D, c.upper()) for c in ("sub", "ctmt", "conj")}
     saida, qa = {}, []
     for cid, fs in F.items():
@@ -146,11 +211,18 @@ def processa(d, K, con, conceitos_web, pedidos):
     return saida, qa
 
 
+def grava_qa(rec, todos_qa):
+    with open(rec, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(todos_qa[0].keys()) if todos_qa else ["dist"])
+        w.writeheader(); w.writerows(todos_qa)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--saida", required=True)
     ap.add_argument("--dists", default="", help="lista de DIST; vazio = todas com _OK em proc/")
     ap.add_argument("--conceitos", default="")
+    ap.add_argument("--pular-existentes", action="store_true", help="NUC-38: retoma uma execucao interrompida (mantem a reconciliacao ja gravada)")
     a = ap.parse_args()
     out = pathlib.Path(a.saida) / "territorial"
     out.mkdir(parents=True, exist_ok=True)
@@ -158,16 +230,33 @@ def main():
     K = E.Conhecimento()
     ds = sorted((p.parent.name.split("=")[1] for p in C.PROC.glob("DIST=*/_OK")), key=int)
     if a.dists:
-        ds = [d for d in ds if d in a.dists.split(",")]
+        pedidas = a.dists.split(",")
+        ds = sorted([d for d in ds if d in pedidas], key=pedidas.index)
     pedidos = set(filter(None, a.conceitos.split(",")))
     th, mem = os.environ.get("BDGD_DUCKDB_THREADS", "2"), os.environ.get("BDGD_DUCKDB_MEM", "2GB")
     todos_qa, falhas = [], 0
+    rec = out / "reconciliacao.csv"
+    if a.pular_existentes and rec.exists():
+        with open(rec, encoding="utf-8") as fh:
+            todos_qa = [{**r, "ok": r["ok"] == "True"} for r in csv.DictReader(fh)]
+        feitos = {r["dist"] for r in todos_qa}
+        ds = [d for d in ds if d not in feitos or not all((out / c / f"{d}.json").exists() for c in (pedidos or []))]
+    # NUC-38: so medidores -> banco DuckDB em arquivo temporario (tabelas grandes de UC/UG transbordam para o disco em vez de
+    # estourar o limite de memoria de 1 GB); o arquivo e apagado ao fim de cada DIST
+    enxuto = bool(pedidos) and pedidos <= {"medidores"}
     for d in ds:
         t0 = time.time()
-        con = duckdb.connect()
-        con.execute(f"SET threads={th}; SET memory_limit='{mem}'; SET temp_directory='{(C.R / 'tmp_duckdb').as_posix()}'")
-        saida, qa = processa(int(d), K, con, conceitos_web, pedidos)
-        con.close()
+        tmpdb = C.R / "tmp_duckdb" / f"nuc38_{d}.duckdb"
+        tmpdb.parent.mkdir(exist_ok=True)
+        con = duckdb.connect(str(tmpdb)) if enxuto else duckdb.connect()
+        con.execute(f"SET threads={th}; SET memory_limit='{mem}'; SET temp_directory='{(C.R / 'tmp_duckdb').as_posix()}'; SET preserve_insertion_order=false")
+        try:
+            saida, qa = processa(int(d), K, con, conceitos_web, pedidos)
+        finally:
+            con.close()
+            if enxuto:
+                for f in (tmpdb, tmpdb.with_suffix(".duckdb.wal")):
+                    f.unlink(missing_ok=True)
         for cid, obj in saida.items():
             (out / cid).mkdir(exist_ok=True)
             (out / cid / f"{d}.json").write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -175,9 +264,20 @@ def main():
         f = sum(1 for x in qa if not x["ok"])
         falhas += f
         print(f"DIST {d}: {len(saida)} conceitos, {f} divergencias, {time.time() - t0:.0f}s", flush=True)
-    with open(out / "reconciliacao.csv", "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(todos_qa[0].keys()) if todos_qa else ["dist"])
-        w.writeheader(); w.writerows(todos_qa)
+        grava_qa(rec, todos_qa)   # a cada DIST: uma interrupcao nao perde a reconciliacao ja feita
+        if int(d) in VIAS:
+            vf = out / "vias_medidores.csv"
+            linhas_v = {}
+            if vf.exists():
+                with open(vf, encoding="utf-8") as fh:
+                    linhas_v = {r["dist"]: r for r in csv.DictReader(fh)}
+            v = VIAS[int(d)]
+            linhas_v[str(d)] = {"dist": str(d), "uc_ug": v.get("UC_UG", 0), "pac_unico": v.get("PAC_UNICO", 0), "pac_concordante": v.get("PAC_CONCORDANTE", 0),
+                                "pac_ambiguo": v.get("PAC_AMBIGUO", 0), "sem_vinculo": v.get("SEM_VINCULO", 0) + v.get(None, 0)}
+            campos_v = ["dist", "uc_ug", "pac_unico", "pac_concordante", "pac_ambiguo", "sem_vinculo"]
+            with open(vf, "w", newline="", encoding="utf-8") as fh:
+                w = csv.DictWriter(fh, fieldnames=campos_v); w.writeheader(); w.writerows({k: r.get(k, "") for k in campos_v} for r in linhas_v.values())
+    grava_qa(rec, todos_qa)
     print(f"reconciliacao: {len(todos_qa)} linhas, {falhas} divergentes -> {out / 'reconciliacao.csv'}")
     sys.exit(1 if falhas else 0)
 

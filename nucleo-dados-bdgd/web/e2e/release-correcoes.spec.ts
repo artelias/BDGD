@@ -102,6 +102,7 @@ test.describe("Motor V2 (homologação): previsão parcial explícita e contagem
     const ix = await (await request.get("/data/motor-v2/indice.json")).json();
     const o = ix.objetivos.find((x: { objetivo: string; metrica: string }) => x.objetivo === "postes" && x.metrica === "quantidade");   // métrica inicial
     await page.goto("/laboratorio-motor-v2/");
+    await vis(page, "motor-v2-contexto").locator("summary").first().click();   // NUC-35: cobertura nacional recolhida (conteúdo preservado)
     const c = vis(page, "motor-v2-completude-nacional");
     await expect(c).toContainText(`${o.completude_cenarios.COMPLETA} com os três cenários`);
     await expect(c).toContainText(`${o.completude_cenarios.PARCIAL} parciais`);

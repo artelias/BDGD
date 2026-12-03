@@ -53,7 +53,8 @@ def nome_infra(dist, nivel, chave):
     return chave
 
 
-indice = {"versao": "territorial-2025-12-31/1", "data_base": "2025-12-31",
+# /2 (NUC-38): medidores com SUB/CTMT/CONJ/MUN/ARE_LOC da UC/UG medida (campo oficial EQME.UC_UG); demais conceitos inalterados
+indice = {"versao": "territorial-2025-12-31/2", "data_base": "2025-12-31",
           "fonte": "staging_parquet BDGD 2025 (ANEEL) -> gera_cubo_territorial.py (regra de 77_conceitos.fontes()) -> 90_territorial_web.py",
           "conceitos": {}, "municipios": {}, "bytes": 0}
 mun_dists, relacoes = {}, {}

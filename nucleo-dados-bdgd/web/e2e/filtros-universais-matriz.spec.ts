@@ -46,9 +46,8 @@ test.describe("NUC-25 — recorte universal na Matriz Nacional", () => {
     await expect(page.getByTestId("matriz-universal-chips")).toContainText("SE FLORESTA");
     await expect.poll(() => total(page, "trafo_dist")).toBe(Number(FLORESTA[colSub("trafo_dist")]));
     expect(await total(page, "consumidores")).toBe(Number(FLORESTA[colSub("consumidores")]));
-    // medidores (EQME) não têm SUB nem instalação vinculada: N/D com motivo, nunca zero
-    await expect(page.getByTestId("total-medidores")).toHaveText("N/D");
-    await expect(page.locator('[data-dist="26"] [data-col="medidores"]')).toHaveAttribute("title", /não identifica subestação/);
+    // NUC-38: medidores (EQME) herdam a subestação da UC/UG medida (campo oficial EQME.UC_UG): valor = cubo territorial
+    expect(await total(page, "medidores")).toBe(somaTerr("medidores", 26, { sub: [SUB] }));
     await expect(page.locator("[data-dist]")).toHaveCount(1);
   });
 
@@ -113,7 +112,7 @@ test.describe("NUC-25 — recorte universal na Matriz Nacional", () => {
     expect(txt.split(/\r?\n/)[0]).toMatch(/,recorte_universal,fonte_recorte$/);
     expect(txt).toContain(`u_sub=${SUB}`);
     expect(txt).toContain("cubo territorial por distribuidora (vínculo de cada registro: SUB)");
-    expect(txt).toMatch(/medidores.*não identifica subestação/);
+    expect(txt).toMatch(/medidores/);
   });
 
   test("critério 1: município + subestação + alimentador + conjunto + urbano, depois filtro do transformador", async ({ page }) => {
@@ -151,11 +150,12 @@ test.describe("NUC-25 — recorte universal na Matriz Nacional", () => {
     await expect(page.locator('[data-dist="31"]')).toBeVisible();
   });
 
-  test("sem distribuidoras escolhidas, os seletores de infraestrutura ficam desabilitados com explicação", async ({ page }) => {
+  test("NUC-38: sem distribuidoras escolhidas, os seletores de infraestrutura listam o Brasil inteiro pelo índice nacional", async ({ page }) => {
     await page.goto("/matriz/?ativos=trafo_dist");
-    await expect(page.getByTestId("matriz-universal-sub")).toBeDisabled();
-    await expect(page.getByTestId("matriz-universal-ctmt")).toBeDisabled();
-    await expect(page.getByTestId("matriz-universal-conj")).toBeDisabled();
+    for (const n of ["sub", "ctmt", "conj"]) await expect(page.getByTestId(`matriz-universal-${n}`)).toBeEnabled();
+    await page.getByTestId("matriz-universal-sub").click();
+    await expect(page.getByRole("dialog").last()).toContainText(/subestações de \d+ distribuidoras/);
+    await page.keyboard.press("Escape");
   });
 
   test("acessibilidade da barra de recorte universal", async ({ page }) => {

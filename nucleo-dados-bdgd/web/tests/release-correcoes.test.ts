@@ -126,9 +126,13 @@ describe("contagens físicas publicadas são inteiras em todos os produtos", () 
     const cols: string[] = ix.fatos.cols;
     for (const r of ix.fatos.rows) cols.forEach((c, i) => { if (c.startsWith("quantidade")) inteiro(r[i], `fatos ${c}`); });
     const contagem = (c: string) => !/_km$|_kva$|^chave$|^nome$|^ten_nom$/.test(c);
-    for (const f of readdirSync("public/data/2025-12-31/inventario")) {
+    // por DIST e, desde a NUC-38, o inventário nacional por tipo (mesmas linhas, com a coluna dist): contagens inteiras nos dois
+    const arquivos = [...readdirSync("public/data/2025-12-31/inventario").filter((f) => /^\d+\.json$/.test(f)),
+      ...readdirSync("public/data/2025-12-31/inventario/nacional").map((f) => `nacional/${f}`)];
+    for (const f of arquivos) {
       const inv = json(`public/data/2025-12-31/inventario/${f}`);
-      for (const t of Object.values(inv) as { cols: string[]; rows: unknown[][] }[])
+      const tabelas = (f.startsWith("nacional/") ? [{ cols: inv.cols, rows: inv.rows }] : Object.values(inv)) as { cols: string[]; rows: unknown[][] }[];
+      for (const t of tabelas)
         for (const r of t.rows) t.cols.forEach((c, i) => { if (contagem(c)) inteiro(r[i], `inventário ${f} ${c}`); });
     }
     for (const f of readdirSync("public/data/2025-12-31/conceitos")) {
