@@ -5,7 +5,9 @@ import { EmptyState, LoadingBlock } from "@/components/ui/Feedback";
 import { Picker } from "@/components/ui/Picker";
 import { useRecurso } from "@/lib/confiabilidade/dados";
 import { nomeGrupo, useClusters } from "@/lib/confiabilidade/clusters";
+import type { EstadoConf } from "@/lib/confiabilidade/estado";
 import type { Hipotese, Indicador } from "@/lib/confiabilidade/tipos";
+import { LinkMetodologia } from "./LinkMetodologia";
 import s from "./conf.module.css";
 
 type Veredito = "COMPATIVEL" | "NAO_SUSTENTADA" | "INCONCLUSIVA" | "SEM_DADOS" | "AMOSTRA_INSUFICIENTE";
@@ -35,7 +37,7 @@ const ic = (x?: [number, number] | null) => (x ? `${f2(x[0])} a ${f2(x[1])}` : "
 const p = (v?: number | null) => (v === null || v === undefined ? "N/D" : v < 0.001 ? "< 0,001" : v.toLocaleString("pt-BR", { maximumFractionDigits: 3 }));
 
 /** NUC-44 — mesmas hipóteses da análise nacional, dentro de cada grupo de contexto, com inferência do efeito AJUSTADO (versão 2). */
-export function HipotesesCluster({ ind, hipoteses }: { ind: Indicador; hipoteses: Hipotese[] }) {
+export function HipotesesCluster({ ind, hipoteses, e }: { ind: Indicador; hipoteses: Hipotese[]; e?: EstadoConf }) {
   const cl = useClusters();
   const hp = useRecurso<ProdutoHip>("clusters/hipoteses.json");
   const [g, setG] = useState<string>("1");
@@ -51,7 +53,7 @@ export function HipotesesCluster({ ind, hipoteses }: { ind: Indicador; hipoteses
       <div className={s.secaoTopo}><h3 className="headline" id="hc-titulo">Hipóteses por grupo de contexto</h3><span className={s.espaco} />
         <Picker label="Grupo" compact value={g} width={420} testId="hc-grupo" onChange={setG} options={grupos.map((x) => ({ value: String(x.id), label: nomeGrupo(cl.dados, x.id), meta: `${x.conjuntos_2024} conj.` }))} /></div>
       <div className={`${s.bloco} ${s.rolagem}`}>
-        <p className={s.blocoSub}>Efeito ajustado pelo contexto, dentro do grupo escolhido. IC 95% e p por bootstrap de distribuidoras inteiras (conjuntos e anos da mesma empresa reamostrados juntos); q ajustado por Benjamini–Hochberg sobre {hp.dados.comparacoes} comparações hipótese × grupo. Inferência formal só com ≥ {hp.dados.minimos.conjunto_anos} conjunto-anos e ≥ {hp.dados.minimos.distribuidoras} distribuidoras.</p>
+        <p className={s.blocoSub}>Efeito ajustado pelo contexto, dentro do grupo escolhido; q corrigido por Benjamini–Hochberg para as {hp.dados.comparacoes} comparações. {e && <LinkMetodologia e={e} secao="conf-met-hipoteses">Critérios estatísticos →</LinkMetodologia>}</p>
         {!linhas.length ? <EmptyState title="Sem hipóteses deste indicador no grupo">Nenhuma hipótese de {ind.toUpperCase()} foi calculada para este grupo.</EmptyState> : (
           <table className={s.tabela} data-testid="hc-tabela">
             <thead><tr><th scope="col">Hipótese</th><th scope="col">Conclusão no grupo</th><th scope="col">Amostra</th><th scope="col">Efeito ajustado (IC 95%)</th><th scope="col">Dentro da distribuidora (IC 95%)</th><th scope="col">q ajustado · p</th><th scope="col">Nacional</th></tr></thead>

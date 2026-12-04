@@ -35,6 +35,12 @@ SEMENTE = 20261202
 ALFA = 0.05
 MARGEM_EQUIV = 0.10   # |correlação parcial| abaixo disso é tratada como desprezível, desde que o IC95 inteiro caiba na faixa
 H7_VARS = ("relig_por_100km", "tlcd_por_100km", "km_mt_por_alim", "uc_por_alim")
+# Vereditos da versão 1 (hipoteses-cluster-1, publicada em 8e8acf9: Spearman bruto). Referência FIXA de proveniência: não pode ser
+# lida do hipoteses.json em disco, senão cada reexecução troca a "versão 1" pelo resultado da execução anterior.
+_V1 = {1: "IIIINICI", 2: "IICIIICC", 3: "IIIIIICI", 4: "ICIIIICC", 5: "ICCIIICI"}
+_V1_HIP = ("H1", "H2", "H3", "H4", "H5", "H5b", "H6a", "H6b")
+VEREDITOS_V1 = {(g, h): {"C": "COMPATIVEL", "I": "INCONCLUSIVA", "N": "NAO_SUSTENTADA"}[v]
+                for g, cod in _V1.items() for h, v in zip(_V1_HIP, cod)}
 
 
 def bh(ps):
@@ -98,11 +104,6 @@ def executar(B=500):
     prod = json.loads((DADOS / "clusters" / "clusters.json").read_text(encoding="utf-8"))
     nac = json.loads((DADOS / "fatores.json").read_text(encoding="utf-8"))
     nac_parcial = {(a["alvo"], x["variavel"]): x.get("parcial") for a in nac["alvos"] for x in a["associacoes"]}
-    anterior = {}
-    p_ant = DADOS / "clusters" / "hipoteses.json"
-    if p_ant.exists():
-        for r in json.loads(p_ant.read_text(encoding="utf-8")).get("resultados", []):
-            anterior[(r["grupo"], r["hipotese"])] = r.get("veredito")
     rng = np.random.default_rng(SEMENTE)
     grupos = [x["id"] for x in prod["grupos"] if x["id"] > 0]
     for l in linhas:
@@ -141,7 +142,7 @@ def executar(B=500):
         if r.get("veredito") in ("SEM_DADOS", "AMOSTRA_INSUFICIENTE"):
             continue
         r["veredito"] = veredito2(r, sinais[r["hipotese"]])
-        r["veredito_versao_1"] = anterior.get((r["grupo"], r["hipotese"]))
+        r["veredito_versao_1"] = VEREDITOS_V1.get((r["grupo"], r["hipotese"]))
     # interação grupo × variável: Wald sobre os parciais dos grupos formais com covariância por bootstrap CONJUNTO de distribuidoras
     interacoes = []
     for hid, enun, var, ind, sinal in E.HIPOTESES:

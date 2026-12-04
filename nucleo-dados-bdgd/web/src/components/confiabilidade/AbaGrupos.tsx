@@ -8,6 +8,7 @@ import { COR_GRUPO, nf, razao, useClusters, useConjuntosCluster, useEvolucao, us
 import type { EstadoConf } from "@/lib/confiabilidade/estado";
 import type { Indice } from "@/lib/confiabilidade/tipos";
 import { GruposComparaveis } from "./GruposComparaveis";
+import { LinkMetodologia } from "./LinkMetodologia";
 import s from "./conf.module.css";
 
 /* NUC-43 (homologação de 03/12: "não encontrei os clusters") — aba própria "Grupos comparáveis", com rota direta
@@ -122,7 +123,7 @@ export function AbaGrupos({ indice, e }: { indice: Indice; e: EstadoConf }) {
       </div>
 
       <GruposComparaveis indice={indice} e={e} grupos={grupos} onGrupos={setGrupos} foco={foco && foco.conj ? `${foco.dist}:${foco.conj}` : null} nacional />
-      <p className={s.nota}><Info size={13} aria-hidden />Grupos formados por k-means ({P.metodo.k} grupos, k escolhido por estabilidade e tamanho mínimo) sobre o perfil de {P.ano_referencia}; demais anos atribuídos ao centro mais próximo. Associação não é causa; módulo exploratório, não regulatório. Método completo na aba Metodologia.</p>
+      <p className={s.nota}><Info size={13} aria-hidden />Associação não é causa; módulo exploratório, não regulatório. <LinkMetodologia e={e} secao="conf-met-limitacoes">Método e limitações →</LinkMetodologia></p>
     </section>
   );
 }

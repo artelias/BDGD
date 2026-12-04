@@ -17,14 +17,14 @@
    "sha256": "9180db81403362950cc005b20fc215aa1f337ca6e518d26cf16c9abf4fee8681"
   },
   {
+   "caminho": "hipoteses.json",
+   "bytes": 32371,
+   "sha256": "f99d0b0f37014fb397d4b9cd4ee2bb433fa04e75f2284d97bf962d9ded5afb6c"
+  },
+  {
    "caminho": "validacao.json",
    "bytes": 5895,
    "sha256": "8245ec1eaa434b66fee6872e40a34373a11ee9926fd092a808912dcbf5772d19"
-  },
-  {
-   "caminho": "hipoteses.json",
-   "bytes": 32379,
-   "sha256": "305520a709d4760173d052b89ee4dc11db2c2722274d5338ec86344ae8183eb4"
   }
  ]
 }

@@ -54,7 +54,7 @@ export function ReferenciaCluster({ indice, produto, idx, a, nomeA, ano, ind }: 
         <thead><tr><th scope="col">Medida</th><th scope="col"><span className={s.vA}>A</span></th><th scope="col">Mediana do grupo</th><th scope="col">Quartis do grupo (P25–P75)</th><th scope="col">Posição de A no grupo</th></tr></thead>
         <tbody>{linhas.map((l) => <tr key={l[0]}><td>{l[0]}</td><td className={s.vA}>{l[1]}</td><td>{l[2]}</td><td>{l[3]}</td><td>{l[4]}</td></tr>)}</tbody>
       </table>
-      <p className={s.nota}><Info size={13} aria-hidden />Grupos formados só por contexto (porte, rede MT, densidade e ruralidade em {produto.ano_referencia}); DEC e FEC não entram na formação. Percentil baixo de {NOME_IND[ind]} = menos interrupção que os pares do grupo, não prova de eficiência causal.
+      <p className={s.nota}><Info size={13} aria-hidden />Percentil baixo de {NOME_IND[ind]} = menos interrupção que os pares do grupo, não prova de eficiência causal.
         {exc?.validada ? <> Referência real de excelência do grupo (desempenho sustentado 2024–2025): <b>{exc.n}</b> ({indice.distribuidoras.find((d) => d.dist === exc.dist)?.nome}), escolhível em “Conjunto B”{exc.alerta ? ` — atenção: ${exc.alerta}` : ""}.
           {exc.sensibilidade && <> Sensibilidade: {exc.sensibilidade.so_2025.mesma ? "mesma escolha" : `outra escolha (${exc.sensibilidade.so_2025.n})`} usando só 2025; {exc.sensibilidade.sem_conjuntos_abaixo_de_1000_uc === null ? "sem candidato" : exc.sensibilidade.sem_conjuntos_abaixo_de_1000_uc.mesma ? "mesma escolha" : `outra escolha (${exc.sensibilidade.sem_conjuntos_abaixo_de_1000_uc.n})`} excluindo conjuntos com menos de 1.000 UCs{exc.sensibilidade.sem_valor_oficial_zero && !exc.sensibilidade.sem_valor_oficial_zero.mesma ? `; sem DEC/FEC oficial igual a zero, a referência seria ${exc.sensibilidade.sem_valor_oficial_zero.n}` : ""}.</>}{exc.alerta_piora ? ` Atenção: ${exc.alerta_piora}.` : ""}</>
           : <> Sem referência real de excelência validada neste grupo: {exc?.motivo}.</>}</p>
@@ -74,7 +74,7 @@ const delta = (id: string, a: number | null, b: number | null, d: number, permit
 
 /** NUC-42/45 — B = "Ideal (evolução)": conjunto REAL do mesmo grupo de contexto de 2024, que melhorou em 2025. A e B em 2024 e 2025 e as
  *  mudanças de infraestrutura OBSERVADAS (não causais). */
-export function EvolucaoAB({ indice, idx, a, b, nomeA, nomeB, candidato, regras }: { indice: Indice; idx: Map<string, LinhaCl>; a: Lado; b: Lado; nomeA: string; nomeB: string; candidato?: CandidatoEvolucao; regras?: string }) {
+export function EvolucaoAB({ indice, idx, a, b, nomeA, nomeB, candidato }: { indice: Indice; idx: Map<string, LinhaCl>; a: Lado; b: Lado; nomeA: string; nomeB: string; candidato?: CandidatoEvolucao; regras?: string }) {
   const A = [idx.get(`${a.dist}:${a.conj}:2024`), idx.get(`${a.dist}:${a.conj}:2025`)], B = [idx.get(`${b.dist}:${b.conj}:2024`), idx.get(`${b.dist}:${b.conj}:2025`)];
   const nomeB_ = `${nomeB} · ${indice.distribuidoras.find((d) => d.dist === b.dist)?.nome ?? b.dist}`;
   const aOk = comparavelTemporal(A), bOk = comparavelTemporal(B) && Boolean(candidato);
@@ -99,7 +99,7 @@ export function EvolucaoAB({ indice, idx, a, b, nomeA, nomeB, candidato, regras 
           })}</tbody>
         </table>
       </div>
-      <p className={s.nota}><Info size={13} aria-hidden />As variações de infraestrutura são as observadas na BDGD dos dois anos; podem refletir obras, reconfiguração ou atualização cadastral. Não comprovam que causaram a melhora: manutenção, clima, vegetação, origem das falhas e transferência de cargas não estão nestes dados. Pergunta útil para investigar, não recomendação de investimento.{regras ? ` Regras: ${regras}` : ""}</p>
+      <p className={s.nota}><Info size={13} aria-hidden />Variações de infraestrutura observadas na BDGD dos dois anos (obras, reconfiguração ou atualização cadastral). Não comprovam que causaram a melhora: pergunta para investigar, não recomendação de investimento. Regras de escolha e limitações na aba Metodologia.</p>
     </div>
   );
 }

@@ -117,7 +117,7 @@ export function Fatores({ indice, e }: { indice: Indice; e: EstadoConf }) {
         <p className={s.nota}><Info size={13} aria-hidden />“Compatível” não significa causa comprovada. “Inconclusiva” não significa rejeitada. O valor-p bruto, isoladamente, não decide o veredito ajustado.</p>
       </div>
 
-      <HipotesesCluster ind={e.ind} hipoteses={d.hipoteses} />
+      <HipotesesCluster ind={e.ind} hipoteses={d.hipoteses} e={e} />
 
       {!alvo ? <EmptyState title={`Sem resultados para ${I}`}>A amostra não foi suficiente para este indicador.</EmptyState> : <>
         <div className={s.secaoTopo} style={{ marginTop: 22 }}><h3 className="headline">Associações com o {I} anual</h3></div>

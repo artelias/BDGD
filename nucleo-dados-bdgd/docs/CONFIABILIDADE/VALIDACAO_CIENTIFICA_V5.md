@@ -161,6 +161,14 @@ significa ausência de risco de regressão à média. Mudanças de infraestrutur
 cadastral varia anualmente), transformadores 99,8%, religadores 90,1%, telecomandados 83,8%, alimentadores 41,7%, subestações
 20,5%. São observações, **não causas**; podem refletir obra ou atualização cadastral.
 
+**Revisão independente integrada (PR #54):** medianas e quartis de DEC, FEC e limites nos perfis dos grupos passaram a usar só
+conjuntos com desfecho completo, como já faziam percentis e rankings: 38 de 336 resumos mudaram (ex.: G2 2025, DEC mediano
+7,72 → 8,20 h com n 402 → 360); atribuições, referências, perfil físico e valores oficiais ficaram idênticos. Na evolução, 323 dos
+2.870 alvos têm apuração, contexto ou identidade cadastral incomparável em 2024 ou 2025 (279 com apuração 2025 incompleta, 213 com
+variação cadastral; motivos não exclusivos): os valores observados continuam visíveis, mas Δ e razões sobre limite do lado
+incomparável ficam N/D na tela e no CSV. Os 430 B sugeridos são comparáveis nos dois anos. Detalhes em
+[REVISAO_INDEPENDENTE_V5.md](REVISAO_INDEPENDENTE_V5.md).
+
 **Comparador A×B:** layout Empresa A / Conjunto A e Empresa B / Conjunto B preservado. No seletor Empresa B, o grupo
 "Referências automáticas" oferece: perfil estatístico do grupo (rotulado como não real), **excelência do grupo (conjunto real)**
 e **melhorou 2024→2025 (conjunto real)**. Nenhuma distribuidora fictícia é criada.

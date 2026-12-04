@@ -16,10 +16,10 @@
   "gerado_pela_aneel_em": "2026-11-05"
  },
  "produtos": {
-  "clusters.json": "ebd27e7053c1d799ca99b0ed71db194e70c3631a5ab43e8f65bd2af0035997bf",
+  "clusters.json": "2e1750ef0aa9cd5a9d61c1855687a8566849f5db7f3cf8081c0408ddea8c2dc2",
   "conjuntos.json": "3f6afafce72b8311c5958de8a28702312fe14cd0c5acf4c78fc9817382ee6508",
   "evolucao.json": "9180db81403362950cc005b20fc215aa1f337ca6e518d26cf16c9abf4fee8681",
-  "hipoteses.json": "71d354e48665e689e263c9a7bba871be85e6713d03e0a928208b5a04237508ee"
+  "hipoteses.json": "f99d0b0f37014fb397d4b9cd4ee2bb433fa04e75f2284d97bf962d9ded5afb6c"
  },
  "v1_reconciliacao": {
   "agentes_diferentes_do_indice": [

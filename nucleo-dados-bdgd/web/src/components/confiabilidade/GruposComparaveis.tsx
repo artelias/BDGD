@@ -10,6 +10,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { toCSV } from "@/lib/format";
 import { COR_GRUPO, nf, nomeGrupo, razao, useClusters, useConjuntosCluster, useIndiceClusters, type LinhaCl } from "@/lib/confiabilidade/clusters";
 import type { EstadoConf } from "@/lib/confiabilidade/estado";
+import { LinkMetodologia } from "./LinkMetodologia";
 import type { Indice } from "@/lib/confiabilidade/tipos";
 import s from "./conf.module.css";
 
@@ -128,7 +129,7 @@ export function GruposComparaveis({ indice, e, grupos: gruposC, onGrupos, foco, 
   return (
     <section style={{ marginTop: 28 }} aria-labelledby="gc-titulo" data-testid="conf-grupos">
       <div className={s.secaoTopo}><h3 className="headline" id="gc-titulo">Grupos comparáveis · {e.ano}</h3></div>
-      <p className={s.blocoSub}>Conjuntos agrupados por <b>contexto operacional</b> ({m.features.join(", ")}; perfil de {cl.dados.ano_referencia}), sem DEC nem FEC na formação. {m.k} grupos por k-means (estabilidade por reamostragem: ARI mediano ≥ {m.ari_min.toLocaleString("pt-BR")}); conjuntos muito distantes de todos os centros ficam “atípicos”. Escolher eixos não muda os grupos.</p>
+      <p className={s.blocoSub}>{m.k} grupos de conjuntos com <b>contexto operacional</b> parecido (perfil de {cl.dados.ano_referencia}), sem DEC nem FEC na formação; conjuntos distantes de todos os centros ficam “atípicos”. Escolher eixos não muda os grupos. <LinkMetodologia e={e} secao="conf-met-grupos" /></p>
       <div className={s.filtros} role="toolbar" aria-label="Eixos e filtros dos grupos comparáveis">
         {nacional && <>
           <Picker label="Escopo" compact value={escopo} width={190} testId="gc-escopo" onChange={(v) => setEscopo(v as "brasil" | "grupo" | "dist")} options={[{value:"brasil",label:"Brasil"},{value:"grupo",label:"Grupo econômico"},{value:"dist",label:"Distribuidora"}]} />

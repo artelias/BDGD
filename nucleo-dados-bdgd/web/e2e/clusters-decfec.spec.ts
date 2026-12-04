@@ -236,3 +236,16 @@ test("evolução: apuração parcial de A não gera delta anual nem razão sobre
   const fec = sec.getByTestId("conf-evolucao-tabela").getByRole("row").filter({hasText:"FEC (interrupções)"});
   await expect(fec.locator("td").nth(3)).toHaveText("N/D");
 });
+
+test("links contextuais levam à seção da Metodologia sem repetir o método nas telas", async ({ page }) => {
+  await page.goto("/confiabilidade/?aba=grupos");
+  const grupos = page.getByTestId("conf-grupos");
+  await expect(grupos).not.toContainText("ARI mediano");
+  await grupos.getByTestId("conf-link-conf-met-grupos").click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("aba")).toBe("metodologia");
+  await expect(page.locator("#conf-met-grupos")).toBeInViewport();
+  await page.goto("/confiabilidade/?aba=fatores");
+  const hip = page.getByTestId("conf-hip-cluster");
+  await hip.getByTestId("conf-link-conf-met-hipoteses").click();
+  await expect(page.locator("#conf-met-hipoteses")).toBeInViewport();
+});

@@ -166,6 +166,16 @@ class TestClusters(unittest.TestCase):
         self.assertEqual(veredito2(contrario, -1), "NAO_SUSTENTADA")
         self.assertEqual(veredito2(contrario, +1), "COMPATIVEL")
 
+    def test_veredito_versao_1_e_referencia_fixa(self):
+        """Regressão (04/12/2026): a 'versão 1' era lida do hipoteses.json em disco e mudava a cada reexecução."""
+        from confiabilidade.hipoteses_cluster import VEREDITOS_V1
+        self.assertEqual(Counter(VEREDITOS_V1.values()), Counter(COMPATIVEL=11, INCONCLUSIVA=28, NAO_SUSTENTADA=1))
+        self.assertEqual(VEREDITOS_V1[(1, "H5")], "NAO_SUSTENTADA")
+        if (CL / "hipoteses.json").exists():
+            for r in ler(CL / "hipoteses.json")["resultados"]:
+                if "veredito_versao_1" in r:
+                    self.assertEqual(r["veredito_versao_1"], VEREDITOS_V1.get((r["grupo"], r["hipotese"])), r["hipotese"])
+
     @unittest.skipUnless((CL / "validacao.json").exists(), "validação não publicada")
     def test_validacao_publicada_reconcilia_com_aneel(self):
         v = ler(CL / "validacao.json")

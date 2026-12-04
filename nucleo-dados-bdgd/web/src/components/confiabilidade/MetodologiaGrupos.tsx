@@ -41,7 +41,8 @@ export function MetodologiaGrupos() {
       <h3 id="conf-met-elegibilidade">Elegibilidade e exclusões dos grupos</h3>
       <ul>
         <li>Contexto (para entrar num grupo): consumidores, rede MT, densidade e parcela não urbana da BDGD do ano, todos com valor; consumidores e rede MT acima de zero; consumidores da ANEEL e da BDGD com diferença de até 15%.</li>
-        <li>Desfecho (para entrar em rankings, posições e referências): DEC e FEC com 12 meses apurados e limites publicados no ano. Apuração parcial fica fora, com N/D nas razões ÷ limite.</li>
+        <li>Desfecho (para entrar em rankings, posições, referências e nas medianas e quartis de DEC, FEC e limites de cada grupo): DEC e FEC com 12 meses apurados e limites publicados no ano. Apuração parcial fica fora, com N/D nas razões ÷ limite; o perfil físico do grupo usa todos os membros.</li>
+        <li>Evolução 2024→2025: se um lado tem apuração parcial, contexto ausente ou variação cadastral em algum dos anos, os valores continuam visíveis, mas a variação Δ desse lado fica N/D na tela e no CSV. Quando o B não tem DEC/FEC completos em 2022–2023, o risco de regressão à média não pode ser avaliado.</li>
         <li>Cobertura em {p.anos[p.anos.length - 1]}: {n(p.cobertura[String(p.anos[p.anos.length - 1])]?.conjuntos)} conjuntos, {n(p.cobertura[String(p.anos[p.anos.length - 1])]?.contexto)} com contexto, {n(p.cobertura[String(p.anos[p.anos.length - 1])]?.desfecho)} com desfecho completo e {n(p.cobertura[String(p.anos[p.anos.length - 1])]?.ambos)} com os dois.
           {" "}Principais motivos: {Object.entries(p.cobertura[String(p.anos[p.anos.length - 1])]?.exclusoes ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k_, x]) => `${k_} (${n(x)})`).join("; ")}.</li>
       </ul>

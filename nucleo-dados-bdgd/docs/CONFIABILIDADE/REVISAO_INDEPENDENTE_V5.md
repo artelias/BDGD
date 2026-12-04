@@ -10,3 +10,11 @@ Base imutável: 2dcdcc3d9df543e25c42a0795d9aec4512f66ca1. Comparação independe
 ## Aceite
 
 Sem alteração na branch v5 do Claude, dados oficiais, clusters, hipóteses ou produção. Verificação automática do PR separado ainda necessária. Não substitui o parecer NUC-7 nem comprova causalidade.
+
+## Integração na candidata v5
+
+Integrada por merge na branch do PR #53 sobre `64eaa27`, depois do CI verde do PR #54 (`44b2b39`). Conferido na integração:
+38 de 336 resumos alterados (só DEC, FEC e limites), atribuições, excelência e método idênticos; 323 alvos incomparáveis
+(279 com apuração 2025 incompleta, 213 com variação cadastral); 430 B únicos (101 sem histórico 2022–2023, 4 com um ano, 325 com
+ambos). Pipeline regerado sem diferença em `clusters.json`, `conjuntos.json`, `evolucao.json` e `validacao.json`; hipóteses
+preservadas (7 compatíveis, 33 inconclusivas, 0 não sustentadas); hashes de `validacao/resultados.json` atualizados.
