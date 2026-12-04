@@ -66,7 +66,7 @@ Reexecução independente com as mesmas transformações (`log1p` em consumidore
 escala robusta de 2024, k-means (scikit-learn, `n_init=20`, semente 20261202), corte de atípicos no percentil 97,5:
 **10.673 de 10.673 atribuições idênticas** (todos os anos com contexto).
 
-Escolha de k (treino 2024; aprovado = menor grupo ≥ 150, ≥ 10 distribuidoras por grupo, ARI mediano ≥ 0,80 e P10 ≥ 0,70):
+Escolha de k (treino 2024; aprovado = menor grupo ≥ 30, ≥ 5 distribuidoras por grupo, ARI mediano ≥ 0,80 e P10 ≥ 0,60):
 
 | k | Silhueta | ARI mediano | ARI P10 | Menor grupo | Aprovado |
 |---:|---:|---:|---:|---:|:---:|

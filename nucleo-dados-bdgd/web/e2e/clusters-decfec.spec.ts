@@ -227,3 +227,12 @@ test.describe("v5 — excelência no seletor B, hipóteses ajustadas e metodolog
     await expect(page.getByTestId("metodologia-confiabilidade").getByRole("link", { name: /Confiabilidade → Metodologia/ })).toHaveAttribute("href", /aba=metodologia/);
   });
 });
+
+
+test("evolução: apuração parcial de A não gera delta anual nem razão sobre limite", async ({ page }) => {
+  await page.goto("/confiabilidade/?aba=comparar&ano=2025&a=385-13449&b=391-17118&bref=ideal");
+  const sec = page.getByTestId("conf-evolucao");
+  await expect(sec.getByTestId("conf-evolucao-incomparavel")).toContainText("A: comparação temporal indisponível");
+  const fec = sec.getByTestId("conf-evolucao-tabela").getByRole("row").filter({hasText:"FEC (interrupções)"});
+  await expect(fec.locator("td").nth(3)).toHaveText("N/D");
+});

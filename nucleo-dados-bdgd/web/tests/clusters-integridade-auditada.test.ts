@@ -13,7 +13,7 @@ interface Clusters {
   anos: number[]; ano_referencia: number;
   cobertura: Record<string, { conjuntos: number; contexto: number; desfecho: number; ambos: number }>;
   metodo: { features: string[]; k: number; ari_min: number; ari_p10_min: number; selecao_k: Array<{ k: number; aprovado: boolean; ari_mediano: number; ari_p10: number }> };
-  grupos: Array<{ id: number; conjuntos_2024: number; distribuidoras_2024: number }>;
+  grupos: Array<{ id: number; conjuntos_2024: number; distribuidoras_2024: number; perfil: Record<string, Record<string, { n: number; p25: number; mediana: number; p75: number } | null>> }>;
   excelencia: Record<string, Ref>;
 }
 interface Evolucao { candidatos: Record<string, Array<{ dist: number; c: string }>> }
@@ -81,6 +81,25 @@ describe("DEC/FEC — auditoria independente de integridade do produto de cluste
     expect(elektro.length).toBeGreaterThan(0);
     expect(elektro.every((r) => get(r, "des") === false)).toBe(true);
     expect(t.linhas.some((r) => get(r, "des") === true && get(r, "fec") === 0)).toBe(true);
+  });
+
+  it("medianas e quartis de desempenho excluem desfechos não comparáveis", () => {
+    for (const g of p.grupos) for (const ano of p.anos) {
+      const membros = t.linhas.filter(r => get(r, "cl") === g.id && get(r, "ano") === ano);
+      const elegiveis = membros.filter(r => get(r, "des") === true);
+      expect(g.perfil[String(ano)].uc?.n).toBe(membros.length);
+      for (const metrica of ["dec", "fec", "ld", "lf"]) {
+        const vs = elegiveis.map(r => n(r, metrica)).sort((a,b) => a-b);
+        const resumo = g.perfil[String(ano)][metrica];
+        if (!vs.length) { expect(resumo).toBeNull(); continue; }
+        expect(resumo?.n).toBe(vs.length);
+        for (const [q, campo] of [[0.25,"p25"],[0.5,"mediana"],[0.75,"p75"]] as const) {
+          const i = (vs.length-1)*q, k = Math.floor(i);
+          const esperado = vs[k] + (vs[Math.min(k+1,vs.length-1)]-vs[k])*(i-k);
+          expect(resumo?.[campo]).toBeCloseTo(esperado, 4);
+        }
+      }
+    }
   });
 
   it("as referências de excelência são conjuntos reais com ambos os anos e limites válidos", () => {
