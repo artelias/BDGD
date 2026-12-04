@@ -59,9 +59,64 @@ test.describe("Comparador A × B — referências automáticas no seletor Empres
   });
 });
 
-test.describe("Benchmarking — Grupos comparáveis X/Y/Z (NUC-43)", () => {
-  test("eixos trocam a visualização sem mudar os grupos; tabela paginada, busca e CSV do mesmo universo", async ({ page }) => {
+test.describe("Aba Grupos comparáveis (NUC-43, homologação de 03/12)", () => {
+  test.setTimeout(120_000);
+  type Perfil = { grupos: Array<{ id: number; perfil: Record<string, Record<string, { n: number; mediana: number } | null>> }>; excelencia: Record<string, { validada: boolean; dist?: number; c?: string; n?: string }> };
+
+  test("a aba aparece na navegação logo depois do mapa e mostra os grupos com conjuntos e DEC mediano do produto", async ({ page, request }) => {
+    const P = (await (await request.get("/data/confiabilidade/clusters/clusters.json")).json()) as Perfil;
+    await page.goto("/confiabilidade/");
+    await page.getByRole("radio", { name: "Grupos comparáveis" }).click();
+    await expect.poll(() => params(page).get("aba")).toBe("grupos");
+    await expect(page.getByTestId("grupos-cards")).toBeVisible();
+    const reais = P.grupos.filter((g) => g.id > 0);
+    expect(reais.length).toBe(5);
+    for (const g of reais) {
+      const pf = g.perfil["2025"];
+      await expect(page.getByTestId(`grupo-n-${g.id}`)).toHaveText(pf.uc!.n.toLocaleString("pt-BR"));
+      await expect(page.getByTestId(`grupo-dec-${g.id}`)).toHaveText(pf.dec!.mediana.toLocaleString("pt-BR", { maximumFractionDigits: 2 }));
+    }
+    // o grupo filtra o gráfico e a tabela (mesmo universo)
+    await page.getByTestId("grupo-filtrar-2").click();
+    await expect(page.getByTestId("gc-tabela").locator("tbody tr td:nth-child(2)").first()).toContainText("G2");
+  });
+
+  test("link direto com conjunto em foco: posição entre os pares e acesso ao Comparador com a excelência e com quem melhorou", async ({ page, request }) => {
+    const P = (await (await request.get("/data/confiabilidade/clusters/clusters.json")).json()) as Perfil;
+    const ev = (await (await request.get("/data/confiabilidade/clusters/evolucao.json")).json()) as { candidatos: Record<string, Array<{ dist: number; c: string }>> };
+    const [d, c] = Object.keys(ev.candidatos).find((k) => ev.candidatos[k].length)!.split(":");
+    await page.goto(`/confiabilidade/?aba=grupos&ano=2025&foco=${d}-${c}`);
+    await expect(page.getByTestId("ag-foco-resultado")).toBeVisible();
+    await expect(page.getByTestId("ag-posicao")).toHaveText(/^\d+º de \d+$|^N\/D$/);
+    await page.getByTestId("ag-cmp-evolucao").click();
+    await expect.poll(() => params(page).get("aba")).toBe("comparar");
+    expect(params(page).get("a")).toBe(`${d}-${c}`);
+    expect(params(page).get("bref")).toBe("ideal");
+    expect(params(page).get("b")).toBe(`${ev.candidatos[`${d}:${c}`][0].dist}-${ev.candidatos[`${d}:${c}`][0].c}`);
+    await expect(page.getByTestId("conf-evolucao")).toBeVisible();
+    // a excelência do grupo do conjunto (se validada) também leva ao Comparador
+    await page.goto(`/confiabilidade/?aba=grupos&ano=2025&foco=${d}-${c}`);
+    const exc = page.getByTestId("ag-cmp-excelencia");
+    if (await exc.count()) { await exc.click(); await expect.poll(() => params(page).get("aba")).toBe("comparar"); expect(params(page).get("b")).toMatch(/^\d+-\d+$/); }
+    expect(Object.values(P.excelencia).filter((x) => x.validada).length).toBe(5);
+  });
+
+  test("Benchmarking continua com acesso à aba de grupos", async ({ page }) => {
     await page.goto("/confiabilidade/?aba=benchmarking&ano=2025");
+    await page.getByTestId("bench-link-grupos").getByRole("button").click();
+    await expect.poll(() => params(page).get("aba")).toBe("grupos");
+  });
+
+  test("@mobile grupos legíveis no celular, sem rolagem horizontal da página", async ({ page }) => {
+    await page.goto("/confiabilidade/?aba=grupos&ano=2025");
+    await expect(page.getByTestId("grupo-card-1")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe("Grupos comparáveis X/Y/Z (NUC-43)", () => {
+  test("eixos trocam a visualização sem mudar os grupos; tabela paginada, busca e CSV do mesmo universo", async ({ page }) => {
+    await page.goto("/confiabilidade/?aba=grupos&ano=2025");
     const sec = page.getByTestId("conf-grupos");
     await sec.scrollIntoViewIfNeeded();
     await expect(page.getByTestId("gc-grafico")).toBeVisible();
