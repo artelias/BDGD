@@ -57,4 +57,6 @@ Os seletores X/Y/Z **já existiam na v4**, mas Z ainda é codificado por tamanho
 
 **Gate regulatório obrigatório:** NUC-7 — especialista identificado deve aprovar/ressalvar/reprovar com fundamento três decisões: (i) XNC/XPC como externas/expurgos; (ii) exposição/exclusão de apurações parciais, especialmente Elektro FEC/2025; (iii) limiar experimental de 5% da reconstrução DIC/FIC. Checklist em `docs/CONFIABILIDADE/CHECKLIST_REGULATORIO.md`. **Não preencher aceite ou assinatura em nome do especialista.**
 
+**Atualização 03/12/2026 (v5):** validação científica reproduzível em [VALIDACAO_CIENTIFICA_V5.md](VALIDACAO_CIENTIFICA_V5.md); pacote do parecer em [PACOTE_PARECER_NUC7.md](PACOTE_PARECER_NUC7.md).
+
 **Go/no-go:** aceitável para demonstração exploratória com fonte e ressalvas, se CI completo verde e Preview inspecionado; **não homologado cientificamente/regulatoriamente para alegações fortes** até as evidências acima.
