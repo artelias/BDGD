@@ -155,7 +155,9 @@ Todas têm 12 meses nos dois anos, identidade estável (nome e agente) e estão 
 mesmo grupo de 2024 em 100%. **Correção desta versão:** a regra anterior só excluía o decil pior de 2024; a validação encontrou
 27,6% das primeiras sugestões com DEC ÷ limite de 2024 acima de 1,2 × a média 2022–2023 do próprio B (melhora possivelmente
 **regressão à média**). Agora esses candidatos vão para o fim da fila e, quando sugeridos, exibem aviso; resultado: **0** vínculos
-com o sinal. Mudanças de infraestrutura observadas nas primeiras sugestões (BDGD 2024 × 2025): rede MT e BT em 100% (extensão
+com o sinal **entre os B com histórico**. O sinal não é avaliável quando o B não tem DEC/FEC completos em 2022–2023: 101 dos 430 B
+únicos, 645 das 2.870 primeiras sugestões (22,5%) e 3.138 dos 14.350 vínculos (21,9%). Para esses, a ausência de sinal **não**
+significa ausência de risco de regressão à média. Mudanças de infraestrutura observadas nas primeiras sugestões (BDGD 2024 × 2025): rede MT e BT em 100% (extensão
 cadastral varia anualmente), transformadores 99,8%, religadores 90,1%, telecomandados 83,8%, alimentadores 41,7%, subestações
 20,5%. São observações, **não causas**; podem refletir obra ou atualização cadastral.
 
