@@ -36,7 +36,7 @@ import numpy as np
 from sklearn.cluster import KMeans
 from sklearn.metrics import adjusted_rand_score, silhouette_score
 
-VERSAO = "clusters-contexto-1"
+VERSAO = "clusters-contexto-2"
 ANOS = (2022, 2023, 2024, 2025)
 ANO_REF = 2024
 FEATURES = [("uc", "log"), ("km_mt", "log"), ("uc_por_km2", "log"), ("pct_uc_rural", "lin")]
@@ -49,6 +49,7 @@ ARI_MIN = 0.80
 ARI_P10_MIN = 0.60   # estabilidade também nos piores bootstraps (10% piores), não só na mediana
 P_ATIPICO = 97.5
 MIN_EXCELENCIA = 10
+RTM_FATOR = 1.2      # B com 2024 (÷ limite) > 1,2 × a própria média 2022–2023: "melhora" pode ser volta à média; vai para o fim da fila
 INFRA_DELTA = ["uc", "km_mt", "km_bt", "alim", "subs", "sec_religador", "sec_tlcd", "sec", "trafos", "trafo_pot_kva", "eq345", "reg_eq"]
 PERFIL = ["uc", "km_mt", "uc_por_km2", "pct_uc_rural", "km_mt_por_mil_uc", "km_mt_por_alim", "alim", "relig_por_100km", "tlcd_por_100km", "mwh_por_uc"]
 RAIZ = Path(__file__).resolve().parents[1]
@@ -243,15 +244,21 @@ def rodar(dados=DADOS, saida=None):
         com_uc = [x for x in ordem if (x["b"]["r"].get("uc") or 0) >= 1000]
         alt_uc = com_uc[0]["b"] if com_uc else None
         zero = [k_ for k_ in ("dec", "fec") if b["r"][k_] == 0 or e["b24"]["r"][k_] == 0]
+        nz = [x for x in ordem if min(x["b"]["r"]["dec"], x["b"]["r"]["fec"], x["b24"]["r"]["dec"], x["b24"]["r"]["fec"]) > 0]
+        alt_nz = nz[0]["b"] if nz else None
+        r25e, r24e = razoes(b), razoes(e["b24"])
+        piora = [nome for j, nome in ((0, "DEC"), (1, "FEC")) if r24e[j] > 0 and r25e[j] > 2 * r24e[j]]
         excelencia[g] = dict(
             validada=True, dist=b["dist"], c=b["c"], n=b["n"], ano=2025, dec=b["r"]["dec"], fec=b["r"]["fec"], ld=b["r"]["ld"], lf=b["r"]["lf"],
             dec_2024=e["b24"]["r"]["dec"], fec_2024=e["b24"]["r"]["fec"], uc=b["r"].get("uc"), escore=round(e["escore"], 4),
             pct_dec_lim=round(e["pcts"][0], 4), pct_fec_lim=round(e["pcts"][1], 4), pct_dec_lim_2024=round(e["pcts"][2], 4), pct_fec_lim_2024=round(e["pcts"][3], 4),
             elegiveis=len(elig[2025]), candidatos=len(cand), criterio=CRIT,
             alerta=("valor oficial de " + " e ".join(x.upper() for x in zero) + " igual a zero em 2024 ou 2025") if zero else None,
+            alerta_piora=("÷ limite de " + " e ".join(piora) + " mais que dobrou de 2024 para 2025, embora abaixo do limite nos dois anos") if piora else None,
             top3=[dict(dist=x["b"]["dist"], c=x["b"]["c"], n=x["b"]["n"], escore=round(x["escore"], 4), uc=x["b"]["r"].get("uc")) for x in ordem[:3]],
             sensibilidade=dict(
                 so_2025=dict(dist=alt_2025["dist"], c=alt_2025["c"], n=alt_2025["n"], mesma=(alt_2025["dist"], alt_2025["c"]) == (b["dist"], b["c"])),
+                sem_valor_oficial_zero=(dict(dist=alt_nz["dist"], c=alt_nz["c"], n=alt_nz["n"], mesma=(alt_nz["dist"], alt_nz["c"]) == (b["dist"], b["c"])) if alt_nz else None),
                 sem_conjuntos_abaixo_de_1000_uc=(dict(dist=alt_uc["dist"], c=alt_uc["c"], n=alt_uc["n"], mesma=(alt_uc["dist"], alt_uc["c"]) == (b["dist"], b["c"])) if alt_uc else None)))
         elig = elig[2025]
         # destaques reais por empresa × grupo: melhor DEC/limite e melhor FEC/limite da própria empresa no grupo (2025)
@@ -277,6 +284,10 @@ def rodar(dados=DADOS, saida=None):
         md, mf = np.median([x["dd"] for x in xs]), np.median([x["df"] for x in xs])
         p90d, p90f = np.percentile([x["d24"] for x in xs], 90), np.percentile([x["f24"] for x in xs], 90)
         for x in xs:
+            hist = [idx.get((x["b"]["dist"], x["b"]["c"], a)) for a in (2022, 2023)]
+            hist = [razoes(h) for h in hist if h and h["des"]]
+            x["hist"] = (float(np.mean([h[0] for h in hist])), float(np.mean([h[1] for h in hist]))) if hist else None
+            x["rtm"] = bool(x["hist"] and (x["d24"] > RTM_FATOR * x["hist"][0] or x["f24"] > RTM_FATOR * x["hist"][1]))
             x["melhora_dec"] = x["dd"] < md and x["dd"] < 0
             x["melhora_fec"] = x["df"] < mf and x["df"] < 0
             x["extremo_2024"] = x["d24"] > p90d or x["f24"] > p90f
@@ -295,9 +306,11 @@ def rodar(dados=DADOS, saida=None):
             continue
         def chave(x):
             ambos = x["melhora_dec"] and x["melhora_fec"]
-            return (0 if ambos else 1, 0 if x["b"]["dist"] != b["dist"] else 1, float(np.linalg.norm(Zall[(x["b"]["dist"], x["b"]["c"])] - za)))
+            return (1 if x["rtm"] else 0, 0 if ambos else 1, 0 if x["b"]["dist"] != b["dist"] else 1, float(np.linalg.norm(Zall[(x["b"]["dist"], x["b"]["c"])] - za)))
         top = sorted(cs, key=chave)[:5]
-        evolucao[f"{b['dist']}:{b['c']}"] = [dict(dist=x["b"]["dist"], c=x["b"]["c"], n=x["b"]["n"], dist_contexto=round(chave(x)[2], 4),
+        evolucao[f"{b['dist']}:{b['c']}"] = [dict(dist=x["b"]["dist"], c=x["b"]["c"], n=x["b"]["n"], dist_contexto=round(chave(x)[3], 4),
+                                                  alerta_regressao_media=x["rtm"], dec_lim_2022_2023=round(x["hist"][0], 4) if x["hist"] else None,
+                                                  dec_lim_2024=round(x["d24"], 4), dec_lim_2025=round(x["d24"] + x["dd"], 4),
                                                   melhora="DEC e FEC" if x["melhora_dec"] and x["melhora_fec"] else "só DEC" if x["melhora_dec"] else "só FEC",
                                                   mesma_empresa=x["b"]["dist"] == b["dist"]) for x in top]
     # infraestrutura e desfecho por conjunto e ano (para A×B, gráfico e tabela): compacto, colunar
@@ -325,7 +338,8 @@ def rodar(dados=DADOS, saida=None):
         arquivos=dict(conjuntos="conjuntos.json", evolucao="evolucao.json"),
         regras_evolucao="grupo de 2024 fixado; 12 meses e limites em 2024 e 2025; sem alerta de variação cadastral (UC/km MT > 30%) nem consumidores divergentes em 2025; "
                         "melhora = queda de DEC/limite (ou FEC/limite) maior que a variação mediana do grupo; exclui ponto de partida no decil pior do grupo em 2024 (regressão à média); "
-                        "B real ordenado por: melhora nos dois indicadores, outra distribuidora, menor distância de contexto em 2024. Mudança de infraestrutura observada não é prova de causa.")
+                        "B real ordenado por: sem sinal de regressão à média (2024 até 1,2 × a média 2022–2023 do próprio B), melhora nos dois indicadores, outra distribuidora, "
+                        "menor distância de contexto em 2024. Mudança de infraestrutura observada não é prova de causa.")
     docs = {"clusters.json": produto,
             "conjuntos.json": dict(versao=VERSAO, campos=campos, linhas=rows, nomes={f"{d}:{c}": n for (d, c), n in nomes_c.items()}),
             "evolucao.json": dict(versao=VERSAO, regras=produto["regras_evolucao"], candidatos=evolucao)}

@@ -114,6 +114,54 @@ class TestClusters(unittest.TestCase):
                     self.assertLess(df, 0)
                 self.assertFalse(any(x.startswith("variacao_cadastral") for x in b25[ix["alertas"]]))
 
+    def test_evolucao_regressao_a_media_vai_para_o_fim(self):
+        """Candidatos com sinal de regressão à média (2024 > 1,2 × a média 2022–2023 do próprio B) nunca vêm antes de um sem o sinal."""
+        for chave, cands in self.e["candidatos"].items():
+            flags = [bool(b.get("alerta_regressao_media")) for b in cands]
+            self.assertEqual(flags, sorted(flags), chave)
+            for b in cands:
+                if b.get("dec_lim_2022_2023") is not None and not b["alerta_regressao_media"]:
+                    self.assertLessEqual(b["dec_lim_2024"], 1.2 * b["dec_lim_2022_2023"] + 1e-6)
+
+    def test_excelencia_sensibilidade_sem_zero_oficial(self):
+        ix = self.ix
+        for g, ex in self.p["excelencia"].items():
+            if not ex["validada"]:
+                continue
+            alt = ex["sensibilidade"]["sem_valor_oficial_zero"]
+            self.assertIsNotNone(alt, g)
+            for a in (2024, 2025):
+                r = self.rows[(alt["dist"], str(alt["c"]), a)]
+                self.assertGreater(min(r[ix["dec"]], r[ix["fec"]]), 0)
+            zero = ex["dec"] == 0 or ex["fec"] == 0 or ex["dec_2024"] == 0 or ex["fec_2024"] == 0
+            self.assertEqual(bool(ex["alerta"]), zero, g)
+            self.assertEqual(alt["mesma"], not zero, g)
+
+    @unittest.skipUnless((CL / "hipoteses.json").exists(), "hipóteses por grupo não geradas")
+    def test_hipoteses_v2_inferencia_ajustada(self):
+        h = ler(CL / "hipoteses.json")
+        self.assertEqual(h["versao"], "hipoteses-cluster-2")
+        for r in h["resultados"]:
+            if r["veredito"] in ("COMPATIVEL", "NAO_SUSTENTADA", "INCONCLUSIVA"):
+                self.assertIsNotNone(r.get("p_ajustado"), r)
+                self.assertIsNotNone(r.get("q_ajustado"), r)
+                self.assertGreaterEqual(r["q_ajustado"], r["p_ajustado"] - 1e-9)
+            if r["veredito"] == "COMPATIVEL":
+                self.assertLess(r["q_ajustado"], h["alfa"])
+                lo, hi = r["parcial_ic95"]
+                self.assertTrue(lo > 0 or hi < 0)
+                if r["sinal_esperado"] is not None:
+                    self.assertEqual(1 if lo > 0 else -1, r["sinal_esperado"])
+        self.assertEqual(len(h["interacoes"]), 8)
+        self.assertEqual(sum(h["vereditos"].values()), len(h["resultados"]))
+
+    @unittest.skipUnless((CL / "validacao.json").exists(), "validação não publicada")
+    def test_validacao_publicada_reconcilia_com_aneel(self):
+        v = ler(CL / "validacao.json")
+        self.assertEqual(v["reconciliacao"]["divergencias"], 0)
+        self.assertEqual(v["reproducao"]["identicas"], v["reproducao"]["atribuicoes"])
+        self.assertEqual(v["produto_versao"], self.p["versao"])
+
     def test_cobertura_documentada(self):
         for a, cob in self.p["cobertura"].items():
             self.assertLessEqual(cob["ambos"], min(cob["contexto"], cob["desfecho"]))

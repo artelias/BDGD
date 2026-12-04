@@ -1,25 +1,30 @@
 {
- "versao": "clusters-contexto-1",
+ "versao": "clusters-contexto-2",
  "arquivos": [
   {
    "caminho": "clusters.json",
-   "bytes": 85879,
-   "sha256": "c52f4d253d70ecd01a67bd3143218864fdbab1e0834bc338847c00be01f58590"
+   "bytes": 86561,
+   "sha256": "ebd27e7053c1d799ca99b0ed71db194e70c3631a5ab43e8f65bd2af0035997bf"
   },
   {
    "caminho": "conjuntos.json",
    "bytes": 2334064,
-   "sha256": "27bb7627166462df97d3594f38b23e19e942e4a87ae39792949acb1937c00632"
+   "sha256": "3f6afafce72b8311c5958de8a28702312fe14cd0c5acf4c78fc9817382ee6508"
   },
   {
    "caminho": "evolucao.json",
-   "bytes": 1627602,
-   "sha256": "edf532cb87bf709f64ad20060a40c8b44ca9133da17467570fe442dd45286c96"
+   "bytes": 3066925,
+   "sha256": "9180db81403362950cc005b20fc215aa1f337ca6e518d26cf16c9abf4fee8681"
   },
   {
    "caminho": "hipoteses.json",
-   "bytes": 17001,
-   "sha256": "bd85cb64c2d882e4a6e34e1bfd1cf08e875776e9b0ac34871304e49030ac55ad"
+   "bytes": 32239,
+   "sha256": "71d354e48665e689e263c9a7bba871be85e6713d03e0a928208b5a04237508ee"
+  },
+  {
+   "caminho": "validacao.json",
+   "bytes": 5895,
+   "sha256": "8245ec1eaa434b66fee6872e40a34373a11ee9926fd092a808912dcbf5772d19"
   }
  ]
 }
