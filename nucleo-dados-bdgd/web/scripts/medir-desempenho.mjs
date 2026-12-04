@@ -38,6 +38,8 @@ const TODOS = [
   { id: "confiabilidade-brasil", url: "/confiabilidade/", pronto: '[data-testid="conf-brasil-comparaveis"]' },
   { id: "investimentos-visao", url: "/investimentos/", pronto: '[data-testid="cobertura-nacional-resumo"]' },
   { id: "patrimonial-panorama", url: "/inteligencia-patrimonial/", pronto: '[data-testid="carteira-tabela"] tbody tr:nth-child(21)' },
+  { id: "confiabilidade-comparar-evolucao", url: "/confiabilidade/?aba=comparar&ano=2025&a=6600-13685&bref=ideal", pronto: '[data-testid="conf-evolucao-tabela"] tbody tr' },
+  { id: "confiabilidade-fatores", url: "/confiabilidade/?aba=fatores", pronto: '[data-testid="hc-tabela"] tbody tr' },
   { id: "confiabilidade-grupos", url: "/confiabilidade/?aba=grupos&ano=2025", pronto: '[data-testid="gc-tabela"] tbody tr:nth-child(10)' },
   { id: "inventario-nacional-alimentadores", url: "/explorar/?ativo=alimentadores&vis=equipamento", pronto: '[data-testid="inv-tabela"] tbody tr:nth-child(20)' },
 ];
