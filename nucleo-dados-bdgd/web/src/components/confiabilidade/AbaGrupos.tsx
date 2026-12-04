@@ -64,7 +64,7 @@ export function AbaGrupos({ indice, e }: { indice: Indice; e: EstadoConf }) {
         <p className={s.blocoSub} style={{ minHeight: "2.6em" }}>{g.id === 0 ? "Distantes de todos os centros: sem grupo homogêneo, fora das referências" : g.rotulo}</p>
         <div className={s.kpis} style={{ marginTop: 4 }}>
           <div className={s.kpi}><div className={s.kpiRotulo}>Conjuntos em {ano}</div><div className={s.kpiValor} data-testid={`grupo-n-${g.id}`}>{nf(pf.uc?.n, 0)}</div></div>
-          <div className={s.kpi}><div className={s.kpiRotulo}>{I} mediano</div><div className={s.kpiValor} data-testid={`grupo-${ind}-${g.id}`}>{nf(pf[ind]?.mediana)}</div><div className={s.kpiSub}>p25–p75: {nf(pf[ind]?.p25)}–{nf(pf[ind]?.p75)}</div></div>
+          <div className={s.kpi}><div className={s.kpiRotulo}>{I} mediano</div><div className={s.kpiValor} data-testid={`grupo-${ind}-${g.id}`}>{nf(pf[ind]?.mediana)}</div><div className={s.kpiSub}>p25–p75: {nf(pf[ind]?.p25)}–{nf(pf[ind]?.p75)} · {nf(pf[ind]?.n, 0)} elegíveis</div></div>
           <div className={s.kpi}><div className={s.kpiRotulo}>{I} ÷ limite mediano</div><div className={s.kpiValor}>{pct((ind === "dec" ? df?.dec_lim : df?.fec_lim)?.mediana)}</div></div>
         </div>
         <p className="caption" style={{ marginTop: 8, lineHeight: 1.5 }}>

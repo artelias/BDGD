@@ -207,7 +207,7 @@ def rodar(dados=DADOS, saida=None):
         perfil_med = {f: float(np.median([b["r"][f] for b in mem24])) for f, _ in FEATURES}
         grupos.append(dict(id=g, rotulo="Atípicos (sem grupo homogêneo)" if g == 0 else rotulo(perfil_med, cortes),
                            conjuntos_2024=len(mem24), distribuidoras_2024=len({b["dist"] for b in mem24}),
-                           perfil={a: {f: resumo([b["r"].get(f) for b in base if b["ano"] == a and b.get("cl") == g]) for f in PERFIL + ["dec", "fec", "ld", "lf"]} for a in ANOS},
+                           perfil={a: {f: resumo([b["r"].get(f) for b in base if b["ano"] == a and b.get("cl") == g and (f in PERFIL or b["des"])]) for f in PERFIL + ["dec", "fec", "ld", "lf"]} for a in ANOS},
                            desfecho={a: dict(dec_lim=resumo([b["r"]["dec"] / b["r"]["ld"] for b in base if b["ano"] == a and b.get("cl") == g and b["des"]]),
                                              fec_lim=resumo([b["r"]["fec"] / b["r"]["lf"] for b in base if b["ano"] == a and b.get("cl") == g and b["des"]])) for a in ANOS}))
     idx = {(b["dist"], b["c"], b["ano"]): b for b in base}
