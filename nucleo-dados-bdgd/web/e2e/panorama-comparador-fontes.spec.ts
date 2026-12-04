@@ -27,8 +27,16 @@ test("Panorama: cada grupo da legenda filtra o ranking pelos vínculos verificad
   }
   await page.getByTestId("ver-brasil").click();
   await expect(page.getByRole("heading", { name: /Brasil · cobertura parcial/ })).toBeVisible();
+  // O título dos indicadores muda antes de o painel lateral trocar o grupo pela lista nacional (saída e entrada animadas).
+  // Buscar antes disso digitava no painel do grupo em desmontagem e o texto se perdia (CI do PR #51: 99 itens, campo vazio).
+  // Sincroniza pelo resultado de negócio: lista nacional completa e um único campo de busca.
+  const panelList = page.getByRole("list", { name: "Distribuidoras", exact: true });
+  await expect(panelList.getByRole("button")).toHaveCount((raw.distribuidoras as Dist[]).length);
+  await expect(page.getByTestId("panel-search")).toHaveCount(1);
   await page.getByTestId("panel-search").fill("dist-sem-resultado-qa");
+  await expect(page.getByTestId("panel-search")).toHaveValue("dist-sem-resultado-qa");
   await expect(page.locator('button[data-testid^="dist-"]')).toHaveCount(0);
+  await expect(panelList.getByText("Nenhuma distribuidora encontrada.")).toBeVisible();
   await page.getByRole("button", { name: "Limpar busca", exact: true }).click();
   await page.getByTestId("panel-search").fill("6600");
   await page.getByTestId("dist-6600").click();
