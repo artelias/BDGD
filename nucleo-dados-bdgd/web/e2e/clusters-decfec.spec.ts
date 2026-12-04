@@ -181,3 +181,49 @@ test.describe("NUC-43 — recortes auditáveis e seleção acessível", () => {
     await expect.poll(() => params(page).get("a")).toMatch(/^\d+-\d+$/);
   });
 });
+
+test.describe("v5 — excelência no seletor B, hipóteses ajustadas e metodologia validada (NUC-41/44/45)", () => {
+  test.setTimeout(180_000);
+
+  test("Empresa B oferece a excelência do grupo de A como conjunto REAL", async ({ page, request }) => {
+    const p: Produto = await (await request.get("/data/confiabilidade/clusters/clusters.json")).json();
+    const t = await (await request.get("/data/confiabilidade/clusters/conjuntos.json")).json();
+    const ix = Object.fromEntries((t.campos as string[]).map((c, i) => [c, i]));
+    const a = (t.linhas as unknown[][]).find((r) => r[ix.ano] === 2025 && r[ix.cl] === 3 && r[ix.des])!;
+    const exc = p.excelencia["3"];
+    expect(exc.validada).toBe(true);
+    await page.goto(`/confiabilidade/?aba=comparar&ano=2025&a=${a[ix.dist]}-${a[ix.c]}`);
+    await page.getByTestId("conf-b-dist").click();
+    await page.getByRole("option", { name: /Excelência do grupo \(conjunto real\)/ }).click();
+    await expect.poll(() => params(page).get("b")).toBe(`${exc.dist}-${exc.c}`);
+    expect(params(page).get("bref")).toBeNull();
+    await expect(page.getByTestId("conf-lado-b")).toContainText(exc.n!);
+  });
+
+  test("hipóteses por grupo: efeito ajustado, q ajustado, interação e H7 por grupo", async ({ page, request }) => {
+    const h = await (await request.get("/data/confiabilidade/clusters/hipoteses.json")).json();
+    expect(h.versao).toBe("hipoteses-cluster-2");
+    await page.goto("/confiabilidade/?aba=fatores");
+    const t = page.getByTestId("hc-tabela");
+    await t.scrollIntoViewIfNeeded();
+    await expect(t.locator("thead")).toContainText("Efeito ajustado");
+    await expect(t.locator("thead")).toContainText("q ajustado");
+    const r = (h.resultados as Array<{ grupo: number; hipotese: string; alvo: string; veredito: string }>).find((x) => x.grupo === 1 && x.hipotese === "H6a")!;
+    await expect(page.getByTestId("hc-veredito-H6a")).toHaveText(r.veredito === "COMPATIVEL" ? "Compatível" : /.+/);
+    await expect(page.getByTestId("hc-interacoes")).toBeVisible();
+    await expect(page.getByTestId("hc-h7")).toBeVisible();
+  });
+
+  test("Metodologia: estabilidade, separação e reconciliação lidas do produto de validação", async ({ page, request }) => {
+    const v = await (await request.get("/data/confiabilidade/clusters/validacao.json")).json();
+    expect(v.reconciliacao.divergencias).toBe(0);
+    await page.goto("/confiabilidade/?aba=metodologia");
+    const est = page.getByTestId("conf-met-estabilidade");
+    await est.scrollIntoViewIfNeeded();
+    await expect(est).toContainText("Bootstrap");
+    await expect(page.getByTestId("conf-met-separacao").locator("tbody tr")).toHaveCount(Object.keys(v.separacao.por_grupo).length);
+    await expect(page.getByTestId("conf-metodologia")).toContainText("nenhuma divergência");
+    await page.goto("/metodologia/#confiabilidade");
+    await expect(page.getByTestId("metodologia-confiabilidade").getByRole("link", { name: /Confiabilidade → Metodologia/ })).toHaveAttribute("href", /aba=metodologia/);
+  });
+});

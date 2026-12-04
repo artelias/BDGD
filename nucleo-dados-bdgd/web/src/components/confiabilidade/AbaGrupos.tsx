@@ -69,7 +69,7 @@ export function AbaGrupos({ indice, e }: { indice: Indice; e: EstadoConf }) {
         </div>
         <p className="caption" style={{ marginTop: 8, lineHeight: 1.5 }}>
           Medianas: {nf(pf.uc?.mediana, 0)} UC · {nf(pf.km_mt?.mediana, 0)} km MT · {nf(pf.uc_por_km2?.mediana, 1)} UC/km² · {pct(pf.pct_uc_rural?.mediana)} não urbano
-          {exc?.validada ? <><br />{exc.alerta ? "Referência real sob ressalva: " : "Referência real de excelência: "}<b>{exc.n}</b> ({dists.get(exc.dist!)?.sigla ?? exc.dist}){exc.alerta && <><br /><strong>Atenção:</strong> {exc.alerta}. Exige revisão antes de homologação como excelência.</>}</> : g.id > 0 ? <><br />Sem referência de excelência validada</> : null}
+          {exc?.validada ? <><br />{exc.alerta ? "Referência real sob ressalva: " : "Referência real de excelência: "}<b>{exc.n}</b> ({dists.get(exc.dist!)?.sigla ?? exc.dist}){exc.alerta && <><br /><strong>Atenção:</strong> {exc.alerta}. Depende de parecer regulatório (NUC-7){exc.sensibilidade?.sem_valor_oficial_zero && !exc.sensibilidade.sem_valor_oficial_zero.mesma ? <>; sem valor oficial zero, a referência seria <b>{exc.sensibilidade.sem_valor_oficial_zero.n}</b></> : ""}.</>}{exc.alerta_piora && <><br /><strong>Atenção:</strong> {exc.alerta_piora}.</>}</> : g.id > 0 ? <><br />Sem referência de excelência validada</> : null}
         </p>
         <button type="button" className={s.link} onClick={() => alternar(g.id)} aria-pressed={ativo} data-testid={`grupo-filtrar-${g.id}`}>{ativo ? "Mostrar todos os grupos no gráfico" : "Ver só este grupo no gráfico"}</button>
       </article>

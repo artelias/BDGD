@@ -15,9 +15,9 @@ export interface Grupo {
 export interface Excelencia {
   validada: boolean; motivo?: string; dist?: number; c?: string; n?: string; ano?: number; dec?: number; fec?: number; ld?: number; lf?: number;
   pct_dec_lim?: number; pct_fec_lim?: number; elegiveis?: number; candidatos?: number; criterio?: string;
-  dec_2024?: number; fec_2024?: number; uc?: number; escore?: number; alerta?: string | null;
+  dec_2024?: number; fec_2024?: number; uc?: number; escore?: number; alerta?: string | null; alerta_piora?: string | null;
   top3?: Array<{ dist: number; c: string; n: string; escore: number; uc: number | null }>;
-  sensibilidade?: { so_2025: { dist: number; c: string; n: string; mesma: boolean }; sem_conjuntos_abaixo_de_1000_uc: { dist: number; c: string; n: string; mesma: boolean } | null };
+  sensibilidade?: { so_2025: { dist: number; c: string; n: string; mesma: boolean }; sem_conjuntos_abaixo_de_1000_uc: { dist: number; c: string; n: string; mesma: boolean } | null; sem_valor_oficial_zero?: { dist: number; c: string; n: string; mesma: boolean } | null };
 }
 export interface Destaque { cl: number; dist: number; medida: "dec_lim" | "fec_lim"; c: string; n: string; valor: number; conjuntos_da_empresa_no_grupo: number }
 export interface ClustersProduto {
@@ -27,7 +27,7 @@ export interface ClustersProduto {
   grupos: Grupo[]; excelencia: Record<string, Excelencia>; destaques: Destaque[]; regras_evolucao: string;
 }
 export interface ConjuntosCluster { versao: string; campos: string[]; linhas: Array<Array<number | string | boolean | null | string[]>>; nomes: Record<string, string> }
-export interface CandidatoEvolucao { dist: number; c: string; n: string; dist_contexto: number; melhora: "DEC e FEC" | "só DEC" | "só FEC"; mesma_empresa: boolean }
+export interface CandidatoEvolucao { dist: number; c: string; n: string; dist_contexto: number; melhora: "DEC e FEC" | "só DEC" | "só FEC"; mesma_empresa: boolean; alerta_regressao_media?: boolean; dec_lim_2022_2023?: number | null; dec_lim_2024?: number; dec_lim_2025?: number }
 export interface EvolucaoProduto { versao: string; regras: string; candidatos: Record<string, CandidatoEvolucao[]> }
 
 export const useClusters = (ativo = true) => useRecurso<ClustersProduto>(ativo ? "clusters/clusters.json" : null);

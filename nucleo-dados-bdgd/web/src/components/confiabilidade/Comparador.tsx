@@ -119,10 +119,13 @@ export function Comparador({ indice, e }: { indice: Indice; e: EstadoConf }) {
         <EscolhaLado k="b" indice={indice} lado={e.bref === "cluster" ? null : e.b} conjuntos={docB.dados?.conjuntos ?? null} carregando={docB.carregando} onChange={(v) => e.set({ b: v, bref: null })}
           extras={[
             { value: "__cluster", label: "Benchmarking do cluster", group: "Referências automáticas", disabled: !e.a, meta: e.a ? "perfil estatístico" : "Selecione primeiro um conjunto A", keywords: "referencia mediana quartis grupo" },
+            { value: "__excelencia", label: "Excelência do grupo (conjunto real)", group: "Referências automáticas", disabled: !e.a || !excA?.validada,
+              meta: !e.a ? "Selecione primeiro um conjunto A" : excA?.validada ? `${excA.n} · DEC e FEC sustentados 2024–2025` : "sem referência validada no grupo de A", keywords: "referencia excelencia melhor desempenho" },
             { value: "__ideal", label: "Melhorou 2024→2025 (evolução)", group: "Referências automáticas", disabled: !e.a, meta: e.a ? "conjunto real 2024→2025" : "Selecione primeiro um conjunto A", keywords: "referencia evolucao melhoria" },
           ]}
           empresaValor={e.bref === "cluster" ? "__cluster" : undefined}
           onEmpresa={(v) => v === "__cluster" ? e.set({ bref: "cluster", b: null })
+            : v === "__excelencia" ? (excA?.validada ? e.set({ b: `${excA.dist}-${excA.c}`, bref: null }) : undefined)
             : v === "__ideal" ? e.set({ bref: "ideal", b: candidatos[0] ? `${candidatos[0].dist}-${candidatos[0].c}` : null })
             : e.set({ b: `${v}-0`, bref: null })}
           {...(e.bref === "cluster" ? {

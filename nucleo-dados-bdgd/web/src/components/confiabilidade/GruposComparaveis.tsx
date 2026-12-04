@@ -122,8 +122,8 @@ export function GruposComparaveis({ indice, e, grupos: gruposC, onGrupos, foco, 
   }, [pontosGrafico, x, y, z, zmin, zmax, nomes, dists, cl.dados, alvo]);
   if (cl.carregando || cc.carregando) return <LoadingBlock label="Carregando os grupos de contexto" />;
   if (!cl.dados || !cc.dados) return <EmptyState title="Grupos de contexto indisponíveis" tone="warn">{cl.erro ?? cc.erro}</EmptyState>;
-  const csv = () => downloadText(`confiabilidade_grupos_comparaveis_${e.ano}.csv`, toCSV(["ano", "dist", "distribuidora", "conjunto", "codigo", "grupo", "distancia_ao_centro", "elegivel_desfecho", "uc", "km_mt", "dec", "fec", "ld", "lf", ROT[x], ROT[y], ROT[z], "motivo_exclusao"],
-    lista.map((l) => [e.ano, l.dist, dists.get(l.dist)?.nome ?? "", nomes[`${l.dist}:${l.c}`] ?? "", l.c, nomeGrupo(cl.dados, l.cl), l.dc as number, l.des ? "sim" : "não", l.uc as number, l.km_mt as number, l.dec as number, l.fec as number, l.ld as number, l.lf as number, v(l, x), v(l, y), v(l, z), String(l.motivo ?? "")])));
+  const csv = () => downloadText(`confiabilidade_grupos_comparaveis_${e.ano}.csv`, toCSV(["ano", "dist", "distribuidora", "conjunto", "codigo", "grupo", "distancia_ao_centro", "elegivel_desfecho", "uc", "km_mt", "dec", "fec", "ld", "lf", "dec_div_limite", "fec_div_limite", ROT[x], ROT[y], ROT[z], "motivo_exclusao"],
+    lista.map((l) => [e.ano, l.dist, dists.get(l.dist)?.nome ?? "", nomes[`${l.dist}:${l.c}`] ?? "", l.c, nomeGrupo(cl.dados, l.cl), l.dc as number, l.des ? "sim" : "não", l.uc as number, l.km_mt as number, l.dec as number, l.fec as number, l.ld as number, l.lf as number, v(l, "__dl"), v(l, "__fl"), v(l, x), v(l, y), v(l, z), String(l.motivo ?? "")])));
   const m = cl.dados.metodo;
   return (
     <section style={{ marginTop: 28 }} aria-labelledby="gc-titulo" data-testid="conf-grupos">
@@ -156,7 +156,7 @@ export function GruposComparaveis({ indice, e, grupos: gruposC, onGrupos, foco, 
         <table className={s.tabela} data-testid="gc-tabela">
           <thead><tr><th scope="col">Conjunto</th><th scope="col">Grupo</th><th scope="col">Consumidores</th><th scope="col">Rede MT (km)</th><th scope="col">DEC</th><th scope="col">FEC</th><th scope="col">DEC ÷ lim.</th><th scope="col">FEC ÷ lim.</th><th scope="col">Dist. ao centro</th>{![ "uc", "km_mt", "dec", "fec", "__dl", "__fl"].includes(z) && <th scope="col">{ROT[z]}</th>}</tr></thead>
           <tbody>{lista.slice(0, n).map((l) => (
-            <tr key={`${l.dist}:${l.c}`} data-testid={`gc-linha-${l.dist}-${l.c}`}>
+            <tr key={`${l.dist}:${l.c}`} data-testid={`gc-linha-${l.dist}-${l.c}`} aria-current={alvo === `${l.dist}:${l.c}` ? "true" : undefined} style={alvo === `${l.dist}:${l.c}` ? { outline: "2px solid var(--text)", outlineOffset: -2 } : undefined}>
               <td><button type="button" className={s.link} aria-label={`Comparar conjunto ${nomes[`${l.dist}:${l.c}`] ?? l.c}`} onClick={() => e.set({ aba: "comparar", a: `${l.dist}-${l.c}`, b: null, bref: null }, true)}>{nomes[`${l.dist}:${l.c}`] ?? l.c}</button><span className={s.sub}>{dists.get(l.dist)?.nome} · {l.c}{l.motivo ? ` · ${l.motivo}` : ""}</span></td>
               <td><span aria-hidden style={{ display: "inline-block", width: 9, height: 9, borderRadius: 9, background: typeof l.cl === "number" ? COR_GRUPO[l.cl % COR_GRUPO.length] : "var(--text-3)", marginRight: 6 }} />{l.cl === null ? "—" : l.cl === 0 ? "Atípico" : `G${l.cl}`}</td>
               <td>{nf(l.uc, 0)}</td><td>{nf(l.km_mt, 1)}</td><td>{nf(l.dec)}</td><td>{nf(l.fec)}</td>

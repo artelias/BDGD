@@ -1,5 +1,6 @@
 "use client";
 import type { Indice } from "@/lib/confiabilidade/tipos";
+import { MetodologiaGrupos } from "./MetodologiaGrupos";
 import s from "./conf.module.css";
 
 const n = (v: number | undefined) => (v ?? 0).toLocaleString("pt-BR");
@@ -53,6 +54,8 @@ export function MetodologiaConf({ indice }: { indice: Indice }) {
         <li>Clima, vegetação, idade dos ativos, automação efetiva e práticas de operação não estão nestes dados. Semelhança de contexto reduz, mas não elimina, diferenças de território.</li>
         <li>Rankings e contrastes descrevem diferenças. Nenhum deles é evidência de eficiência ou de causa.</li>
       </ul>
+
+      <MetodologiaGrupos />
 
       <h3>Dicionário de métricas</h3>
       {grupos.map((g) => (
