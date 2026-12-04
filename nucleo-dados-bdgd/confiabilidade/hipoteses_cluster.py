@@ -10,8 +10,8 @@ Revisão de 03/12/2026 (versão 1 publicava o valor-p do Spearman BRUTO e o q-va
     inteiras, B réplicas); IC95 percentil; p_ajustado = inversão do IC (2·min(P*(θ≤0), P*(θ≥0)), com correção +1/(B+1));
   * múltiplas comparações: q de Benjamini–Hochberg sobre os p_ajustado das hipóteses × grupos com inferência formal;
   * veredito: COMPATIVEL exige q_ajustado < 0,05, IC do parcial e do efeito dentro da distribuidora-ano sem zero e com o mesmo sinal,
-    e sinal esperado; NAO_SUSTENTADA = q_ajustado < 0,05 no sentido contrário OU associação desprezível (|parcial| < 0,05 com os dois
-    IC contendo zero); demais = INCONCLUSIVA; amostra pequena = AMOSTRA_INSUFICIENTE (sem veredito);
+    e sinal esperado; NAO_SUSTENTADA = q_ajustado < 0,05 no sentido contrário OU associação desprezível demonstrada por equivalência
+    (os dois IC95 inteiros dentro de ±MARGEM_EQUIV = ±0,10; estimativa pequena com IC largo NÃO basta); demais = INCONCLUSIVA; amostra pequena = AMOSTRA_INSUFICIENTE (sem veredito);
   * interação: teste de Wald da igualdade dos parciais entre os grupos com inferência formal, com covariância estimada por bootstrap
     CONJUNTO de distribuidoras (os grupos compartilham empresas); q BH sobre as 8 hipóteses;
   * H7 por grupo (grupo de 2024 fixo): variação 2022→2023 da infraestrutura × variação 2023→2025 do indicador, mesma regra nacional.
@@ -33,6 +33,7 @@ DADOS = RAIZ / "web" / "public" / "data" / "confiabilidade"
 MIN_N, MIN_DIST = 200, 10
 SEMENTE = 20261202
 ALFA = 0.05
+MARGEM_EQUIV = 0.10   # |correlação parcial| abaixo disso é tratada como desprezível, desde que o IC95 inteiro caiba na faixa
 H7_VARS = ("relig_por_100km", "tlcd_por_100km", "km_mt_por_alim", "uc_por_alim")
 
 
@@ -73,7 +74,7 @@ def veredito2(item, sinal):
         return "COMPATIVEL"
     if sinal is not None and q < ALFA and sem_zero(pi) and s == -sinal:
         return "NAO_SUSTENTADA"
-    if abs(item["parcial"]) < 0.05 and not sem_zero(pi) and not sem_zero(di):
+    if all(-MARGEM_EQUIV <= x <= MARGEM_EQUIV for x in (*pi, *di)):   # equivalência: ausência de efeito relevante demonstrada
         return "NAO_SUSTENTADA"
     return "INCONCLUSIVA"
 
@@ -189,12 +190,13 @@ def executar(B=500):
     cont = Counter(r["veredito"] for r in resultados)
     produto = dict(
         versao="hipoteses-cluster-2", estado="DERIVADO_EXPLORATORIO", grupos_versao=prod["versao"], bootstrap=B, semente=SEMENTE,
-        minimos=dict(conjunto_anos=MIN_N, distribuidoras=MIN_DIST), alfa=ALFA,
+        minimos=dict(conjunto_anos=MIN_N, distribuidoras=MIN_DIST), alfa=ALFA, margem_equivalencia=MARGEM_EQUIV,
         comparacoes=sum(1 for r in resultados if r.get("p_ajustado") is not None),
         amostra=dict(conjunto_anos=len(linhas), excluidos=excl), vereditos=dict(cont),
         notas=["efeito ajustado = correlação parcial de postos com controle de contexto; p_ajustado por inversão do IC bootstrap de distribuidoras inteiras; "
                "q_ajustado = Benjamini–Hochberg sobre as hipóteses × grupos com inferência formal",
                "p_bruto e q_bruto_bh referem-se à associação BRUTA de Spearman (descritivos; não sustentam conclusões ajustadas)",
+               "não sustentada por desprezível exige equivalência: IC95 do parcial e do efeito dentro da distribuidora inteiros em ±0,10",
                "dependência: conjunto-anos do mesmo conjunto e conjuntos da mesma distribuidora são reamostrados juntos",
                "interação: teste de Wald da igualdade dos parciais entre grupos, covariância por bootstrap conjunto de distribuidoras",
                "H7 por grupo: variação 2022→2023 da infraestrutura × variação 2023→2025 do indicador; quatro anos não estabelecem precedência causal",

@@ -50,7 +50,7 @@ export function MetodologiaGrupos() {
       <ul>
         <li>Variáveis: {m.features.join(", ")} (log1p nas contagens e densidade; parcela não urbana linear), escala robusta (mediana e intervalo interquartil) de {p.ano_referencia}. DEC, FEC e limites não entram.</li>
         <li>{m.algoritmo}, k = {m.k}, semente {m.semente}. Treino em {p.ano_referencia}; os demais anos são atribuídos aos mesmos centros, para que desfechos posteriores não formem os grupos.</li>
-        <li>Escolha de k (4 a 10): aprovado só com menor grupo ≥ {m.min_conjuntos} conjuntos, ≥ {m.min_distribuidoras} distribuidoras por grupo, ARI mediano ≥ {m.ari_min} e P10 ≥ {m.ari_p10_min}; entre os aprovados, maior silhueta. k = {m.k}: silhueta {n(k5?.silhueta, 3)}, ARI mediano {n(k5?.ari_mediano, 3)}.</li>
+        <li>Escolha de k (4 a 10): aprovado só com menor grupo ≥ {m.min_conjuntos} conjuntos, ≥ {m.min_distribuidoras} distribuidoras por grupo, ARI mediano ≥ {n(m.ari_min, 2)} e P10 ≥ {n(m.ari_p10_min, 2)}; entre os aprovados, maior silhueta. k = {m.k}: silhueta {n(k5?.silhueta, 3)}, ARI mediano {n(k5?.ari_mediano, 3)}.</li>
         <li>Atípico: distância ao centro mais próximo acima do percentil {m.percentil_atipico} do treino (corte {n(m.corte_atipico, 3)}). Fica fora dos grupos e das referências.</li>
       </ul>
 
@@ -72,8 +72,9 @@ export function MetodologiaGrupos() {
       <ul>
         <li>Efeito ajustado = correlação parcial de postos, controlando o contexto; IC 95% e p por bootstrap de distribuidoras inteiras ({h ? n(h.bootstrap) : "N/D"} réplicas): conjunto-anos da mesma empresa são reamostrados juntos.</li>
         <li>Múltiplas comparações: q de Benjamini–Hochberg sobre {h ? n(h.comparacoes) : "N/D"} hipóteses × grupos. O p do Spearman bruto aparece só como dado descritivo.</li>
+        <li>“Não sustentada” exige efeito significativo no sentido contrário ou equivalência: os IC 95% do efeito ajustado e do efeito dentro da distribuidora inteiros dentro de ±0,10. Estimativa pequena com intervalo largo é inconclusiva, não ausência de efeito.</li>
         <li>Diferença entre grupos: teste de Wald da igualdade dos efeitos (covariância por bootstrap conjunto). Variações no tempo (H7): mudanças de 2022→2023 × variação de 2023→2025, também por grupo.</li>
-        {h && <li>Resultado: {Object.entries(h.vereditos).map(([k_, x]) => `${k_.toLowerCase().replace("_", " ")} ${x}`).join(", ")}; interações com q &lt; 0,05: {(h.interacoes ?? []).filter((i) => (i.q_bh ?? 1) < 0.05).map((i) => i.hipotese).join(", ") || "nenhuma"}.</li>}
+        {h && <li>Resultado: {Object.entries(h.vereditos).map(([k_, x]) => `${({ COMPATIVEL: "compatível", INCONCLUSIVA: "inconclusiva", NAO_SUSTENTADA: "não sustentada", AMOSTRA_INSUFICIENTE: "não testada", SEM_DADOS: "sem dados" } as Record<string, string>)[k_] ?? k_} ${x}`).join(", ")}; interações com q &lt; 0,05: {(h.interacoes ?? []).filter((i) => (i.q_bh ?? 1) < 0.05).map((i) => i.hipotese).join(", ") || "nenhuma"}.</li>}
       </ul>
 
       <h3 id="conf-met-incerteza">Validação e incerteza</h3>

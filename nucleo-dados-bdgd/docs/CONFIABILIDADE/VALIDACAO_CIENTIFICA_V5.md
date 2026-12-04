@@ -169,16 +169,21 @@ A versão 1 publicava o valor-p e o q-valor do **Spearman bruto**, que não serv
 correlação parcial de postos (controle de contexto); IC 95% e p por bootstrap de **distribuidoras inteiras** (500 réplicas;
 conjunto-anos do mesmo conjunto e da mesma empresa reamostrados juntos); **q de Benjamini–Hochberg sobre os 40 p ajustados**.
 Compatível exige q < 0,05, IC do parcial e do efeito dentro da distribuidora-ano sem zero com o mesmo sinal, e sinal esperado.
+Não sustentada exige efeito significativo (q < 0,05) no sentido contrário **ou equivalência**: os dois IC 95% inteiros dentro de
+±0,10. Estimativa pontual pequena com IC largo é inconclusiva (ausência de evidência não é evidência de ausência).
 
 | Grupo | n conj.-anos (conjuntos; distribuidoras) | Compatível | Inconclusiva | Não sustentada |
 |---|---|---|---|---|
-| 1 | 778 (247; 53) | H6a | H1, H2, H3, H4, H5b, H6b | H5 (desprezível) |
+| 1 | 778 (247; 53) | H6a | H1, H2, H3, H4, H5, H5b, H6b | — |
 | 2 | 1.498 (487; 48) | H6a | H1, H2, **H3**, H4, H5, H5b, **H6b** | — |
 | 3 | 2.589 (826; 52) | H6a | H1, H2, H3, H4, H5, H5b, H6b | — |
 | 4 | 2.372 (770; 46) | H6a, H6b | H1, **H2**, H3, H4, H5, H5b | — |
 | 5 | 3.044 (905; 37) | H6a, H3 | H1, **H2**, H4, H5, H5b, H6b | — |
 
-**Totais:** 7 compatíveis, 32 inconclusivas, 1 não sustentada (versão 1: 11, 28, 1). Em negrito, os quatro que eram compatíveis e
+**Totais:** 7 compatíveis, 33 inconclusivas, 0 não sustentadas (versão 1: 11, 28, 1). O G1 H5 (seccionamento, parcial −0,04,
+IC −0,30 a +0,19) chegou a ser publicado como "não sustentada (desprezível)" numa revisão intermediária; com a exigência de
+equivalência, passou a inconclusiva. A regra nacional (`estatistica.veredito`) tem o mesmo critério antigo, mas nenhum veredito
+nacional publicado é "não sustentada"; fica registrado para correção numa revisão do estudo nacional. Em negrito, os quatro que eram compatíveis e
 **não resistem à correção por múltiplas comparações** sobre o efeito ajustado (q 0,060–0,093). Sustentado em todos os grupos: maior
 densidade associada a DEC menor (H6a, parcial −0,18 a −0,52, q = 0,023). O p mínimo do bootstrap é 2/501 ≈ 0,004 (resolução de
 B = 500).

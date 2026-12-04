@@ -24,7 +24,7 @@ interface ProdutoHip {
 
 const LEIGO: Record<Veredito, string> = {
   COMPATIVEL: "Compatível: efeito ajustado na direção esperada, significativo após correção por múltiplas comparações e presente dentro das distribuidoras.",
-  NAO_SUSTENTADA: "Não sustentada: efeito ajustado contrário ao esperado ou desprezível, com intervalos estreitos.",
+  NAO_SUSTENTADA: "Não sustentada: efeito ajustado significativo no sentido contrário, ou desprezível com os dois intervalos inteiros dentro de ±0,10.",
   INCONCLUSIVA: "Inconclusiva: a evidência ajustada não permite concluir (intervalo inclui zero, sinais divergem ou não resiste à correção).",
   SEM_DADOS: "Sem dados suficientes da variável neste grupo.",
   AMOSTRA_INSUFICIENTE: "Não testada: amostra pequena para inferência formal; só estimativa descritiva.",

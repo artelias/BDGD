@@ -155,6 +155,17 @@ class TestClusters(unittest.TestCase):
         self.assertEqual(len(h["interacoes"]), 8)
         self.assertEqual(sum(h["vereditos"].values()), len(h["resultados"]))
 
+    def test_veredito2_nao_sustentada_exige_equivalencia(self):
+        """Regressão (03/12/2026): estimativa pequena com IC largo era 'não sustentada'; agora é inconclusiva."""
+        from confiabilidade.hipoteses_cluster import veredito2
+        largo = dict(parcial=-0.036, parcial_ic95=[-0.30, 0.19], dentro_dist_ic95=[-0.25, 0.20], q_ajustado=0.97)
+        self.assertEqual(veredito2(largo, -1), "INCONCLUSIVA")
+        estreito = dict(parcial=0.01, parcial_ic95=[-0.06, 0.08], dentro_dist_ic95=[-0.05, 0.09], q_ajustado=0.9)
+        self.assertEqual(veredito2(estreito, -1), "NAO_SUSTENTADA")
+        contrario = dict(parcial=0.3, parcial_ic95=[0.2, 0.4], dentro_dist_ic95=[0.1, 0.3], q_ajustado=0.01)
+        self.assertEqual(veredito2(contrario, -1), "NAO_SUSTENTADA")
+        self.assertEqual(veredito2(contrario, +1), "COMPATIVEL")
+
     @unittest.skipUnless((CL / "validacao.json").exists(), "validação não publicada")
     def test_validacao_publicada_reconcilia_com_aneel(self):
         v = ler(CL / "validacao.json")
