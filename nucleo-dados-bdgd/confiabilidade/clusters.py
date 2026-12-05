@@ -160,6 +160,15 @@ def pct_rank(vals, v):
     return float(np.searchsorted(a, v, side="right")) / len(a)
 
 
+def chave_excelencia(x, campo="escore"):
+    """Menor escore, depois distância ao centro; identidade resolve empate exato.
+    DIST e CONJ textual reproduzem a ordenação original de base por (DIST, CONJ, ANO).
+    Não usar o escore arredondado da publicação para classificar.
+    """
+    b = x["b"]
+    return (x[campo], b["dc"], b["dist"], str(b["c"]))
+
+
 def resumo(vals):
     v = [x for x in vals if fin(x)]
     if not v:
@@ -238,9 +247,9 @@ def rodar(dados=DADOS, saida=None):
         if len(elig[2025]) < MIN_EXCELENCIA or not cand:
             excelencia[g] = dict(validada=False, motivo=f"{len(elig[2025])} conjuntos elegíveis em 2025 no grupo; {len(cand)} com 12 meses, limites e abaixo dos limites nos dois anos" + ("" if len(elig[2025]) >= MIN_EXCELENCIA else f" (mínimo {MIN_EXCELENCIA})"))
             continue
-        ordem = sorted(cand, key=lambda x: (x["escore"], x["b"]["dc"]))
+        ordem = sorted(cand, key=chave_excelencia)
         e = ordem[0]; b = e["b"]
-        alt_2025 = sorted(cand, key=lambda x: (x["escore_2025"], x["b"]["dc"]))[0]["b"]
+        alt_2025 = sorted(cand, key=lambda x: chave_excelencia(x, "escore_2025"))[0]["b"]
         com_uc = [x for x in ordem if (x["b"]["r"].get("uc") or 0) >= 1000]
         alt_uc = com_uc[0]["b"] if com_uc else None
         zero = [k_ for k_ in ("dec", "fec") if b["r"][k_] == 0 or e["b24"]["r"][k_] == 0]
