@@ -7,6 +7,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { COR_GRUPO, nf, razao, useClusters, useConjuntosCluster, useEvolucao, useIndiceClusters, type Grupo } from "@/lib/confiabilidade/clusters";
 import type { EstadoConf } from "@/lib/confiabilidade/estado";
 import type { Indice } from "@/lib/confiabilidade/tipos";
+import { DestaquesEmpresa } from "./DestaquesEmpresa";
 import { GruposComparaveis } from "./GruposComparaveis";
 import { LinkMetodologia } from "./LinkMetodologia";
 import s from "./conf.module.css";
@@ -121,6 +122,8 @@ export function AbaGrupos({ indice, e }: { indice: Indice; e: EstadoConf }) {
             </div>
           </div>)}
       </div>
+
+      <DestaquesEmpresa indice={indice} e={e} produto={P} idx={idx} />
 
       <GruposComparaveis indice={indice} e={e} grupos={grupos} onGrupos={setGrupos} foco={foco && foco.conj ? `${foco.dist}:${foco.conj}` : null} nacional />
       <p className={s.nota}><Info size={13} aria-hidden />Associação não é causa; módulo exploratório, não regulatório. <LinkMetodologia e={e} secao="conf-met-limitacoes">Método e limitações →</LinkMetodologia></p>

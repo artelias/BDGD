@@ -101,6 +101,47 @@ test.describe("Aba Grupos comparáveis (NUC-43, homologação de 03/12)", () => 
     expect(Object.values(P.excelencia).filter((x) => x.validada).length).toBe(5);
   });
 
+  test("destaques por empresa × grupo: filtro de grupo, melhor DEC e FEC ÷ limite, posição, Comparador e CSV", async ({ page, request }) => {
+    type D = { cl: number; dist: number; medida: string; c: string; n: string; valor: number; conjuntos_da_empresa_no_grupo: number };
+    const P = (await (await request.get("/data/confiabilidade/clusters/clusters.json")).json()) as { destaques: D[]; excelencia: Record<string, { dist?: number; c?: string }> };
+    const pares = new Set(P.destaques.map((d) => `${d.cl}:${d.dist}`));
+    const ex2 = P.excelencia["2"];
+    const dec = P.destaques.find((d) => d.cl === 2 && d.medida === "dec_lim" && !(ex2.dist === d.dist && String(ex2.c) === String(d.c)))!;
+    const fec = P.destaques.find((d) => d.cl === 2 && d.dist === dec.dist && d.medida === "fec_lim")!;
+    await page.goto("/confiabilidade/?aba=grupos&ano=2025");
+    await page.getByTestId("ag-destaques").scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("dq-contagem")).toHaveText(`${pares.size} empresa × grupo`);
+    await expect(page.getByTestId("dq-tabela").locator("tbody tr")).toHaveCount(50);
+    await page.getByTestId("dq-grupo").click(); await page.getByRole("option", { name: /^Grupo 2/ }).click();
+    await expect(page.getByTestId("dq-contagem")).toHaveText(`${[...pares].filter((k) => k.startsWith("2:")).length} empresa × grupo`);
+    await page.getByTestId(`dq-linha-2-${dec.dist}`).scrollIntoViewIfNeeded();
+    await expect(page.getByTestId(`dq-n-2-${dec.dist}`)).toContainText(`${dec.conjuntos_da_empresa_no_grupo} de `);
+    const cDec = page.getByTestId(`dq-dec-2-${dec.dist}`);
+    await expect(cDec).toContainText(dec.n);
+    await expect(cDec).toContainText(`${Math.round(dec.valor * 100)}%`);
+    await expect(cDec).toContainText(/\dº de \d+/);
+    await expect(page.getByTestId(`dq-fec-2-${dec.dist}`)).toContainText(fec.n);
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("dq-csv").click()]);
+    expect(dl.suggestedFilename()).toBe("confiabilidade_destaques_empresa_grupo_2025.csv");
+    await cDec.getByRole("button").click();
+    await expect.poll(() => params(page).get("aba")).toBe("comparar");
+    expect(params(page).get("a")).toBe(`${dec.dist}-${dec.c}`);
+    expect(params(page).get("b")).toBe(`${ex2.dist}-${ex2.c}`);
+  });
+
+  test("destaques filtrados por empresa mostram só os grupos dessa empresa", async ({ page, request }) => {
+    const P = (await (await request.get("/data/confiabilidade/clusters/clusters.json")).json()) as { destaques: Array<{ cl: number; dist: number }> };
+    const ind = (await (await request.get("/data/confiabilidade/indice.json")).json()) as { distribuidoras: Array<{ dist: number; nome: string }> };
+    const dist = P.destaques[0].dist, nome = ind.distribuidoras.find((d) => d.dist === dist)!.nome;
+    const grupos = new Set(P.destaques.filter((d) => d.dist === dist).map((d) => d.cl));
+    await page.goto("/confiabilidade/?aba=grupos&ano=2025");
+    await page.getByTestId("ag-destaques").scrollIntoViewIfNeeded();
+    await page.getByTestId("dq-empresa").click();
+    await page.getByRole("option", { name: new RegExp(`^${nome.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).first().click();
+    await expect(page.getByTestId("dq-tabela").locator("tbody tr")).toHaveCount(grupos.size);
+    for (const g of grupos) await expect(page.getByTestId(`dq-linha-${g}-${dist}`)).toBeVisible();
+  });
+
   test("Benchmarking continua com acesso à aba de grupos", async ({ page }) => {
     await page.goto("/confiabilidade/?aba=benchmarking&ano=2025");
     await page.getByTestId("bench-link-grupos").getByRole("button").click();
