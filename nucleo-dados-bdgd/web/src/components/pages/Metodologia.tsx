@@ -19,7 +19,7 @@ const SECS = [
   ["fonte", "Fonte e competência"], ["cobertura", "Cobertura"], ["regras", "Regras de contagem"], ["dicionario", "Dicionário de indicadores"],
   ["grupos", "Grupos econômicos"], ["dda", "Classificação e vínculos"], ["privacidade", "Privacidade e licença"], ["modelo-matematico", "Modelagem matemática"], ["motor-cenarios", "Modelos executados e cenários"],
   ["motor-v2", "Motor V2 por empresa"],
-  ["economia", "Economia e investimentos"],
+  ["confiabilidade", "Confiabilidade DEC/FEC"], ["economia", "Economia e investimentos"],
 ] as const;
 
 export function Metodologia() {
@@ -221,6 +221,11 @@ function MetodologiaReady({ ds }: { ds: Dataset }) {
           <section id="motor-v2" className={s.sec}>
             <h2>Motor V2: metodologia por empresa, ativo e métrica</h2>
             <MetodologiaMotorV2 />
+          </section>
+          <section id="confiabilidade" className={s.sec} data-testid="metodologia-confiabilidade">
+            <h2>Confiabilidade DEC/FEC: grupos comparáveis, referências e hipóteses</h2>
+            <p>DEC e FEC são os valores oficiais da ANEEL (soma dos 12 meses; limites anuais por conjunto), reconciliados com o arquivo bruto. A infraestrutura por conjunto é derivada da BDGD. Os grupos comparáveis são formados só pelo contexto operacional (consumidores, rede MT, densidade e parcela não urbana), por k-means treinado em 2024; DEC e FEC não entram na formação. As referências de excelência e de evolução são conjuntos reais, escolhidos por regra documentada, e as hipóteses são testadas pelo efeito ajustado, com bootstrap por distribuidora e correção por múltiplas comparações. Associação não é causa, e o módulo não tem aprovação regulatória declarada.</p>
+            <p>A metodologia completa (elegibilidade, parâmetros, estabilidade, separação dos grupos, regras das referências, hipóteses, incerteza e limitações) está em <Link href="/confiabilidade/?aba=metodologia">Confiabilidade → Metodologia</Link>.</p>
           </section>
           <section id="economia" className={s.sec} data-testid="metodologia-economica">
             <h2>Inteligência Econômica e Investimentos — fontes e metodologia</h2>
