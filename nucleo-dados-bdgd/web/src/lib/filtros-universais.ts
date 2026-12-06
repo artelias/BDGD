@@ -186,7 +186,15 @@ export function mesclarTerritorial(partes: ConceitoTerritorialArquivo[]): Concei
       if (i === undefined) { i = valores[d].length; valores[d].push(code); pos[d].set(code, i); rotulos[d][code] = p.rotulos[d]?.[code] ?? code; }
       return i;
     }));
-    for (const r of c.rows) rows.push([p.dist, ...r.slice(0, dims.length).map((x, j) => mapa[j][x as number]), ...r.slice(dims.length)]);
+    // NUC-47: laço direto (antes: spread + slice + map por linha, ~4 alocações por linha em centenas de milhares de linhas)
+    const nd = dims.length;
+    for (const r of c.rows) {
+      const o: Array<number | null> = new Array(r.length + 1);
+      o[0] = p.dist;
+      for (let j = 0; j < nd; j++) o[j + 1] = mapa[j][r[j] as number];
+      for (let j = nd; j < r.length; j++) o[j + 1] = r[j];
+      rows.push(o);
+    }
     c.entidades.forEach((e) => entidades.add(e));
     lacunas.push(...(p.cobertura_incompleta ?? []));
   }
