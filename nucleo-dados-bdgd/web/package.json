@@ -12,8 +12,12 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "validate:data": "node scripts/validate-assets.mjs",
+    "check:carteira-economica": "node scripts/gerar-carteira-economica.mjs --check",
+    "check:cobertura-nacional": "node scripts/gerar-cobertura-nacional.mjs --check",
+    "check:pdd": "python scripts/pdd_aneel.py --check",
+    "selftest:pdd": "python scripts/pdd_aneel.py --self-test",
     "predev": "node scripts/copy-maplibre-worker.mjs && node scripts/motor-v2-gate.mjs && node scripts/patrimonio-precos.mjs",
-    "prebuild": "node scripts/copy-maplibre-worker.mjs && node scripts/motor-v2-gate.mjs && node scripts/patrimonio-precos.mjs",
+    "prebuild": "node scripts/copy-maplibre-worker.mjs && node scripts/motor-v2-gate.mjs && node scripts/patrimonio-precos.mjs && node scripts/gerar-carteira-economica.mjs --check && node scripts/gerar-cobertura-nacional.mjs --check",
     "postbuild": "node scripts/flatten-segment-prefetch.mjs out"
   },
   "dependencies": {

@@ -1,0 +1,46 @@
+.page { max-width: 1400px; min-width:0; display:grid; gap:22px; }
+.page p { line-height:1.5; margin:0; }
+.page h1 { margin:6px 0; font-size:clamp(1.7rem,3vw,2.7rem); letter-spacing:-.04em; }
+.page h2 { margin:0; font-size:1.4rem; }
+.page h3 { margin:0; font-size:1.05rem; }
+.eyebrow { color:var(--accent); font-weight:700; font-size:.75rem; letter-spacing:.09em; text-transform:uppercase; }
+.lede { color:var(--text-2); max-width:82ch; font-size:1.02rem; }
+.tabs { display:flex; gap:6px; overflow:auto; padding-bottom:6px; border-bottom:1px solid var(--hairline); }
+.tabs button { border:0; border-radius:var(--r-sm); padding:11px 14px; white-space:nowrap; background:transparent; font:inherit; font-size:.88rem; font-weight:550; color:var(--text-2); cursor:pointer; }
+.tabs button[aria-selected="true"] { background:var(--accent-soft); color:var(--accent); }
+.section { display:grid; gap:16px; min-width:0; }
+.cards { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(225px,100%),1fr)); gap:12px; }
+.card { background:var(--surface); border:1px solid var(--hairline); border-radius:var(--r-lg); padding:18px; min-width:0; display:grid; gap:8px; }
+.title { font-size:.82rem; color:var(--text-2); }
+.kpi { font:650 clamp(1.5rem,2.6vw,2.15rem)/1.25 var(--font-display); letter-spacing:-.035em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.note { color:var(--text-2); font-size:.83rem; line-height:1.5; }
+.chip { display:inline-flex; align-items:center; border:1px solid var(--hairline); border-radius:100px; padding:4px 9px; width:max-content; max-width:100%; font-size:.74rem; font-weight:600; }
+.controls { display:flex; gap:12px; flex-wrap:wrap; align-items:end; }
+.controls label { display:grid; gap:6px; font-size:.85rem; color:var(--text-2); flex:1 1 180px; min-width:0; }
+.controls select { min-height:42px; width:100%; border:1px solid var(--hairline-strong); border-radius:var(--r-sm); background:var(--surface); color:var(--text); padding:7px 10px; font:inherit; }
+.button { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:8px 13px; border:1px solid var(--hairline-strong); border-radius:var(--r-sm); background:var(--surface); color:var(--text); cursor:pointer; font:inherit; text-decoration:none; font-size:.85rem; }
+.button:disabled { opacity:.5; cursor:not-allowed; }
+.page a { color:var(--accent); text-decoration:underline; overflow-wrap:anywhere; }
+.scroll { border:1px solid var(--hairline); border-radius:var(--r-lg); overflow-x:auto; }
+.table { border-collapse:collapse; width:100%; min-width:660px; font-size:.86rem; font-variant-numeric:tabular-nums; }
+.table th, .table td { padding:11px 13px; text-align:left; border-bottom:1px solid var(--hairline); vertical-align:top; }
+.table th { color:var(--text-2); font-weight:600; background:var(--surface-2); }
+.table tbody tr:hover { background:var(--surface-hover); }
+.barRows { display:grid; gap:12px; }
+.barYear { display:grid; grid-template-columns:55px 1fr; align-items:center; gap:10px; font-size:.86rem; font-variant-numeric:tabular-nums; }
+.barPair { display:grid; gap:3px; }
+.barTrack { height:10px; background:var(--surface-2); border-radius:2px; }
+.barFill { height:10px; background:var(--accent); border-radius:2px; min-width:0; }
+.barFillSecondary { height:10px; background:var(--text-3); border-radius:2px; }
+.legend { display:flex; gap:18px; flex-wrap:wrap; font-size:.82rem; color:var(--text-2); }
+.legend span::before { content:""; display:inline-block; width:10px; height:10px; margin-right:6px; background:var(--accent); }
+.legend span:last-child::before { background:var(--text-3); }
+.warning { border-left:3px solid var(--accent); background:var(--surface-2); padding:14px; font-size:.87rem; color:var(--text-2); }
+.steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:10px; }
+.step { border:1px solid var(--hairline); padding:14px; border-radius:var(--r-lg); background:var(--surface); }
+.step strong { display:block; margin-bottom:5px; }
+.footer { padding-top:8px; border-top:1px solid var(--hairline); color:var(--text-2); font-size:.78rem; }
+@media (max-width:600px) {
+ .card {padding:14px} .barYear{grid-template-columns:42px 1fr}
+ .controls label{flex-basis:100%} .page{gap:16px} .tabs button{padding:10px}
+}

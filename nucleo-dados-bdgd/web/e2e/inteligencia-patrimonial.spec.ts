@@ -4,9 +4,11 @@ async function conferirPiloto(page:Page){
   const urls:string[]=[];
   page.on("request",r=>urls.push(new URL(r.url()).pathname));
   await page.goto("/inteligencia-patrimonial/");
-  await expect(page.getByText("R$ 3.644.981,87",{exact:true})).toBeVisible();
-  await expect(page.getByText("R$ 18.751.800,00",{exact:true})).toBeVisible();
-  await expect(page.getByText("R$ 115.000,00",{exact:true})).toBeVisible();
+  // As parcelas locais são distintas da carteira e da BRR divulgada.
+  const referenciaLocal = page.locator("section").filter({ has: page.getByRole("heading", { name: "Postes com referência local", exact: true }) });
+  await expect(referenciaLocal.getByText("R$ 3.644.981,87",{exact:true})).toBeVisible();
+  await expect(referenciaLocal.getByText("R$ 18.751.800,00",{exact:true})).toBeVisible();
+  await expect(referenciaLocal.getByText("R$ 115.000,00",{exact:true})).toBeVisible();
   expect(urls.some(u=>u.endsWith("/index.json") || u.includes("/catalogo/"))).toBe(false);
   await page.getByRole("radio",{name:"Catálogo",exact:true}).click();
   await page.getByRole("searchbox",{name:"Buscar neste recorte"}).fill("75 kVA");
@@ -26,9 +28,18 @@ async function conferirPiloto(page:Page){
   await expect(page.getByRole("cell",{name:"1.109.992",exact:true})).toBeVisible();
   await page.getByRole("radio",{name:"Infraestrutura e qualidade"}).click();
   await expect(page.getByRole("cell",{name:"HP10"})).toBeVisible();
-  await page.getByRole("radio",{name:"Metodologia",exact:true}).click();
-  await expect(page.getByRole("link",{name:"PRORET"})).toBeVisible();
+  await expect(page.getByRole("radio",{name:"Metodologia",exact:true})).toHaveCount(0);
+  await page.getByRole("link",{name:/Fontes e metodologia patrimonial/}).click();
+  await expect(page).toHaveURL(/\/metodologia\/#economia-estoque$/);
+  await expect(page.locator("#economia-estoque")).toBeVisible();
+  await expect(page.getByRole("link",{name:"BPR Subestações"})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 }
-test("Consulta dos preços e seis áreas do piloto",async({page})=>conferirPiloto(page));
+test("Consulta dos preços e cinco áreas do piloto com metodologia central",async({page})=>conferirPiloto(page));
 test("Consulta dos preços em tela pequena @mobile",async({page})=>conferirPiloto(page));
+
+test("Link legado de metodologia patrimonial abre documentação central",async({page})=>{
+  await page.goto("/inteligencia-patrimonial/?aba=metodologia");
+  await expect(page).toHaveURL(/\/metodologia\/#economia-estoque$/);
+  await expect(page.locator("#economia-estoque")).toBeVisible();
+});
