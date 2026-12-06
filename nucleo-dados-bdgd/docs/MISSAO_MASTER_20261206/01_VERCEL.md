@@ -36,7 +36,8 @@ lista definitiva de IDs.
 
 - **Tamanho por deployment e armazenamento total** (o levantamento anterior indicava 22,81 GB): a API usada não devolve tamanho. Cada
   build publica ~335 MB de `public/data` (229 MB só de `territorial/`), o que é coerente com a ordem de grandeza observada.
-- **Ignored Build Step:** o campo não vem na leitura do projeto. Indício: nenhum deployment CANCELED na lista e commits intermediários da
-  v5 sem deployment próprio. Isso é compatível tanto com a regra quanto com pushes em lote, então não dá para afirmar que a regra está
-  ativa. Conferir em Settings → Git → Ignored Build Step antes de novos pushes em massa.
-- Nesta missão houve **um único push** de branch nova (a candidata consolidada), portanto no máximo um Preview novo.
+- **Ignored Build Step: ativo, confirmado.** O push da branch desta missão (`integracao/missao-master-20261206`, `a1947ce`) gerou o
+  deployment `dpl_6exLght1cDpjSDi71kNxNRhg4ZY9` com estado **CANCELED**: a regra ignorou o build de uma branch que não é a de
+  homologação. O GitHub Actions rodou normalmente. Consequência: a candidata não tem Preview próprio enquanto a branch não for incluída
+  na regra ou o deploy não for disparado à mão no painel (decisão sua; a regra não foi alterada nesta missão).
+- Nesta missão houve um único push de branch nova (a candidata consolidada) e nenhum build foi consumido.
