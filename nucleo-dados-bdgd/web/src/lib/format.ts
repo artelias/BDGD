@@ -100,7 +100,7 @@ export function fmtAreaObjeto(v: number | null | undefined, unidade: "m²" | "km
 }
 
 /** Unidades exibidas por objeto de infraestrutura (inventário e indicadores). */
-export type UnidadeObjeto = "itens" | "UC" | "municípios" | "km" | "kVA" | "m²" | "km²" | "%" | `${string}/${string}`;
+export type UnidadeObjeto = "itens" | "UC" | "municípios" | "km" | "kVA" | "m²" | "km²" | "%" | "h" | "interrupções" | "razão" | `${string}/${string}`;
 const nfPct = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
 const nfRazao = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
 const nfRazaoPeq = new Intl.NumberFormat(LOCALE, { maximumSignificantDigits: 3 });
@@ -114,6 +114,8 @@ export function fmtMedida(v: number | null | undefined, un: UnidadeObjeto): stri
   if (un === "km") return fmt(v, "extensao_km");
   if (un === "kVA") return fmt(v, "potencia_kva");
   if (un === "%") return `${nfPct.format(v * 100)}%`;
+  // continuidade (DEC em horas, FEC em interrupções, valor ÷ limite): valores ANEEL com 2 casas, nunca arredondados a inteiro
+  if (un === "h" || un === "interrupções" || un === "razão") return nfRazao.format(v);
   if (un.includes("/")) return v !== 0 && Math.abs(v) < 1 ? nfRazaoPeq.format(v) : nfRazao.format(v);
   return fmt(v, "quantidade");
 }

@@ -13,6 +13,7 @@ const campos = (l: string) => [...l.matchAll(/("([^"]|"")*"|[^,]*)(,|$)/g)].map(
 const fmtNum = (v: number, un: string) => {
   if (un === "m²") return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(v);
   if (un === "km²") return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 6 }).format(v);
+  if (un === "h" || un === "interrupções" || un === "razão") return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(v);
   if (un.includes("/")) return v !== 0 && Math.abs(v) < 1 ? new Intl.NumberFormat("pt-BR", { maximumSignificantDigits: 3 }).format(v) : new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(v);
   return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(v);
 };
@@ -116,13 +117,41 @@ test.describe("Explorar — família Infraestrutura", () => {
     await expect(linha).toContainText(fmtNum(doc.valores.consumidores_por_km_mt[doc.objetos.chave.findIndex((c, i) => c === "SOL01S1" && doc.objetos.dist[i] === 31)] as number, "UC/km"));
   });
 
-  test("Conjuntos: indisponíveis declarados (DEC/FEC aguarda o Preview C) e área em km² no ranking", async ({ page }) => {
+  test("Conjuntos: DEC ÷ limite 2025 no ranking = produto da Confiabilidade; apuração parcial N/D com motivo", async ({ page }) => {
+    await page.goto("/explorar/?ativo=conjuntos&ind=dec_limite");
+    const doc = await produto(page, "conj");
+    await expect(page.getByTestId("ind-tabela").locator("tbody tr")).toHaveCount(10, { timeout: 60_000 });
+    // independente do gerador: o valor vem de confiabilidade/clusters/conjuntos.json (ano 2025, só apuração de 12 meses)
+    const r = await page.request.get("/data/confiabilidade/clusters/conjuntos.json");
+    const c = (await r.json()) as { campos: string[]; linhas: unknown[][] };
+    const ix = (k: string) => c.campos.indexOf(k);
+    const ref = new Map(c.linhas.filter((l) => l[ix("ano")] === 2025).map((l) => [`${l[ix("dist")]}:${l[ix("c")]}`, l]));
+    const esperado = top(doc, "dec_limite", "maiores").slice(0, 10);
+    const rows = await linhasTabela(page);
+    rows.forEach((row, k) => {
+      const i = esperado[k];
+      const l = ref.get(`${doc.objetos.dist[i]}:${doc.objetos.chave[i]}`)!;
+      expect(l[ix("des")]).toBe(true);
+      expect(row[2]).toBe(doc.objetos.chave[i]);
+      expect(row[4]).toBe(fmtNum((l[ix("dec")] as number) / (l[ix("ld")] as number), "razão"));
+    });
+    await expect(page.getByTestId("ind-continuidade")).toContainText("com 12 meses apurados");
+    await expect(page.getByTestId("ind-indisponiveis")).toHaveCount(0);
+    // um conjunto com apuração parcial aparece como N/D com o motivo (busca pelo código)
+    const parcial = doc.valores.dec_limite.findIndex((v, i) => v === null && ref.get(`${doc.objetos.dist[i]}:${doc.objetos.chave[i]}`)?.[ix("des")] === false);
+    await page.getByTestId("ind-ranking").getByRole("radio", { name: "Todos" }).click();
+    await page.getByTestId("ind-busca").fill(doc.objetos.chave[parcial]);
+    const linha = page.getByTestId(`ind-linha-${doc.objetos.dist[parcial]}:${doc.objetos.chave[parcial]}`);
+    await expect(linha.getByTestId("ind-valor")).toContainText("N/D");
+    await expect(linha.getByTestId("ind-valor").locator("span").first()).toHaveAttribute("title", /menos de 12 meses/);
+  });
+
+  test("Conjuntos: área em km² no ranking e universo explícito", async ({ page }) => {
     await page.goto("/explorar/?ativo=conjuntos&ind=area_km2&ind_rk=menores");
     const doc = await produto(page, "conj");
     await expect(page.getByTestId("ind-tabela").locator("tbody tr")).toHaveCount(10, { timeout: 60_000 });
     const men = top(doc, "area_km2", "menores");
     await expect(page.getByTestId("ind-tabela").locator("tbody tr").first().locator("td").nth(4)).toHaveText(fmtNum(doc.valores.area_km2[men[0]] as number, "km²"));
-    await expect(page.getByTestId("ind-indisponiveis")).toContainText("DEC/FEC");
     // universo explícito: os 3.147 da BDGD 2025 e os códigos que só existem no histórico de continuidade
     await expect(page.getByTestId("ind-universo")).toContainText("3.147 conjuntos");
     await expect(page.getByTestId("ind-universo")).toContainText("484 códigos");

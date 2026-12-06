@@ -4,6 +4,8 @@ Lê SOMENTE produtos já publicados e reconciliados (nenhum reprocessamento da B
   - inventario/nacional/{sub,ctmt,ctat,conj}.json  (vínculos oficiais deduplicados, 77_conceitos + 91_infra_nacional_web)
   - inventario/atributos/{sub,conj}.json           (NUC-48: área do polígono original, com motivo de N/D e alerta)
   - inventario/atributos/*_municipio*.json          (NUC-49: município espacial, malha IBGE 2025)
+  - ../confiabilidade/clusters/conjuntos.json       (DEC/FEC 2025 da apuração ANEEL, produto validado da frente de Confiabilidade:
+                                                     NUC-39..45; junção exata por (DIST, código do conjunto))
 e grava infraestrutura/indicadores/<tipo>.json, em colunas, com uma linha por objeto REAL (os baldes SEM_VINCULO, SEM_CODIGO e
 NA não são objetos e ficam fora do ranking, com a contagem registrada). Razões são calculadas aqui, uma vez, sobre os valores
 publicados; o navegador só filtra pelo escopo e ordena. Nada é estimado: sem denominador, o valor é N/D com motivo.
@@ -31,7 +33,50 @@ MOTIVOS = {
     "SEM_REDE_MT": "nenhum trecho de rede MT com geometria nos alimentadores vinculados",
     "SEM_ALIMENTADOR": "subestação sem alimentador vinculado (nenhum CTMT com CTMT.SUB = subestação)",
     "SEM_TRECHO": "circuito sem trecho de rede com geometria",
+    "SEM_APURACAO_2025": "conjunto sem apuração ANEEL de continuidade em 2025 com o mesmo código na distribuidora",
+    "APURACAO_PARCIAL": "apuração ANEEL de 2025 com menos de 12 meses: não comparável com o ano completo, fica fora do ranking",
+    "LIMITE_ND": "limite regulatório ausente ou zero: a razão valor ÷ limite não é definida",
 }
+
+ANO_CONTINUIDADE = 2025
+
+
+def continuidade(web):
+    """DEC/FEC por conjunto (ano 2025) do produto publicado da Confiabilidade. Só o desfecho elegível (`des`: apuração de 12 meses)
+    entra no ranking; apuração parcial fica N/D com motivo. Nada é recalculado: DEC, FEC e limites são os valores ANEEL publicados."""
+    p = web.parent / "confiabilidade" / "clusters" / "conjuntos.json"
+    x = carregar(p)
+    ix = {c: i for i, c in enumerate(x["campos"])}
+    linhas = {}
+    for r in x["linhas"]:
+        if r[ix["ano"]] == ANO_CONTINUIDADE:
+            chave = (r[ix["dist"]], str(r[ix["c"]]))
+            assert chave not in linhas, ("conjunto-ano duplicado na apuração", chave)
+            linhas[chave] = {k: r[ix[k]] for k in ("dec", "fec", "ld", "lf", "des")}
+    return x["versao"], linhas
+
+
+def indicador_continuidade(cont, campo, limite=None):
+    """valor do conjunto (ou valor ÷ limite) com as regras de elegibilidade da Confiabilidade"""
+    def f(reais, ci, cols):
+        vals, mot = [], {}
+        for k, r in enumerate(reais):
+            x = cont.get((r[ci["dist"]], str(r[ci["chave"]])))
+            if x is None:
+                vals.append(None); mot[k] = "SEM_APURACAO_2025"; continue
+            if not x["des"]:
+                vals.append(None); mot[k] = "APURACAO_PARCIAL"; continue
+            v = x[campo]
+            if v is None:
+                vals.append(None); mot[k] = "NUMERADOR_ND"; continue
+            if limite is None:
+                vals.append(float(v)); continue
+            lim = x[limite]
+            if not lim:
+                vals.append(None); mot[k] = "LIMITE_ND"; continue
+            vals.append(sig(v / lim))
+        return vals, mot
+    return f
 
 
 def sig(x):
@@ -247,6 +292,9 @@ def principal(web):
             if r[im]:
                 MOTIVOS.setdefault(r[im], r[im])
     alertas_sub = {(r[0], str(r[1])): r[4] for r in area_sub["rows"] if r[4]}
+    versao_cont, cont = continuidade(web)
+    FC = f"Confiabilidade: apuração ANEEL de continuidade {ANO_CONTINUIDADE} por conjunto ({versao_cont}), junção por (DIST, código)"
+    nao_cont = dict(aditivo=False, nota="indicador de continuidade: não se soma entre conjuntos (média ponderada por consumidores exigiria a base de apuração)")
 
     FI = "inventário por objeto (vínculo oficial deduplicado, BDGD 2025)"
     FM = "NUC-49: rede rateada por município na malha IBGE 2025 (geometria original)"
@@ -321,13 +369,21 @@ def principal(web):
                  aditivo=False, nota="o mesmo alimentador atende vários conjuntos: não se soma"),
             dict(id="subestacoes", rotulo="Subestações distintas associadas", unidade="itens", formula="COUNT DISTINCT SUB das UCs ativas do conjunto", fonte=FI, calc=inv("subestacoes"),
                  aditivo=False, nota="a mesma subestação atende vários conjuntos: não se soma"),
+            dict(id="dec", rotulo=f"DEC {ANO_CONTINUIDADE}", unidade="h", formula="DEC apurado pela distribuidora e publicado pela ANEEL (horas de interrupção por consumidor no ano)",
+                 fonte=FC, calc=indicador_continuidade(cont, "dec"), **nao_cont),
+            dict(id="fec", rotulo=f"FEC {ANO_CONTINUIDADE}", unidade="interrupções", formula="FEC apurado pela distribuidora e publicado pela ANEEL (interrupções por consumidor no ano)",
+                 fonte=FC, calc=indicador_continuidade(cont, "fec"), **nao_cont),
+            dict(id="dec_limite", rotulo=f"DEC ÷ limite {ANO_CONTINUIDADE}", unidade="razão", formula="DEC apurado ÷ limite regulatório de DEC do conjunto (acima de 1 = violação do limite)",
+                 fonte=FC, calc=indicador_continuidade(cont, "dec", "ld"), **nao_cont),
+            dict(id="fec_limite", rotulo=f"FEC ÷ limite {ANO_CONTINUIDADE}", unidade="razão", formula="FEC apurado ÷ limite regulatório de FEC do conjunto (acima de 1 = violação do limite)",
+                 fonte=FC, calc=indicador_continuidade(cont, "fec", "lf"), **nao_cont),
         ],
     }
     indisp = {
         "sub": [{"id": "potencia_forca_kva", "rotulo": "Potência de transformação (transformadores de força)",
                  "motivo": "o inventário por subestação publica a quantidade de transformadores de força, mas não a potência; a soma de POT_NOM dos EQTRAT/EQTRMT TUC 570 por SUB ainda não foi materializada nem validada (a potência publicada é a dos transformadores de distribuição, TUC 565)"}],
         "ctmt": [], "ctat": [],
-        "conj": [{"id": "dec_fec", "rotulo": "DEC/FEC", "motivo": "aguarda a validação dos produtos da frente de Confiabilidade (Preview C), com as competências e identidades de conjunto conferidas"}],
+        "conj": [],
     }
     resumo = {}
     for tipo, ds in defs.items():
@@ -337,6 +393,16 @@ def principal(web):
             doc["alertas"] = {"area_m2": {str(idx[k]): t for k, t in alertas_sub.items() if k in idx}}
         doc["motivos"] = {k: v for k, v in MOTIVOS.items() if any(k in m.values() for m in doc["nd"].values())}
         doc["universo"] = universo(web, tipo, doc, area_conj)
+        if tipo == "conj":
+            chaves = set(zip(doc["objetos"]["dist"], doc["objetos"]["chave"]))
+            so_apuracao = sorted(k for k in cont if k not in chaves)
+            doc["continuidade"] = {
+                "ano": ANO_CONTINUIDADE, "fonte": FC,
+                "conjuntos_bdgd": len(chaves), "com_apuracao": sum(1 for k in chaves if k in cont),
+                "elegiveis": sum(1 for k in chaves if k in cont and cont[k]["des"]),
+                "apuracao_sem_conjunto_bdgd": len(so_apuracao),
+                "nota": "junção exata por (DIST, código do conjunto) entre a camada CONJ da BDGD 2025 e a apuração ANEEL de 2025; "
+                        "valores oficiais sem recálculo; apuração com menos de 12 meses fica N/D (mesma elegibilidade dos Grupos comparáveis)"}
         if tipo == "ctmt":
             # auditoria 03/12: quociente aritmeticamente correto, mas com extensão cadastrada ínfima não representa densidade operacional;
             # o valor de origem é mantido e sinalizado (nenhuma exclusão automática, nenhum limiar de corte do ranking)

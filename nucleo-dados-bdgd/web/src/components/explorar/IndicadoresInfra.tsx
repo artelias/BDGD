@@ -32,7 +32,11 @@ export interface IndicadoresDoc {
   alertas?: Record<string, Record<string, string>>;
   /** população do produto (auditoria 03/12): objetos, distribuidoras com cadastro e, nos conjuntos, códigos só do histórico */
   universo?: { objetos: number; distribuidoras_com_cadastro: number; distribuidoras_total: number; nota: string };
+  /** conjuntos: DEC/FEC da apuração ANEEL (produto da Confiabilidade), junção por (DIST, código) e elegibilidade de 12 meses */
+  continuidade?: { ano: number; fonte: string; conjuntos_bdgd: number; com_apuracao: number; elegiveis: number; apuracao_sem_conjunto_bdgd: number; nota: string };
 }
+/** indicadores que vêm da apuração de continuidade (não do inventário): a nota de método é a da Confiabilidade */
+const CONTINUIDADE = new Set(["dec", "fec", "dec_limite", "fec_limite"]);
 export type Ordem = "maiores" | "menores" | "todos";
 export interface FiltroIndicador { dists: Set<number>; chaves?: Map<number, Set<string>>; subs?: Map<number, Set<string>>; categoria?: string | null; busca?: string; nomeDist?: (d: number) => string }
 
@@ -238,7 +242,10 @@ function Painel({ ds, tipo, doc, dists, chaves, subs, nota, categoria, ind, rk, 
       )}
       <p className={s.note} data-testid="ind-metodo"><Info size={13} aria-hidden /><span>
         <b>{meta.rotulo}</b> ({meta.unidade}): {meta.formula}. Fonte: {meta.fonte}. Cobertura nacional: {meta.cobertura.com_valor.toLocaleString("pt-BR")} de {meta.cobertura.objetos.toLocaleString("pt-BR")} {PLURAL[tipo]} com valor.
-        {" "}{meta.aditivo ? `Aditivo: ${meta.nota}.` : `Não aditivo: ${meta.nota}.`} Sem valor (N/D) não vira zero e fica fora do ranking. Contagens e extensões: nenhum registro vinculado ao objeto é zero comprovado; se nenhum objeto da distribuidora tem o ativo, o valor fica N/D na distribuidora inteira.
+        {" "}{meta.aditivo ? `Aditivo: ${meta.nota}.` : `Não aditivo: ${meta.nota}.`} Sem valor (N/D) não vira zero e fica fora do ranking.
+        {CONTINUIDADE.has(meta.id) && doc.continuidade
+          ? <span data-testid="ind-continuidade"> Continuidade {doc.continuidade.ano}: {doc.continuidade.com_apuracao.toLocaleString("pt-BR")} de {doc.continuidade.conjuntos_bdgd.toLocaleString("pt-BR")} conjuntos da BDGD com apuração ANEEL, {doc.continuidade.elegiveis.toLocaleString("pt-BR")} com 12 meses apurados; {doc.continuidade.nota}.</span>
+          : " Contagens e extensões: nenhum registro vinculado ao objeto é zero comprovado; se nenhum objeto da distribuidora tem o ativo, o valor fica N/D na distribuidora inteira."}
         {doc.excluidos.baldes_sem_vinculo ? ` Registros sem vínculo identificável (sem código ou código sem cadastro) não são ${PLURAL[tipo]} e não entram.` : ""}
       </span></p>
       {doc.indisponiveis.length > 0 && <p className={s.note} data-testid="ind-indisponiveis"><Info size={13} aria-hidden /><span>Indisponível: {doc.indisponiveis.map((x) => `${x.rotulo} — ${x.motivo}`).join("; ")}.</span></p>}
