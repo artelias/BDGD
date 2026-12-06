@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/shell/AppShell";
 import { ToastProvider } from "@/components/ui/Feedback";
 import { DataProvider } from "@/lib/data-context";
+import { scriptPrecarga } from "@/lib/precarga";
 import { THEME_BOOT, ThemeProvider } from "@/lib/theme";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
@@ -26,6 +27,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        {/* NUC-47: antecipa só os JSON no fim de cadeias longas (Grupos comparáveis, projeções territoriais); o app consome as mesmas respostas */}
+        <script dangerouslySetInnerHTML={{ __html: scriptPrecarga() }} />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
       </head>
       <body>

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { DistDoc, Fatores, Indice, NacionalAno } from "./tipos";
+import { buscar } from "../precarga";
 
 /** Raiz do produto público do módulo. Separada do pacote 2025 do portal: nada aqui altera os dados existentes. */
 export const CONF_ROOT = "/data/confiabilidade";
@@ -9,7 +10,7 @@ const cache = new Map<string, Promise<unknown>>();
 /** fetch com cache de módulo; falha fechada (sem dado real, nenhum número aparece). */
 export function carregar<T>(caminho: string): Promise<T> {
   if (!cache.has(caminho)) {
-    cache.set(caminho, fetch(`${CONF_ROOT}/${caminho}`, { cache: "force-cache" }).then((r) => {
+    cache.set(caminho, buscar(`${CONF_ROOT}/${caminho}`, { cache: "force-cache" }).then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} em ${caminho}`);
       return r.json();
     }).catch((e) => { cache.delete(caminho); throw e; }));

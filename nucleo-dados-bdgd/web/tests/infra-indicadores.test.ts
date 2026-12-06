@@ -212,3 +212,43 @@ describe("Família Infraestrutura no menu do Explorar", () => {
     expect(menu[1].itens.map((i) => i.nome)).toEqual(["Subestações", "Alimentadores", "Conjuntos"]);
   });
 });
+
+/* NUC-66 (missão 06/12): DEC/FEC por conjunto no ranking de Infraestrutura, do produto validado da Confiabilidade.
+ * Conferido contra confiabilidade/clusters/conjuntos.json, não contra o gerador: junção exata por (DIST, código), só apuração de
+ * 12 meses (des = true), razão = valor ÷ limite publicado, N/D com motivo nos demais. */
+const CONT = resolve(__dirname, "../public/data/confiabilidade/clusters/conjuntos.json");
+describe.skipIf(!tem || !existsSync(CONT))("Conjuntos — DEC/FEC 2025 da apuração ANEEL", () => {
+  const doc = ler<IndicadoresDoc>("infraestrutura/indicadores/conj.json");
+  const c = JSON.parse(readFileSync(CONT, "utf8")) as { campos: string[]; linhas: unknown[][] };
+  const ix = (k: string) => c.campos.indexOf(k);
+  const ref = new Map(c.linhas.filter((l) => l[ix("ano")] === 2025).map((l) => [`${l[ix("dist")]}:${l[ix("c")]}`, l]));
+  it("cada conjunto da BDGD tem exatamente o valor publicado (ou N/D com o motivo da elegibilidade)", () => {
+    for (const [id, campo, lim] of [["dec", "dec", null], ["fec", "fec", null], ["dec_limite", "dec", "ld"], ["fec_limite", "fec", "lf"]] as const) {
+      const v = doc.valores[id];
+      expect(v, id).toBeDefined();
+      v.forEach((x, i) => {
+        const l = ref.get(`${doc.objetos.dist[i]}:${doc.objetos.chave[i]}`);
+        if (!l) { expect(x).toBeNull(); expect(doc.nd[id][String(i)]).toBe("SEM_APURACAO_2025"); return; }
+        if (l[ix("des")] !== true) { expect(x).toBeNull(); expect(doc.nd[id][String(i)]).toBe("APURACAO_PARCIAL"); return; }
+        const num = l[ix(campo)] as number;
+        if (lim === null) { expect(x).toBe(num); return; }
+        const den = l[ix(lim)] as number;
+        if (!den) { expect(x).toBeNull(); return; }
+        expect(perto(x as number, num / den), `${id} ${i}`).toBe(true);
+      });
+    }
+  });
+  it("cobertura declarada = contagem independente; continuidade não é aditiva", () => {
+    const chaves = doc.objetos.chave.map((k, i) => `${doc.objetos.dist[i]}:${k}`);
+    expect(doc.continuidade?.conjuntos_bdgd).toBe(chaves.length);
+    expect(doc.continuidade?.com_apuracao).toBe(chaves.filter((k) => ref.has(k)).length);
+    expect(doc.continuidade?.elegiveis).toBe(chaves.filter((k) => ref.get(k)?.[ix("des")] === true).length);
+    for (const id of ["dec", "fec", "dec_limite", "fec_limite"]) expect(doc.indicadores.find((x) => x.id === id)?.aditivo).toBe(false);
+    expect(doc.indisponiveis.find((x) => x.id === "dec_fec")).toBeUndefined();
+  });
+  it("formato: DEC/FEC e razão com 2 casas, nunca arredondados a inteiro", () => {
+    expect(fmtMedida(12.345, "h")).toBe("12,35");
+    expect(fmtMedida(3.1, "interrupções")).toBe("3,1");
+    expect(fmtMedida(0.875, "razão")).toBe("0,88");
+  });
+});

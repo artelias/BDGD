@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Dataset } from "./dataset";
+import { buscar } from "./precarga";
 import type { ConceitoData, FacetData, IndexData, InventarioData, Qualidade } from "./types";
 
 export const DATA_BASE = "2025-12-31";
@@ -17,7 +18,7 @@ const cache = new Map<string, Promise<unknown>>();
 /** fetch com cache de módulo; falha fechada: sem dados reais, nenhum número é exibido. */
 export function load<T>(path: string): Promise<T> {
   if (!cache.has(path)) {
-    cache.set(path, fetch(`${DATA_ROOT}/${path}`, { cache: "force-cache" }).then((r) => {
+    cache.set(path, buscar(`${DATA_ROOT}/${path}`, { cache: "force-cache" }).then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} em ${path}`);
       return r.json();
     }).catch((e) => { cache.delete(path); throw e; }));
@@ -28,7 +29,7 @@ export function load<T>(path: string): Promise<T> {
 /** Leitura sem guardar o JSON em memória (NUC-38: arquivos por DIST reduzidos assim que chegam; o cache HTTP do navegador
  *  continua valendo, só o objeto já interpretado não fica retido). */
 export function loadSemCache<T>(path: string): Promise<T> {
-  return fetch(`${DATA_ROOT}/${path}`, { cache: "force-cache" }).then((r) => {
+  return buscar(`${DATA_ROOT}/${path}`, { cache: "force-cache" }).then((r) => {
     if (!r.ok) throw new Error(`HTTP ${r.status} em ${path}`);
     return r.json() as Promise<T>;
   });

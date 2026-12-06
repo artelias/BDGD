@@ -9,6 +9,7 @@ import {
 } from "@/lib/motor-v2";
 import { resumoCompletude, type CompletudeSerie } from "@/lib/completude";
 import { CompletudeCenarios } from "./CompletudeCenarios";
+import { buscar } from "@/lib/precarga";
 import s from "./cenarios-motor.module.css";
 
 function Portao() {
@@ -47,7 +48,7 @@ function useJson<T>(url: string | null, parse: (j: unknown) => T) {
   useEffect(() => {
     if (!url) return;
     const c = new AbortController();
-    fetch(url, { signal: c.signal })
+    buscar(url, { signal: c.signal })
       .then((r) => { if (!r.ok) throw Error(`Não foi possível carregar ${url}.`); return r.json(); })
       .then((j) => set({ url, data: parse(j), erro: "" }))
       .catch((e) => { if (!(e instanceof DOMException && e.name === "AbortError")) set({ url, data: null, erro: e instanceof Error ? e.message : "Falha ao carregar." }); });

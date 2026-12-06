@@ -1,0 +1,27 @@
+{
+ "missao": "missao-master-20261206",
+ "base": {
+  "pr": 53,
+  "branch": "feat/nuc43-decfec-validacao-e-foco-20261203",
+  "sha": "888b1da"
+ },
+ "branch": "integracao/missao-master-20261206",
+ "producao_intocada": "6e9ed95",
+ "ambiente": "nuvem; sem Windows, Codex CLI ou D:\\NUCLEO_BDGD_2025",
+ "frentes": {
+  "fase_zero": "concluida: NUC-25/26/27/65 Done; NUC-33/34/35/37/38 In Review; demais no fim da missao",
+  "vercel": "inventario concluido; nada excluido; Ignored Build Step nao verificavel pela API",
+  "nuc66_decfec_conjuntos": "implementado e testado (Vitest + E2E)",
+  "nuc47_frontend": "pre-carga restrita + otimizacoes de CPU; A/B intercalado: Grupos comparaveis -17% desktop / -12% celular; demais iguais (ruido +-20% no celular); metas nao atingidas nas telas pesadas (03_DESEMPENHO.md)",
+  "nuc46_materializacao": "parcial (projecoes nacionais da v5); combinacoes fora do plano dependem da base local",
+  "nuc48_49_50": "entregues na v5; revisao do Codex pendente",
+  "historico_2022_2025": "pendente: depende da base local"
+ },
+ "testes": {
+  "vitest": "48 arquivos / 481 testes ok",
+  "e2e_alvo": "151 ok (10 specs, desktop + mobile + iphone)",
+  "lint": "0 erros (1 aviso pre-existente)",
+  "typecheck": "ok"
+ },
+ "proximo_passo": "push unico -> PR rascunho sobre a v5 -> Linear; depois, na maquina local: itens de 04_BLOQUEIOS_E_PENDENCIAS.md"
+}

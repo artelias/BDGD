@@ -158,27 +158,30 @@ export function distribuicao(cd: ConceitoData, dim: string, r: Recorte, m: Medid
   if (!cid) return null;
   const match = matcher(cd, cid, r), pm = posMedida(cd, cid, m), pd = cd.cubos[cid].dims.indexOf(dim) + 1;
   if (!match || pm < 0) return null;
-  // por categoria e DIST: soma, ou null se alguma linha da DIST tiver a medida N/D
-  const acc = new Map<number, Map<number, number | null>>();
+  // por categoria e DIST: soma, ou null se alguma linha da DIST tiver a medida N/D.
+  // NUC-47: a maioria das categorias tem UMA só DIST (subestação, alimentador, conjunto são códigos próprios de cada empresa); o
+  // acumulador guarda essa DIST direto e só cria o Map quando aparece a segunda (antes: um Map por categoria, dezenas de milhares).
+  const acc = new Map<number, AcumCat>();
   for (const row of cd.cubos[cid].rows) {
     const d = row[0] as number;
     if ((dists && !dists.has(d)) || !match(row) || row[pm] === -1) continue;
     const c = row[pd] as number, v = row[pm];
-    let porD = acc.get(c); if (!porD) { porD = new Map(); acc.set(c, porD); }
-    const cur = porD.get(d);
-    porD.set(d, v === null || cur === null ? null : (cur ?? 0) + v);
+    const a = acc.get(c);
+    if (!a) acc.set(c, { d, v });
+    else acumular(a, d, v);
   }
   for (const x of lacunas(cd, r, m)) {
     if (dists && !dists.has(x.dist)) continue;
     if (dim === x.dimensao) {
       const ci = cd.valores[dim]?.indexOf(x.codigo) ?? -1;
-      if (ci >= 0) { if (!acc.has(ci)) acc.set(ci, new Map()); acc.get(ci)!.set(x.dist, null); }
-    } else for (const porD of acc.values()) porD.set(x.dist, null);
+      if (ci >= 0) { const a = acc.get(ci); if (!a) acc.set(ci, { d: x.dist, v: null }); else marcarNulo(a, x.dist); }
+    } else for (const a of acc.values()) marcarNulo(a, x.dist);
   }
   const categorias: Categoria[] = [];
-  for (const [ci, porD] of acc) {
+  for (const [ci, a] of acc) {
     let v = 0, n = 0, nd = 0;
-    for (const x of porD.values()) { if (x === null) nd++; else { v += x; n++; } }
+    const vals = a.mais ? a.mais.values() : [a.v];
+    for (const x of vals) { if (x === null) nd++; else { v += x; n++; } }
     const code = cd.valores[dim][ci];
     categorias.push({ code, label: rotulo(cd, dim, code, r), v: n ? v : null, n, nd });
   }
@@ -188,6 +191,20 @@ export function distribuicao(cd: ConceitoData, dim: string, r: Recorte, m: Medid
   for (const c of categorias) seen.set(c.label, (seen.get(c.label) ?? 0) + 1);
   for (const c of categorias) if ((seen.get(c.label) ?? 0) > 1) c.label = `${c.label} · ${c.code}`;
   return { cubo: cid, categorias };
+}
+
+/** acumulador por categoria: uma DIST inline; `mais` = todas as DISTs quando há mais de uma (mesma soma/regra de nulos do Map) */
+interface AcumCat { d: number; v: number | null; mais?: Map<number, number | null> }
+const somar = (cur: number | null | undefined, v: number | null) => (v === null || cur === null ? null : (cur ?? 0) + v);
+function acumular(a: AcumCat, d: number, v: number | null) {
+  if (a.mais) { a.mais.set(d, somar(a.mais.get(d), v)); return; }
+  if (a.d === d) { a.v = somar(a.v, v); return; }
+  a.mais = new Map([[a.d, a.v], [d, somar(undefined, v)]]);
+}
+function marcarNulo(a: AcumCat, d: number) {
+  if (a.mais) { a.mais.set(d, null); return; }
+  if (a.d === d) { a.v = null; return; }
+  a.mais = new Map([[a.d, a.v], [d, null]]);
 }
 
 export interface Participacao {

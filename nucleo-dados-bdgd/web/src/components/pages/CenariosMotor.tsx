@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { EChartsCoreOption } from "echarts/core";
 import { EChart, type ChartTokens } from "@/components/charts/EChart";
 import { useData } from "@/lib/data-context";
+import { buscar } from "@/lib/precarga";
 import { ehContagem, formatarFisico } from "@/lib/natureza-fisica";
 import { COOPERA_UCBT_2025 } from "@/lib/observacoes-auditoria";
 import { ObservacoesDados } from "@/components/ui/ObservacoesDados";
@@ -27,7 +28,7 @@ export function CenariosMotor() {
   const [tentativa, setTentativa] = useState(0);
   useEffect(() => {
     const c = new AbortController();
-    fetch(URL, { signal: c.signal })
+    buscar(URL, { signal: c.signal })
       .then((r) => { if (!r.ok) throw Error("Não foi possível carregar os cenários do motor."); return r.json(); })
       .then((j) => { setData(parseCenarios(j)); setErro(""); })
       .catch((e) => { if (!(e instanceof DOMException && e.name === "AbortError")) setErro(e instanceof Error ? e.message : "Falha ao carregar os cenários."); });
